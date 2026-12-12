@@ -330,7 +330,7 @@
 [data-proto-frame] .lk-count { font-variant-numeric: tabular-nums; }
 [data-proto-frame] .lk-deck { position: absolute; inset: 0; overflow: auto; }
 [data-proto-frame] .lk-head { display: flex; align-items: center; gap: 24px; }
-[data-proto-frame] .lk-sum { margin-right: auto; }
+[data-proto-frame] .lk-sum { margin-right: 0; }
 [data-proto-frame] .lk-sec { position: relative; }
 [data-proto-frame] .lk-grid { position: relative; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
 [data-proto-frame] .lk-sl { display: flex; flex-direction: column; min-width: 0; }
@@ -353,7 +353,8 @@
     linear-gradient(to bottom right, transparent calc(50% - var(--cut-w) / 2), var(--cut) calc(50% - var(--cut-w) / 2) calc(50% + var(--cut-w) / 2), transparent calc(50% + var(--cut-w) / 2));
 }
 [data-proto-frame].lk .is-cut .lk-tt { text-decoration: line-through; text-decoration-color: var(--cut); text-decoration-thickness: 2px; }
-[data-proto-frame] .lk-looks { position: absolute; z-index: 4; display: flex; align-items: center; }
+/* The board's own switch between looks sits in the row, so it covers no slide. */
+[data-proto-frame] .lk-head > .lk-looks { display: flex; align-items: center; align-self: center; margin-right: auto; }
 [data-proto-frame] .lk-key { display: inline-grid; place-items: center; }
 
 /* Tab bar: lead edge 180 ms, trail edge 280 ms, cubic-bezier(.3, .7, .2, 1). */
@@ -509,7 +510,7 @@
 [data-proto-frame].w-d .is-cut .lk-pic img { opacity: .3; }
 [data-proto-frame].w-d .is-cut .lk-tt { color: var(--white-2); }
 
-[data-proto-frame].w-d .lk-looks { right: 36px; bottom: 24px; gap: 6px; height: 46px; padding: 0 6px 0 14px; background: var(--white); color: var(--cobalt); box-shadow: 0 12px 28px -16px rgb(10 19 115 / .8); font: 500 13px/1 var(--mono); }
+[data-proto-frame].w-d .lk-head > .lk-looks { gap: 6px; height: 46px; padding: 0 6px 0 14px; margin-left: 4px; background: var(--white); color: var(--cobalt); font: 500 13px/1 var(--mono); }
 [data-proto-frame].w-d .lk-looks > span:first-child { margin-right: 6px; }
 [data-proto-frame].w-d .lk-key { width: var(--h); height: var(--h); }
 [data-proto-frame].w-d .lk-key.on { background: var(--cobalt); color: var(--white); }
@@ -564,7 +565,8 @@
 [data-proto-frame].w-e .lk-dk-item:hover .lk-dk-mask.big, [data-proto-frame].w-e .lk-dk-item:focus-visible .lk-dk-mask.big { color: #f3a99a; }
 
 [data-proto-frame].w-e .lk-deck { top: 81px; padding: 0 28px 72px; }
-[data-proto-frame].w-e .lk-head { height: 72px; }
+/* The worn heading's filter paints it over the row above; the row stays on top so its controls take the click. */
+[data-proto-frame].w-e .lk-head { position: relative; z-index: 2; height: 72px; }
 [data-proto-frame].w-e .lk-sum { font-size: 16px; font-weight: 500; }
 /* Section names are the poster: Anton as large as the sheet allows, worn, the slides laid across their foot. */
 [data-proto-frame].w-e .lk-sec { padding-top: 4px; }
@@ -588,7 +590,7 @@
 [data-proto-frame].w-e .is-cut .lk-pic img { opacity: .4; }
 [data-proto-frame].w-e .is-cut .lk-tt { color: var(--muted); text-decoration-thickness: 3px; }
 
-[data-proto-frame].w-e .lk-looks { right: 30px; bottom: 26px; gap: 6px; padding: 6px 6px 6px 14px; background: var(--paper); border: 2px solid var(--black); font: 600 14px/1 var(--text); }
+[data-proto-frame].w-e .lk-looks { gap: 6px; padding: 6px 6px 6px 14px; background: var(--paper); border: 2px solid var(--black); font: 600 14px/1 var(--text); }
 [data-proto-frame].w-e .lk-looks > span:first-child { margin-right: 6px; }
 [data-proto-frame].w-e .lk-key { width: var(--h); height: var(--h); }
 [data-proto-frame].w-e .lk-key.on { background: var(--black); color: var(--paper); }
@@ -669,7 +671,7 @@
 [data-proto-frame].w-f .is-cut .lk-pic img { opacity: .35; }
 [data-proto-frame].w-f .is-cut .lk-tt { color: var(--text-2); }
 
-[data-proto-frame].w-f .lk-looks { right: 28px; bottom: 24px; gap: 4px; padding: 5px 5px 5px 16px; border-radius: 999px; background: var(--raised); border: 1px solid rgb(255 255 255 / .1); font: 500 14px/1 var(--sans); color: var(--text-2); }
+[data-proto-frame].w-f .lk-looks { gap: 4px; padding: 5px 5px 5px 16px; border-radius: 999px; background: var(--raised); border: 1px solid rgb(255 255 255 / .1); font: 500 14px/1 var(--sans); color: var(--text-2); }
 [data-proto-frame].w-f .lk-looks > span:first-child { margin-right: 8px; }
 [data-proto-frame].w-f .lk-key { width: var(--h); height: var(--h); color: var(--text-2); }
 [data-proto-frame].w-f .lk-key:hover { color: var(--text); }
