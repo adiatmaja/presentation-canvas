@@ -887,12 +887,11 @@
       const x = Math.min(...sheets.map(q => q.x)), y = Math.min(...sheets.map(q => q.y)) - 60;
       return { x, y, w: Math.max(...sheets.map(q => q.x + q.w)) - x, h: Math.max(...sheets.map(q => q.y + q.h)) - y };
     }
-    // Lays the board out again when the order shown has changed; true when it did.
-    // Read: one column, each slide as wide as the window less the margins and never above its own size;
-    // its gaps are screen pixels, so they are divided by the scale.
+    // Read: one column, each slide at most its own size; its gaps are screen pixels, divided by the scale.
     const READ = { margin: 32, gap: 40, head: 56, section: 48 };
     const readScale = () => clamp((viewport.clientWidth - 2 * READ.margin) / W, 0.05, 1);
     let readK = 0;
+    // Lays the board out again when the order shown has changed; true when it did.
     function layout() {
       view = deckView(deck, shows.markers);
       readK = mode === 'read' ? readScale() : 0;
@@ -999,11 +998,8 @@
       });
     }
     // ---------- New texts, removals and moves, shown in place ----------
-    // While Markers is on, the new wording of an element that holds only text stands in for its own
-    // nodes, a removed element is taken out of its parent, and a moved one stands at its new place,
-    // on every slide, so the owner sees the result. The own nodes are kept and put back themselves,
-    // so the slide's markup returns exactly as the file has it. An entry held back shows none. The
-    // file is never changed: the agent makes these real from the review.
+    // With Markers on the slides show the review's new texts, removals and moves; the own nodes are
+    // kept and put back, so the markup returns exactly as the file has it. The file is never changed.
     function wantedPreviews() {
       const want = new Map();   // element -> its new wording, or the child nodes it should show
       if (!shows.markers) return want;
@@ -1062,9 +1058,8 @@
       over.classList.toggle('pres-tiny', cam.k < 0.08);
       if (cam.k !== shownZoom) { shownZoom = cam.k; emit('zoom', cam.k); }
     }
-    // The bar and the panels are docked over the edges of the canvas: the part of the viewport they
-    // leave uncovered, hairlines excluded. A hidden panel counts as absent; the stylesheet keeps at
-    // least 200 px between two panels dragged wide, so this space is never empty.
+    // The part of the viewport the docked bar and panels leave uncovered; the stylesheet keeps it
+    // at least 200 px wide, so it is never empty.
     function clearArea() {
       const v = viewport.getBoundingClientRect();
       const edge = (el, side) => (el.getClientRects().length ? el.getBoundingClientRect()[side] : null);
@@ -1391,10 +1386,8 @@
     window.addEventListener('blur', () => { space = false; viewport.classList.remove('pres-grab'); });
 
     // ---------- Picking one element of a slide, for a comment on it ----------
-    // While a pick is on, a transparent layer lies over the canvas. No press reaches a slide, so a
-    // pick fires nothing there, not even on a disabled control (browsers differ in what a disabled
-    // control lets through); what lies under the pointer is asked of the page with
-    // elementsFromPoint. The outline is the kit's own, in its own layer: Markers does not hide it.
+    // A clear layer takes every press, so a pick fires nothing on a slide, not even a disabled control
+    // (browsers differ in what one lets through); the element under the pointer comes from elementsFromPoint.
     const catcher = make('div', 'pres-catch'), said = make('div', 'pres-said');
     const target = make('div', 'pres-target'), targetName = make('span', 'pres-target-name');
     catcher.tabIndex = -1;
@@ -2081,9 +2074,8 @@
       // The review box stands at the foot of the panel whatever is above it. It is built once per
       // selection and then only patched, so the caret never moves while the viewer types.
       const entry = reviewStore.get(id);
-      // Comments on single elements stand in a block of their own above the box, so the box stays
-      // short whatever their number. The list holds the stored pins and the ones just picked; one
-      // with neither a comment nor a new text is not stored, so it is gone after a reload.
+      // Comments on elements stand in their own block above the box, so the box stays short; a pin
+      // with neither a comment nor a new text is not stored.
       const pinBlock = make('section', 'pres-in-block pres-in-pins');
       const review = add(panel, 'section', 'pres-in-review');
       // Written before the slide (or the deck's order) changed: shown as stored, held back until confirmed or cleared.
@@ -2320,9 +2312,8 @@
           if (p.remove) add(body, 'p', 'pres-in-pin-said', 'To be removed');
           else if (placeIn(p) != null) add(body, 'p', 'pres-in-pin-said', 'To be moved among its siblings');
         } else if (el) editControls(p, el, shape, body, words);
-        // The new wording of an element that holds only text, starting from its text; the same
-        // words as the element's own are no new text. Held back, only a wording the owner wrote is
-        // shown. A removed element takes none: its field goes, last in the block, so nothing above moves.
+        // The element's own words are no new text. A removed element takes none: its field is last in
+        // the block, so nothing above it moves when it goes.
         if ((text || collapse(p.wording)) && !(p.remove && !old)) area('New text', 'pres-in-pin-wording', collapse(p.wording) || old ? p.wording : text, '',
           v => { p.wording = text && collapse(v) === text ? '' : v; });
         const on = () => ui.highlightPin(id, live.pins.indexOf(p)), off = () => ui.highlightPin(null);
@@ -2332,9 +2323,8 @@
         li.addEventListener('focusout', off);
       });
     }
-    // Remove and move, under a pin's comment. Moves step past the siblings shown on the slide now
-    // and stay among the element's own; the line under the buttons says where it stands, in the
-    // same place whatever it says, so no control shifts when a value changes.
+    // Moves step past the siblings shown on the slide now; the where-line keeps one place whatever
+    // it says, so no control shifts when a value changes.
     function editControls(p, el, shape, body, words) {
       const o = shape.orders.get(fileParent(el)), kids = elementsOf(fileParent(el)), order = o ? o.order : kids;
       const steps = order.filter(k => k === el || (!shape.removed.has(k) && k.getClientRects().length > 0));
@@ -2418,10 +2408,8 @@
     ui.on('markers', on => { if (live && live.markersOff) live.markersOff.hidden = on; });
     ui.on('view', () => { syncSlide(); syncPick(); });
     checked.onChange(syncFaults);
-    // The review changed, here or from the top bar (Clear review). The text box is left alone while it is typed in.
-    // The overview's list of changed slides is redrawn; a held note goes once its entry is current
-    // or gone, and the focus it held moves to the comment box. The pins are drawn again when they or
-    // the entry's standing changed from anywhere but their own fields.
+    // The review changed here or from the top bar. The text box and the pin fields are never redrawn
+    // while typed in; a held note that goes hands its focus to the comment box.
     reviewStore.onChange(() => {
       if (!live) {
         if (panel.querySelector('.pres-in-changed') || Object.keys(F).some(id => reviewStore.old(id))) render(ui.selected());
