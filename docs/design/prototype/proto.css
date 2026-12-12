@@ -1,7 +1,6 @@
 /* The mock interface inside the board's frames. The board itself is kit/canvas.css.
-   One world per frame class: .w-a light table, .w-b projection booth, .w-c running order (recommended),
-   .w-c.dark the running order with the lights down (Present, presenter window).
-   Every colour sits in the world blocks below; components read only the custom properties. */
+   .w-c is the running order (.w-c.dark: Present and the presenter window), the look the owner
+   rejected; it stays on every frame until a new look is picked. */
 
 [data-proto-frame] {
   --sans: "Segoe UI", "Helvetica Neue", Helvetica, Arial, sans-serif;
@@ -31,20 +30,6 @@
   --ground: #111111; --ink: #e9e7e2; --ink-2: #a3a39e; --ink-3: #a3a39e;
   --rule: #2c2c2a; --heavy: #e9e7e2; --edge: #3a3a37; --ctl-line: #5c5c58; --hover: #222221;
   --primary: #e9e7e2; --on-primary: #111111; --tint: #2a2f45;
-}
-[data-proto-frame].w-a {
-  --ground: #2f3335; --ink: #1e2123; --ink-2: #4f5457; --ink-3: #4f5457;
-  --rule: #d5d8d4; --heavy: #1e2123; --edge: #c2c6c1; --ctl-line: #8a9093; --hover: #eef0ee;
-  --mark: #b8281b; --tint: #f6e3df; --err: #b8281b; --warn: #8a5300;
-  --primary: #ecEEeb; --on-primary: #1e2123; --quote: var(--sans);
-  --glass: #fafbfa; --mount: #dee1dd; --tape: #e9dfbf; --tape-ink: #2a2620; --tape-ink-2: #5a5446;
-  --body-ink: #eceeeb; --body-ink-2: #b4b9bb;
-}
-[data-proto-frame].w-b {
-  --ground: #0e0f0f; --ink: #dcdad4; --ink-2: #8f928f; --ink-3: #8f928f;
-  --rule: #2a2c2c; --heavy: #2a2c2c; --edge: #3e4141; --ctl-line: #4a4d4d; --hover: #1c1e1e;
-  --mark: #f4f2ec; --tint: #2a2c2c; --err: #e0a33a; --warn: #e0a33a;
-  --primary: #f4f2ec; --on-primary: #0e0f0f; --quote: var(--sans); --dim-no: #7d807e;
 }
 
 /* ---------- The control family: bordered button, primary, icon button, text tabs ---------- */
@@ -314,45 +299,3 @@
 [data-proto-frame] .rsec h2 { padding: 26px 0 14px; font: 700 18px/1.2 var(--sans); }
 [data-proto-frame] .rsec ol { display: grid; gap: 28px; }
 [data-proto-frame] .rsec img { width: 900px; height: auto; border: 1px solid var(--edge); }
-
-/* ---------- World A: the light table. The bar sits on the table's dark body; slides lie in mounts on the glass ---------- */
-[data-proto-frame].w-a .bar { border-bottom: 0; background: var(--ground); color: var(--body-ink); }
-[data-proto-frame].w-a .bar .file, [data-proto-frame].w-a .bar .tab, [data-proto-frame].w-a .bar .count { color: var(--body-ink-2); }
-[data-proto-frame].w-a .bar .tab.on { color: var(--body-ink); border-bottom-color: var(--body-ink); }
-[data-proto-frame].w-a .bar .ctl { color: var(--body-ink); border-color: #6e7477; }
-[data-proto-frame].w-a .bar .ctl:hover { background: #3c4143; }
-[data-proto-frame].w-a .bar .ctl.primary { color: var(--on-primary); }
-[data-proto-frame].w-a .bar .check .i { color: var(--body-ink-2); }
-[data-proto-frame].w-a .bar .count.on { color: #f2b2a8; }
-[data-proto-frame].w-a .deck { left: 14px; right: 14px; bottom: 14px; background: var(--glass); }
-[data-proto-frame].w-a .deck-head .tab.on { border-bottom-color: var(--ink); }
-[data-proto-frame].w-a .sec { display: block; border-top: 0; padding: 4px 0 26px; }
-[data-proto-frame].w-a .sec-h { display: inline-flex; align-items: baseline; gap: 12px; margin-bottom: 14px; padding: 5px 14px 6px; background: var(--tape); }
-[data-proto-frame].w-a .sec-h h3 { font-size: 16px; color: var(--tape-ink); }
-[data-proto-frame].w-a .sec-h p { margin: 0; color: var(--tape-ink-2); }
-[data-proto-frame].w-a .grid { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 24px 20px; }
-[data-proto-frame].w-a .sl .pic { padding: 24px 9px 9px; background: var(--mount); border: 1px solid var(--edge); border-radius: 2px; }
-[data-proto-frame].w-a .sl .pic img { border: 0; }
-[data-proto-frame].w-a .sl .mount { display: block; position: absolute; top: 4px; left: 10px; font: 700 13px/1.2 var(--sans); color: #3a3e41; }
-[data-proto-frame].w-a .sl .t .no { display: none; }
-[data-proto-frame].w-a .sl .t .tt { font-size: 14px; }
-[data-proto-frame].w-a .sl .meta { margin-left: 0; }
-[data-proto-frame].w-a .is-cut .pic::after {
-  inset: 24px 9px 9px;
-  background:
-    linear-gradient(to top right, transparent calc(50% - 2.5px), var(--mark) calc(50% - 2.5px) calc(50% + 2.5px), transparent calc(50% + 2.5px)),
-    linear-gradient(to bottom right, transparent calc(50% - 2.5px), var(--mark) calc(50% - 2.5px) calc(50% + 2.5px), transparent calc(50% + 2.5px));
-}
-
-/* ---------- World B: the projection booth. The room is dark; only the slides are lit ---------- */
-[data-proto-frame].w-b .bar { border-bottom: 1px solid var(--rule); }
-[data-proto-frame].w-b .tab.on { border-bottom-color: var(--ink); }
-[data-proto-frame].w-b .sec { display: block; border-top: 0; padding: 14px 0 40px; }
-[data-proto-frame].w-b .sec-h { display: flex; align-items: baseline; gap: 16px; margin-bottom: 18px; }
-[data-proto-frame].w-b .sec-h h3 { font: 300 28px/1.1 var(--sans); color: var(--ink-2); }
-[data-proto-frame].w-b .sec-h p { color: var(--dim-no); }
-[data-proto-frame].w-b .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 40px 40px; }
-[data-proto-frame].w-b .sl .t { gap: 14px; margin-top: 14px; }
-[data-proto-frame].w-b .sl .t .no { min-width: 34px; font: 300 32px/.9 var(--sans); color: var(--dim-no); }
-[data-proto-frame].w-b .sl .t .tt { font-size: 15px; }
-[data-proto-frame].w-b .sl .meta { margin-left: 48px; }
