@@ -312,7 +312,12 @@ html.pres-on.pres-reading [data-pres-slide][data-pres-slide] { visibility: visib
   background: var(--pres-ink); color: var(--pres-ground); font-size: calc(11px / var(--pres-k)); font-weight: 700; line-height: 1;
 }
 .pres-marks { position: absolute; left: 0; top: 0; z-index: 4; }
-.pres-marks > .pres-ask { position: absolute; transform: translate(-50%, -50%); box-shadow: 0 0 0 calc(2px / var(--pres-k)) var(--pres-ground); }
+.pres-marks > .pres-ask { position: absolute; box-shadow: 0 0 0 calc(2px / var(--pres-k)) var(--pres-ground); }
+/* Beside its element, a fixed gap on screen away from its edge: the script picks the side with room. */
+.pres-marks > .pres-at-right { transform: translate(calc(6px / var(--pres-k)), -50%); }
+.pres-marks > .pres-at-left { transform: translate(calc(-100% - 6px / var(--pres-k)), -50%); }
+.pres-marks > .pres-at-top { transform: translate(-100%, calc(-100% - 6px / var(--pres-k))); }
+.pres-marks > .pres-at-bottom { transform: translate(-100%, calc(6px / var(--pres-k))); }
 
 /* Marks drawn on a slide stand on colours the kit does not choose, so each carries a ring or a
    casing in the ground colour (against a white slide: the mark 5.52 in light and 3.13 in dark,
@@ -323,19 +328,22 @@ html.pres-on.pres-reading [data-pres-slide][data-pres-slide] { visibility: visib
 }
 .pres-spot.pres-branch { border-color: var(--pres-branch); background: color-mix(in srgb, var(--pres-branch) 10%, transparent); }
 .pres-spot.pres-lit { background: color-mix(in srgb, var(--pres-mark) 28%, transparent); }
-/* A comment on one element: a pin, a drop whose point stands on the element's top left corner, so
-   it covers what is above the element and not the element itself. Outlined where the numbers and
+/* A comment on one element: a pin, a drop whose point stands on a corner of the element, outside
+   it, so it never covers the element itself. Outlined where the numbers and
    questions are filled, so its shape and its fill tell it apart; it keeps its size on screen. Its
    number and edge are the mark on the ground (5.52; dark 5.67); against a white slide the edge is
    5.52, and 3.13 in dark, where its ground casing is 17.72. */
 .pres-marks > .pres-pin {
   position: absolute; display: grid; place-items: center; width: calc(20px / var(--pres-k)); height: calc(20px / var(--pres-k));
-  transform: translate(calc(-4px / var(--pres-k)), calc(-100% + 4px / var(--pres-k)));
-  border: calc(2px / var(--pres-k)) solid var(--pres-mark); border-radius: 50% 50% 50% 0;
+  border: calc(2px / var(--pres-k)) solid var(--pres-mark);
   background: var(--pres-ground); color: var(--pres-mark); box-shadow: 0 0 0 calc(1.5px / var(--pres-k)) var(--pres-ground);
   font-size: calc(11px / var(--pres-k)); font-weight: 700; line-height: 1;
 }
 .pres-marks > .pres-pin.pres-lit { background: var(--pres-mark); color: var(--pres-on-mark); }
+.pres-marks > .pres-pin.pres-at-nw { transform: translate(-100%, -100%); border-radius: 50% 50% 0 50%; }
+.pres-marks > .pres-pin.pres-at-ne { transform: translate(0, -100%); border-radius: 50% 50% 50% 0; }
+.pres-marks > .pres-pin.pres-at-sw { transform: translate(-100%, 0); border-radius: 50% 0 50% 50%; }
+.pres-marks > .pres-pin.pres-at-se { border-radius: 0 50% 50% 50%; }
 .pres-marks > .pres-spot.pres-lit { box-shadow: 0 0 0 calc(1.5px / var(--pres-k)) var(--pres-ground); }
 .pres-no-markers .pres-marks { display: none; }
 /* Picking an element: a clear layer over the canvas takes every press, so nothing on a slide fires.

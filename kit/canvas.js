@@ -972,20 +972,30 @@
       marks.appendChild(el);
       return el;
     }
+    // A mark stands outside its element, never over its text, on the first side with room inside the
+    // slide. ROOM is the mark's size in slide pixels at a fitted slide's zoom, so the side never changes with the zoom.
+    const ROOM = 72;
     function drawMarks(id) {
+      const s = slideBox(id), fits = (x, y) => x >= s.x && y >= s.y && x + ROOM <= s.x + s.w && y + ROOM <= s.y + s.h;
       F[id].questions.forEach(q => {
         if (q.el === F[id].el) return;   // a question on the slide itself sits beside its name
         const r = rectIn(id, q.el);
-        if (r && inView(r, windowOf(id))) mark('pres-ask', { x: r.x + r.w, y: r.y }, '?');
+        if (!r || !inView(r, windowOf(id))) return;
+        const mid = r.y + r.h / 2 - ROOM / 2;
+        const side = fits(r.x + r.w, mid) ? 'right' : fits(r.x - ROOM, mid) ? 'left' : fits(r.x + r.w - ROOM, r.y - ROOM) ? 'top' : 'bottom';
+        mark('pres-ask pres-at-' + side, { x: side === 'left' ? r.x : r.x + r.w, y: side === 'top' ? r.y : side === 'bottom' ? r.y + r.h : r.y + r.h / 2 }, '?');
       });
-      // A comment on one element: a numbered pin on the element's top left corner, while the
-      // element is shown and is still the one the pin names.
+      // A comment on one element: a numbered pin outside one of its corners, while the element is
+      // shown and is still the one the pin names.
       (draft && draft.id === id ? draft.pins : reviewStore.get(id).pins).forEach((p, i) => {
         const el = pinTarget(p, F[id].el), r = el && rectIn(id, el);
         if (!r || !inView(r, windowOf(id, el))) return;
         const isLit = !!litPin && litPin.id === id && litPin.index === i;
         if (isLit) mark('pres-spot pres-lit', r);
-        mark('pres-pin' + (isLit ? ' pres-lit' : ''), { x: r.x, y: r.y }, i + 1);
+        const corner = [['nw', r.x - ROOM, r.y - ROOM], ['ne', r.x + r.w, r.y - ROOM], ['sw', r.x - ROOM, r.y + r.h], ['se', r.x + r.w, r.y + r.h]]
+          .find(([, x, y]) => fits(x, y));
+        const at = corner ? corner[0] : 'nw';
+        mark('pres-pin pres-at-' + at + (isLit ? ' pres-lit' : ''), { x: at[1] === 'w' ? r.x : r.x + r.w, y: at[0] === 'n' ? r.y : r.y + r.h }, i + 1);
       });
     }
     // ---------- New texts, removals and moves, shown in place ----------
