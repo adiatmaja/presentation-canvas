@@ -1717,7 +1717,17 @@
     pdfButton.setAttribute('aria-label', 'Save as PDF');
     pdfButton.appendChild(sign('pres-top-pdf', '<path d="M4 1.8h5.2L12.5 5v9.2H4z"/><path d="M9 1.8V5.2h3.4M8.2 7.4v4.4M6.3 9.9l1.9 1.9 1.9-1.9"/>'));
     pdfButton.appendChild(make('span', 'pres-top-pdf-words', 'Save as PDF'));
-    pdfButton.addEventListener('click', () => window.print());
+    // Outside Chromium the owner is told once, in a box that stays beside the button, then the print opens.
+    let pdfTold = false;
+    pdfButton.addEventListener('click', () => {
+      if (navigator.userAgentData || pdfTold) { window.print(); return; }
+      pdfTold = true;
+      const box = make('div', 'pres-top-ask');
+      box.append(make('div', 'pres-heading', 'Check the page size'),
+        make('p', 'pres-top-text', 'Chrome and Edge save each slide as one page of its own size. This browser may use its own paper size instead: check it in the print dialog.'));
+      popover(pdfButton, box);
+      requestAnimationFrame(() => setTimeout(() => window.print()));   // after the box is painted
+    });
     // Only Chromium-based browsers expose userAgentData, and only they save the page at the slide's size.
     const PDF_HINT = 'Save as PDF: every slide, one to a page, as the file has them' + (navigator.userAgentData ? '' : '. The page size is reliable in Chrome and Edge');
     const syncPdf = () => {
