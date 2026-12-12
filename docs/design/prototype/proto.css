@@ -373,6 +373,7 @@
 [data-proto-frame] .lk-btn:disabled .i { color: var(--ink-3); }
 [data-proto-frame] .lk-ib { position: relative; display: inline-grid; place-items: center; flex: none; width: var(--h); height: var(--h); padding: 0; }
 [data-proto-frame] .lk-count { font-variant-numeric: tabular-nums; color: var(--acc-ink); font-weight: 600; }
+[data-proto-frame] .lk-count.is-zero { color: var(--ink-2); font-weight: 500; }
 [data-proto-frame] .lk-lead { display: none; }
 [data-proto-frame] .lk-theme .lk-to-dark, .lk-light [data-proto-frame] .lk-theme .lk-to-light { display: none; }
 .lk-light [data-proto-frame] .lk-theme .lk-to-dark { display: block; }
@@ -473,10 +474,10 @@
 [data-proto-frame] .lk-row { display: grid; align-items: start; column-gap: 24px; padding: 16px 0; border-top: 1px solid var(--rule); }
 [data-proto-frame] .lk-row .lk-tt { min-width: 0; padding-top: 4px; font-size: 17px; line-height: 1.4; }
 [data-proto-frame] .lk-row .lk-sts { padding-top: 0; }
-[data-proto-frame] .lk-row .lk-pic { width: 160px; }
+[data-proto-frame] .lk-row .lk-pic { width: 112px; }
 [data-proto-frame] .lk-row .lk-tools { margin-left: 0; }
 /* Titles density: number, title, status, picture, tools. */
-[data-proto-frame] .lk-rows.lk-titles .lk-row { grid-template-columns: 48px minmax(0, 1fr) 200px 160px 84px; }
+[data-proto-frame] .lk-rows.lk-titles .lk-row { grid-template-columns: 48px minmax(0, 1fr) 200px 112px 84px; }
 [data-proto-frame] .lk-rows.lk-titles .lk-sts { grid-auto-rows: 26px; row-gap: 8px; padding-top: 4px; }
 
 /* ---------- Tray: a column beside the deck on the raised surface, parted by a hairline ---------- */
@@ -501,6 +502,7 @@
 [data-proto-frame] .lk-notice .i { color: var(--ink); }
 
 /* ---------- The check's list: one group per slide, deck-wide faults first ---------- */
+[data-proto-frame] .lk-intro { margin-bottom: 16px; font-size: 14px; color: var(--ink-2); }
 [data-proto-frame] .lk-faults .lk-row { grid-template-columns: 96px minmax(0, 1fr) 36px; column-gap: 16px; }
 [data-proto-frame] .lk-faults .lk-pic { width: 96px; }
 [data-proto-frame] .lk-fg-h { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
