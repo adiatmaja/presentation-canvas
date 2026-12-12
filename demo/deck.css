@@ -1,0 +1,189 @@
+/* presentation-canvas starter stylesheet. Copy it beside your deck as deck.css and make it yours:
+   the kit never reads this file. A slide is always 1920 x 1080, so every size is a plain pixel of that
+   canvas (never vh, vw or @media). The kit owns the slide box (its size, place, scale and print), so
+   nothing here sets the slide's display, width, height, padding, position or transform: the parts of a
+   slide stand in fixed zones measured from its edges. Layouts: the default slide, .cover, .divider, .closing. */
+
+/* The one rule outside a slide: slide numbers count across every section. */
+body { counter-reset: pres-slide; }
+
+[data-pres-slide] {
+  --pres-title: 64px;   /* a title: the slide's conclusion, two lines at most */
+  --pres-sub: 30px;     /* a subtitle or one supporting line */
+  --pres-body: 28px;    /* text in an exhibit: table cells, chart labels */
+  --pres-label: 22px;   /* the smallest text on a slide: source line, axis ticks */
+  --pres-fig: 132px;    /* one big number */
+  --pres-pad: 96px;     /* the outer margin */
+  --pres-top: 80px;     /* where every title starts */
+
+  --pres-ground: #ffffff;
+  --pres-ink: #17191e;
+  --pres-muted: #5b606a; /* the source line and axis labels: 6.3:1 on the ground */
+  --pres-accent: #1d5fa6; /* one meaning only, such as the highlighted series */
+
+  --pres-font-title: Seravek, "Gill Sans Nova", Ubuntu, Calibri, "DejaVu Sans", source-sans-pro, sans-serif;
+  --pres-font-text: Seravek, "Gill Sans Nova", Ubuntu, Calibri, "DejaVu Sans", source-sans-pro, sans-serif;
+
+  background: var(--pres-ground);
+  color: var(--pres-ink);
+  font-family: var(--pres-font-text);
+  font-size: var(--pres-body);
+  line-height: 1.4;
+  font-variant-numeric: lining-nums;
+  counter-increment: pres-slide;
+}
+
+/* ---------- The default slide: title, one exhibit, the source line, the number ---------- */
+[data-pres-slide] [data-pres-title] {
+  position: absolute; top: var(--pres-top); left: var(--pres-pad); right: var(--pres-pad);
+  margin: 0; max-width: 1560px;
+  font-family: var(--pres-font-title); font-size: var(--pres-title); font-weight: 600;
+  line-height: 1.1; letter-spacing: -0.01em; text-wrap: balance;
+}
+/* The exhibit starts below room for a two-line title, so it stands at one place on every slide. */
+[data-pres-slide] [data-pres-exhibit] {
+  position: absolute; left: var(--pres-pad); right: var(--pres-pad);
+  top: calc(var(--pres-top) + var(--pres-title) * 2.2 + 56px);
+  bottom: calc(64px + var(--pres-label) * 1.4 + 32px);
+  margin: 0; display: flex; flex-direction: column; justify-content: center;
+}
+[data-pres-slide] [data-pres-exhibit] > svg { display: block; overflow: visible; }
+[data-pres-slide] svg text { font-family: var(--pres-font-text); fill: currentColor; }
+[data-pres-slide] [data-pres-source] {
+  position: absolute; left: var(--pres-pad); right: calc(var(--pres-pad) + 120px); bottom: 64px;
+  margin: 0; font-size: var(--pres-label); line-height: 1.4; color: var(--pres-muted);
+}
+[data-pres-slide]::after {
+  content: counter(pres-slide);
+  position: absolute; right: var(--pres-pad); bottom: 64px;
+  font-size: var(--pres-label); line-height: 1.4; color: var(--pres-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* A placeholder exhibit, to be replaced: the dashed edge says "not yet drawn". */
+[data-pres-slide] .placeholder {
+  flex: 1; display: grid; place-items: center;
+  border: 2px dashed var(--pres-muted); color: var(--pres-muted);
+}
+
+/* ---------- Cover: the deck's conclusion as its headline, who it is for, the date ---------- */
+[data-pres-slide].cover::after { content: none; }
+[data-pres-slide].cover .from {
+  position: absolute; top: var(--pres-top); left: var(--pres-pad); right: var(--pres-pad);
+  margin: 0; padding-top: 24px; border-top: 6px solid var(--pres-ink);
+  font-size: var(--pres-sub); font-weight: 700;
+}
+[data-pres-slide].cover [data-pres-title] {
+  top: auto; bottom: 260px; max-width: 1480px;
+  font-size: 112px; line-height: 1.04; letter-spacing: -0.02em;
+}
+[data-pres-slide].cover .meta {
+  position: absolute; left: var(--pres-pad); right: var(--pres-pad); bottom: 150px;
+  margin: 0; font-size: var(--pres-sub); color: var(--pres-muted);
+}
+
+/* ---------- Divider: the name of the part that follows, under a heavy rule ---------- */
+[data-pres-slide].divider [data-pres-title] {
+  top: 400px; max-width: 1400px; padding-top: 32px; border-top: 6px solid var(--pres-ink);
+  font-size: 96px; line-height: 1.05; letter-spacing: -0.02em;
+}
+
+/* ---------- Closing: the ask, on the ink ground ---------- */
+[data-pres-slide].closing { background: var(--pres-ink); color: var(--pres-ground); }
+[data-pres-slide].closing::after { color: inherit; }
+[data-pres-slide].closing [data-pres-title] { font-size: 88px; line-height: 1.06; max-width: 1500px; }
+[data-pres-slide].closing .contact {
+  position: absolute; left: var(--pres-pad); right: var(--pres-pad); bottom: 150px;
+  margin: 0; padding-top: 24px; border-top: 2px solid currentColor; font-size: var(--pres-sub);
+}
+
+/* ==================== The demo deck's own look ====================
+   A paper put to a volunteer committee: paper and ink, a bookish serif for what each slide says, a plain
+   sans for labels and figures. Green has one meaning on every slide: the part of the exhibit the title is
+   about (the series, the rows, the new room). Everything else is ink or a quiet grey. */
+[data-pres-slide] {
+  --pres-ground: #f4f2ec;
+  --pres-ink: #1d1c19;
+  --pres-muted: #625d54;   /* 5.9:1 on the ground */
+  --pres-accent: #2f6b45;  /* 5.7:1 on the ground, so it can carry text */
+  --deck-ink-2: #4a463f;
+  --deck-quiet: #bdb7ab;   /* the series the title is not about; always labelled in ink */
+  --deck-rule: #cfc9bd;
+  --deck-water: #b5cad2;
+  --pres-font-title: "Iowan Old Style", "Palatino Linotype", "URW Palladio L", P052, serif;
+}
+[data-pres-slide] [data-pres-title] { font-weight: 400; letter-spacing: -0.012em; }
+[data-pres-slide].cover [data-pres-title] { font-weight: 400; }
+[data-pres-slide].cover .from { font-size: var(--pres-sub); }
+[data-pres-slide].closing [data-pres-title] { font-size: 104px; line-height: 1.05; letter-spacing: -0.02em; }
+/* A table reads from the top, close under its title */
+[data-pres-slide] [data-pres-exhibit].top { justify-content: flex-start; }
+
+/* ---------- Charts and the diagram: inline SVG drawn 1:1 in slide pixels ---------- */
+[data-pres-slide] svg .tick { font-size: var(--pres-label); fill: var(--pres-muted); }
+[data-pres-slide] svg .lab { font-size: var(--pres-body); fill: var(--pres-ink); }
+[data-pres-slide] svg .lab-b { font-size: var(--pres-body); font-weight: 700; fill: var(--pres-ink); }
+[data-pres-slide] svg .note { font-size: var(--pres-label); fill: var(--pres-muted); }
+[data-pres-slide] svg .fig { font-family: var(--pres-font-title); font-size: 48px; fill: var(--pres-ink); }
+[data-pres-slide] svg .num { font-variant-numeric: tabular-nums; }
+[data-pres-slide] svg .hi { fill: var(--pres-accent); }
+[data-pres-slide] svg .b { font-weight: 700; }
+[data-pres-slide] svg .grid { stroke: var(--deck-rule); stroke-width: 1.5; }
+[data-pres-slide] svg .axis { stroke: var(--pres-ink); stroke-width: 2; }
+[data-pres-slide] svg .m-hi { fill: var(--pres-accent); }
+[data-pres-slide] svg .m-quiet { fill: var(--deck-quiet); }
+[data-pres-slide] svg .m-ink { fill: var(--pres-ink); }
+[data-pres-slide] svg .l-hi { fill: none; stroke: var(--pres-accent); stroke-width: 6; stroke-linecap: round; stroke-linejoin: round; }
+[data-pres-slide] svg .l-quiet { fill: none; stroke: var(--deck-quiet); stroke-width: 6; stroke-linecap: round; stroke-linejoin: round; }
+[data-pres-slide] svg .l-ink { fill: none; stroke: var(--pres-ink); stroke-width: 3; }
+[data-pres-slide] svg .ring { fill: var(--pres-ground); stroke: var(--deck-ink-2); stroke-width: 4; }
+[data-pres-slide] svg .water { fill: none; stroke: var(--deck-water); stroke-width: 56; }
+[data-pres-slide] svg .bridge { stroke-width: 8; }
+[data-pres-slide] svg .l-open { stroke: var(--pres-accent); stroke-width: 4; }
+[data-pres-slide] svg .on-hi { fill: var(--pres-ground); }
+/* A label that crosses a grid line or a route keeps a ground-coloured edge, so it stays readable */
+[data-pres-slide] svg .halo { paint-order: stroke; stroke: var(--pres-ground); stroke-width: 10px; stroke-linejoin: round; }
+
+/* ---------- Tables: a heavy rule under the head, hairlines between rows, no boxes ---------- */
+[data-pres-slide] .ledger { width: 100%; border-collapse: collapse; font-size: var(--pres-body); line-height: 1.3; font-variant-numeric: tabular-nums lining-nums; }
+[data-pres-slide] .ledger th { padding: 0 0 14px 32px; border-bottom: 3px solid var(--pres-ink); text-align: left; vertical-align: bottom; font-size: var(--pres-label); font-weight: 400; color: var(--pres-muted); }
+[data-pres-slide] .ledger td { padding: 17px 0 17px 32px; border-bottom: 1.5px solid var(--deck-rule); }
+[data-pres-slide] .ledger :is(th, td):first-child { padding-left: 0; }
+[data-pres-slide] .ledger .n { text-align: right; }
+[data-pres-slide] .ledger tr.group td { font-weight: 700; }
+[data-pres-slide] .ledger tr.part td:first-child { padding-left: 40px; }
+[data-pres-slide] .ledger .hi { color: var(--pres-accent); }
+[data-pres-slide] .ledger tr.total td { border-top: 3px solid var(--pres-ink); border-bottom: 0; font-weight: 700; }
+[data-pres-slide] .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 128px; align-items: start; }
+
+/* ---------- The member app's screen, drawn: a phone edge, no shadow, one annotation ---------- */
+[data-pres-slide] .phone {
+  position: absolute; left: 280px; top: 4px; width: 336px; height: 668px; box-sizing: border-box;
+  padding: 14px; border-radius: 50px; background: var(--pres-ink);
+}
+[data-pres-slide] .phone-screen {
+  height: 100%; box-sizing: border-box; overflow: hidden; border-radius: 37px; padding: 0 22px 22px;
+  display: flex; flex-direction: column; background: #ffffff; color: var(--pres-ink);
+  font-size: var(--pres-label); line-height: 1.3;
+}
+[data-pres-slide] .phone p { margin: 0; }
+[data-pres-slide] .ph-bar { display: flex; align-items: center; gap: 14px; height: 76px; margin: 0 -22px 18px; padding: 8px 22px 0; border-bottom: 1.5px solid var(--deck-rule); font-size: 26px; font-weight: 700; }
+[data-pres-slide] .ph-bar svg { flex: none; }
+[data-pres-slide] .ph-tool { font-size: 24px; font-weight: 700; }
+[data-pres-slide] .ph-sub { color: var(--pres-muted); }
+[data-pres-slide] .phone .ph-done { margin-top: 16px; color: var(--pres-muted); }
+[data-pres-slide] .ph-q { position: relative; margin: 26px -10px 0; padding: 12px 10px 4px; border-radius: 14px; outline: 4px solid var(--pres-accent); outline-offset: 0; }
+[data-pres-slide] .phone .ph-ask { font-size: 24px; font-weight: 700; margin-bottom: 6px; }
+[data-pres-slide] .ph-opt { display: flex; align-items: center; gap: 14px; padding: 12px 0; border-top: 1.5px solid var(--deck-rule); }
+[data-pres-slide] .ph-opt:first-of-type { border-top: 0; }
+[data-pres-slide] .ph-opt i { flex: none; width: 26px; height: 26px; box-sizing: border-box; border-radius: 50%; border: 3px solid var(--pres-muted); }
+[data-pres-slide] .ph-opt.is-on i { border: 8px solid var(--pres-accent); }
+[data-pres-slide] .ph-opt b { display: block; font-size: 24px; }
+[data-pres-slide] .ph-opt span span { color: var(--pres-muted); }
+[data-pres-slide] .ph-btn { margin-top: auto; padding: 14px 0; border-radius: 12px; background: var(--pres-ink); color: #ffffff; text-align: center; font-size: 24px; font-weight: 700; }
+/* The annotation: a leader from the new question to what it means */
+[data-pres-slide] .callout { position: absolute; left: 700px; top: 322px; width: 860px; padding-left: 124px; }
+[data-pres-slide] .callout::before { content: ""; position: absolute; left: -84px; top: 36px; width: 184px; border-top: 4px solid var(--pres-accent); }
+[data-pres-slide] .callout p { margin: 0; }
+[data-pres-slide] .co-head { font-family: var(--pres-font-title); font-size: 56px; line-height: 1.1; }
+[data-pres-slide] .callout .co-sub { margin-top: 20px; font-size: var(--pres-sub); line-height: 1.35; color: var(--deck-ink-2); max-width: 720px; }

@@ -1,0 +1,344 @@
+<!doctype html>
+<!-- The presentation-canvas demo deck: an invented tool library asks its committee for a second branch.
+     Every name and figure is invented. The rules for a deck: ../kit/README.md -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A second branch for the Tool Library</title>
+<link rel="stylesheet" href="../kit/canvas.css">
+<link rel="stylesheet" href="deck.css">
+<script src="../kit/canvas.js" defer></script>
+</head>
+<body>
+
+<div data-pres-section="Why now">
+
+  <section id="cover" class="cover" data-pres-slide data-pres-status="approved">
+    <p class="from">Fennick Row Tool Library</p>
+    <h1 data-pres-title>Our members need a second branch by spring</h1>
+    <p class="meta">A proposal to the committee, Thursday 14 January 2027</p>
+    <template data-pres-notes>
+      <p>Thank you for the time tonight. I am here for the desk volunteers, and I have one thing to ask: a second room, open by spring.</p>
+      <p>Seven slides on why and how, then the ask. Please keep questions on the money for the cost slide.</p>
+    </template>
+  </section>
+
+  <section id="loans" data-pres-slide data-pres-status="approved">
+    <h2 data-pres-title>Loans per month have doubled in two years, from 310 to 640</h2>
+    <figure data-pres-exhibit>
+      <svg width="1728" height="600" viewBox="0 0 1728 600" role="img" aria-label="Loans per month, January 2025 to December 2026, rising from 310 to 640">
+        <text class="tick" x="0" y="22">Loans per month</text>
+        <line class="grid" x1="110" y1="111.4" x2="1600" y2="111.4"/>
+        <line class="grid" x1="110" y1="254.3" x2="1600" y2="254.3"/>
+        <line class="grid" x1="110" y1="397.1" x2="1600" y2="397.1"/>
+        <line class="axis" x1="110" y1="540" x2="1600" y2="540"/>
+        <text class="tick num" x="90" y="119" text-anchor="end">600</text>
+        <text class="tick num" x="90" y="262" text-anchor="end">400</text>
+        <text class="tick num" x="90" y="405" text-anchor="end">200</text>
+        <text class="tick num" x="90" y="548" text-anchor="end">0</text>
+        <text class="tick" x="110" y="582" text-anchor="start">Jan 2025</text>
+        <text class="tick" x="498.7" y="582" text-anchor="middle">Jul 2025</text>
+        <text class="tick" x="887.4" y="582" text-anchor="middle">Jan 2026</text>
+        <text class="tick" x="1276.1" y="582" text-anchor="middle">Jul 2026</text>
+        <text class="tick" x="1600" y="582" text-anchor="end">Dec 2026</text>
+        <polyline class="l-hi" points="110.0,318.6 174.8,310.0 239.6,289.3 304.3,265.7 369.1,240.0 433.9,217.1 498.7,205.7 563.5,225.0 628.3,232.9 693.0,245.7 757.8,255.7 822.6,274.3 887.4,250.7 952.2,239.3 1017.0,204.3 1081.7,174.3 1146.5,140.0 1211.3,112.9 1276.1,96.4 1340.9,118.6 1405.7,122.9 1470.4,132.1 1535.2,102.9 1600.0,82.9"/>
+        <circle class="m-hi" cx="110" cy="318.6" r="10"/>
+        <circle class="m-hi" cx="1600" cy="82.9" r="10"/>
+        <text class="fig num hi" x="128" y="372">310</text>
+        <text class="fig num hi" x="1622" y="99">640</text>
+      </svg>
+    </figure>
+    <p data-pres-source>Source: loan register, January 2025 to December 2026</p>
+    <template data-pres-notes>
+      <p>This is every loan the desk has written down, month by month, since January 2025.</p>
+      <p>We lent 310 tools that first January. Last month we lent 640. The summer peak is the garden tools; the line comes back down a little each autumn, but each autumn it comes back down to a higher floor.</p>
+      <p>The room and the shelves are the same as they were two years ago.</p>
+    </template>
+  </section>
+
+  <section id="waits" data-pres-slide data-pres-status="approved">
+    <h2 data-pres-title>One request in three now waits more than a week for its tool</h2>
+    <figure data-pres-exhibit>
+      <svg width="1728" height="540" viewBox="0 0 1728 540" role="img" aria-label="Requests in 2026 by wait before collection: 2,100 within a week, 630 one to two weeks, 280 two to three weeks, 140 over three weeks">
+        <text class="tick" x="0" y="22">Wait before collection</text>
+        <text class="tick" x="420" y="22">Requests in 2026</text>
+        <rect class="m-quiet" x="420" y="56" width="1000" height="88"/>
+        <rect class="m-hi" x="420" y="168" width="300" height="88"/>
+        <rect class="m-hi" x="420" y="280" width="133.3" height="88"/>
+        <rect class="m-hi" x="420" y="392" width="66.7" height="88"/>
+        <line class="axis" x1="420" y1="44" x2="420" y2="492"/>
+        <text class="lab" x="0" y="110">Within a week</text>
+        <text class="lab" x="0" y="222">1 to 2 weeks</text>
+        <text class="lab" x="0" y="334">2 to 3 weeks</text>
+        <text class="lab" x="0" y="446">Over 3 weeks</text>
+        <text class="lab num" x="1444" y="110"><tspan class="b">2,100</tspan><tspan class="tick" dx="14">67%</tspan></text>
+        <text class="lab num" x="744" y="222"><tspan class="b">630</tspan><tspan class="tick" dx="14">20%</tspan></text>
+        <text class="lab num" x="577" y="334"><tspan class="b">280</tspan><tspan class="tick" dx="14">9%</tspan></text>
+        <text class="lab num" x="511" y="446"><tspan class="b">140</tspan><tspan class="tick" dx="14">4%</tspan></text>
+        <path class="l-ink" d="M920,172 H944 V476 H920"/>
+        <text class="fig num hi" x="980" y="318">1,050 requests</text>
+        <text class="lab hi" x="980" y="362">one in three</text>
+      </svg>
+    </figure>
+    <p data-pres-source>Source: request log, all 3,150 requests sent in 2026</p>
+    <template data-pres-notes>
+      <p>Every request sent last year, sorted by how long the member waited between asking and collecting.</p>
+      <p>Two in three were collected within the week, which is what we promise. The other 1,050, the green bars, waited longer, and 140 waited more than three weeks.</p>
+      <p>A request that waits is usually a tool that is out, or a tool held for someone who cannot come in until Saturday.</p>
+    </template>
+  </section>
+
+  <section id="canal" data-pres-slide data-pres-status="approved">
+    <h2 data-pres-title>Three in four long waits fall on members across the canal</h2>
+    <figure data-pres-exhibit>
+      <table class="ledger">
+        <thead>
+          <tr><th>Neighbourhood</th><th class="n">Members</th><th class="n">Requests that waited over a week</th><th class="n">Share of long waits</th><th class="n">Walk to the room</th></tr>
+        </thead>
+        <tbody>
+          <tr class="group hi"><td>Across the canal</td><td class="n">600</td><td class="n">790</td><td class="n">75%</td><td></td></tr>
+          <tr class="part"><td>Osier Wharf</td><td class="n">380</td><td class="n">470</td><td class="n">45%</td><td class="n">27 min</td></tr>
+          <tr class="part"><td>Lantern Hill</td><td class="n">220</td><td class="n">320</td><td class="n">30%</td><td class="n">31 min</td></tr>
+          <tr class="group"><td>This side of the canal</td><td class="n">640</td><td class="n">260</td><td class="n">25%</td><td></td></tr>
+          <tr class="part"><td>Fennick Row</td><td class="n">410</td><td class="n">160</td><td class="n">15%</td><td class="n">5 min</td></tr>
+          <tr class="part"><td>Brindle Fields</td><td class="n">230</td><td class="n">100</td><td class="n">10%</td><td class="n">14 min</td></tr>
+          <tr class="total"><td>All members</td><td class="n">1,240</td><td class="n">1,050</td><td class="n">100%</td><td></td></tr>
+        </tbody>
+      </table>
+    </figure>
+    <p data-pres-source>Source: request log for 2026, matched to members' addresses; walks timed by the desk volunteers</p>
+    <template data-pres-notes>
+      <p>The same 1,050 long waits, now by where the member lives.</p>
+      <p>Half our members live across the canal, but three quarters of the long waits are theirs. The walk is the reason: half an hour each way, round by the one footbridge, so they come on Saturdays only, and a tool held for Saturday is a tool nobody else can borrow that week.</p>
+    </template>
+  </section>
+
+</div>
+
+<div data-pres-section="The plan">
+
+  <section id="osier-wharf" data-pres-slide data-pres-status="approved">
+    <h2 data-pres-title>A room at Osier Wharf puts 600 members within a ten-minute walk</h2>
+    <figure data-pres-exhibit>
+      <svg width="1728" height="660" viewBox="0 0 1728 660" role="img" aria-label="Sketch map: the canal between the Fennick Row room and the proposed Osier Wharf hall; walks drop from 27 and 31 minutes to 6 and 9">
+        <path class="water" d="M0,270 C380,236 720,312 1100,272 S1560,226 1728,244"/>
+        <text class="note" x="24" y="214">The canal</text>
+
+        <path class="l-quiet" d="M240,520 C480,650 860,650 1080,560 C1300,470 1460,380 1520,300 L1520,200 C1300,170 800,120 356,110"/>
+        <line class="l-ink bridge" x1="1520" y1="196" x2="1520" y2="304"/>
+        <text class="note" x="1546" y="330">The only</text>
+        <text class="note" x="1546" y="358">footbridge</text>
+        <text class="lab halo" x="700" y="84">Today: 27 to 31 min, round by the footbridge</text>
+
+        <rect class="m-ink" x="300" y="86" width="48" height="48"/>
+        <text class="lab-b" x="300" y="62">Fennick Row room</text>
+
+        <path class="l-hi" d="M240,520 L674,430"/>
+        <path class="l-hi" d="M1080,560 L726,430"/>
+        <rect class="m-hi" x="674" y="376" width="52" height="52"/>
+        <text class="lab-b hi" x="752" y="374">Osier Wharf hall</text>
+        <text class="note" x="752" y="404">the proposed second room</text>
+        <text class="fig hi" x="400" y="446" text-anchor="middle">6 min</text>
+        <text class="fig hi" x="960" y="480" text-anchor="middle">9 min</text>
+
+        <circle class="m-ink" cx="240" cy="520" r="12"/>
+        <text class="lab-b" x="212" y="514" text-anchor="end">Osier Wharf</text>
+        <text class="note" x="212" y="546" text-anchor="end">380 members</text>
+        <circle class="m-ink" cx="1080" cy="560" r="12"/>
+        <text class="lab-b" x="1104" y="608">Lantern Hill</text>
+        <text class="note" x="1104" y="640">220 members</text>
+      </svg>
+    </figure>
+    <p data-pres-source>Source: members' addresses, January 2027; walks timed by the desk volunteers</p>
+    <template data-pres-notes>
+      <p>A sketch, not to scale. The community hall at Osier Wharf has a back room free on Thursday and Saturday mornings, the same hours as ours.</p>
+      <p>From the middle of Osier Wharf it is a six-minute walk; from Lantern Hill, nine. Today the same members walk 27 and 31 minutes, because the only footbridge is at the far end.</p>
+      <p>That is 600 members, half the library, brought within ten minutes of a desk.</p>
+    </template>
+  </section>
+
+  <section id="app" data-pres-slide data-pres-status="draft">
+    <h2 data-pres-title>Members pick the nearer branch in the request they send today</h2>
+    <figure data-pres-exhibit class="screen">
+      <div class="phone">
+        <div class="phone-screen">
+          <div class="ph-bar">
+            <svg width="14" height="24" viewBox="0 0 14 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><path d="M12 2 3 12l9 10"/></svg>
+            <span>Ask to borrow</span>
+          </div>
+          <p class="ph-tool">Hammer drill, 800 W</p>
+          <p class="ph-sub">Tag 0412</p>
+          <p class="ph-done">Collect Fri 15 Jan, for 1 week</p>
+          <div class="ph-q">
+            <p class="ph-ask">Where will you collect it?</p>
+            <div class="ph-opt is-on"><i></i><span><b>Osier Wharf</b><span>6 min walk</span></span></div>
+            <div class="ph-opt"><i></i><span><b>Fennick Row</b><span>27 min walk</span></span></div>
+          </div>
+          <div class="ph-btn">Check the request</div>
+        </div>
+      </div>
+      <div class="callout">
+        <p class="co-head">The one new question</p>
+        <p class="co-sub">The nearer branch comes first, worked out from the member's address</p>
+      </div>
+    </figure>
+    <p data-pres-source>Screen: the member app's request, as the desk volunteers propose to change it</p>
+    <template data-pres-notes>
+      <p>Members already ask for a tool from their phone. Nothing about that changes except one question: where will you collect it?</p>
+      <p>The app puts the nearer branch first, worked out from the address on the member's card. A tool on the other branch's shelf comes across on the Saturday run.</p>
+    </template>
+  </section>
+
+  <section id="volunteers" data-pres-slide data-pres-status="draft">
+    <h2 data-pres-title>Volunteers have offered more hours than the second room needs</h2>
+    <figure data-pres-exhibit>
+      <svg width="1728" height="580" viewBox="0 0 1728 580" role="img" aria-label="Volunteer hours a week at Osier Wharf, needed against offered, by shift">
+        <text class="tick" x="0" y="22">Shift at Osier Wharf</text>
+        <text class="tick num" x="480" y="22" text-anchor="middle">0</text>
+        <text class="tick num" x="760" y="22" text-anchor="middle">4</text>
+        <text class="tick num" x="1040" y="22" text-anchor="middle">8</text>
+        <text class="tick num" x="1320" y="22" text-anchor="middle">12</text>
+        <text class="tick num" x="1600" y="22" text-anchor="middle">16 hours a week</text>
+        <line class="grid" x1="480" y1="44" x2="480" y2="452"/>
+        <line class="grid" x1="760" y1="44" x2="760" y2="452"/>
+        <line class="grid" x1="1040" y1="44" x2="1040" y2="452"/>
+        <line class="grid" x1="1320" y1="44" x2="1320" y2="452"/>
+        <line class="grid" x1="1600" y1="44" x2="1600" y2="452"/>
+
+        <text class="lab" x="0" y="110">Thursday desk, 9 to 1</text>
+        <line class="l-quiet" x1="1040" y1="100" x2="1320" y2="100"/>
+        <circle class="ring" cx="1040" cy="100" r="14"/>
+        <circle class="m-hi" cx="1320" cy="100" r="14"/>
+        <text class="lab num halo" x="1012" y="110" text-anchor="end">8 needed</text>
+        <text class="lab num hi b halo" x="1348" y="110">12 offered</text>
+
+        <text class="lab" x="0" y="210">Saturday desk, 9 to 1</text>
+        <line class="l-quiet" x1="1040" y1="200" x2="1460" y2="200"/>
+        <circle class="ring" cx="1040" cy="200" r="14"/>
+        <circle class="m-hi" cx="1460" cy="200" r="14"/>
+        <text class="lab num halo" x="1012" y="210" text-anchor="end">8</text>
+        <text class="lab num hi b halo" x="1488" y="210">14</text>
+
+        <text class="lab" x="0" y="310">Saturday van run</text>
+        <line class="l-quiet" x1="690" y1="300" x2="830" y2="300"/>
+        <circle class="ring" cx="690" cy="300" r="14"/>
+        <circle class="m-hi" cx="830" cy="300" r="14"/>
+        <text class="lab num halo" x="662" y="310" text-anchor="end">3</text>
+        <text class="lab num hi b halo" x="858" y="310">5</text>
+
+        <text class="lab" x="0" y="410">Repair check</text>
+        <circle class="ring" cx="620" cy="400" r="20"/>
+        <circle class="m-hi" cx="620" cy="400" r="11"/>
+        <text class="lab num halo" x="656" y="410">2 needed, <tspan class="hi b">2 offered</tspan></text>
+
+        <line class="axis" x1="0" y1="476" x2="1728" y2="476"/>
+        <text class="lab-b" x="0" y="530">Every week</text>
+        <text class="lab num" x="480" y="530">21 hours needed, <tspan class="hi b">33 offered</tspan></text>
+      </svg>
+    </figure>
+    <p data-pres-source>Source: rota sign-up sheet, December 2026</p>
+    <template data-pres-notes>
+      <p>We put a sign-up sheet on the desk in December for the new room's shifts. The grey rings are the hours each shift needs; the green dots are the hours members put their names to.</p>
+      <p>Every shift is covered. The repair check is covered exactly, by the two members who already do it here, so we will ask for one more name there.</p>
+    </template>
+  </section>
+
+  <section id="cost" data-pres-slide data-pres-status="draft">
+    <h2 data-pres-title>Two thirds of the £6,200 first-year cost is already funded</h2>
+    <figure data-pres-exhibit class="top">
+      <div class="pair">
+        <table class="ledger">
+          <thead><tr><th>What the first year costs</th><th class="n">£</th></tr></thead>
+          <tbody>
+            <tr><td>Hall rent, two mornings a week</td><td class="n">3,120</td></tr>
+            <tr><td>Shelving, locks, a hold shelf</td><td class="n">1,380</td></tr>
+            <tr><td>A second set of forty common tools</td><td class="n">1,280</td></tr>
+            <tr><td>Van hire for the Saturday run</td><td class="n" data-pres-question="Is the van quote of £420 still good after the new year?">420</td></tr>
+            <tr class="total"><td>Total</td><td class="n">6,200</td></tr>
+          </tbody>
+        </table>
+        <table class="ledger">
+          <thead><tr><th>How it is paid</th><th class="n">£</th></tr></thead>
+          <tbody>
+            <tr class="group hi"><td>In hand, two thirds</td><td class="n">4,200</td></tr>
+            <tr class="part"><td>Ward community grant, agreed</td><td class="n">2,500</td></tr>
+            <tr class="part"><td>Repair café takings, 2026</td><td class="n">1,700</td></tr>
+            <tr class="group"><td>From reserves, asked tonight</td><td class="n">2,000</td></tr>
+            <tr class="total"><td>Total</td><td class="n">6,200</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </figure>
+    <p data-pres-source>Source: treasurer's working budget, January 2027</p>
+    <template data-pres-notes>
+      <p>The first year costs £6,200, and more than half of it is rent.</p>
+      <p>The ward grant was agreed in December, and the repair café made £1,700 last year. That is £4,200 in hand. The other £2,000 is what I am asking you for tonight.</p>
+      <p>The van figure is last autumn's quote; I am checking it is still good.</p>
+    </template>
+  </section>
+
+</div>
+
+<div data-pres-section="The ask">
+
+  <section id="timeline" data-pres-slide data-pres-status="draft">
+    <h2 data-pres-title>Osier Wharf can open on Thursday 4 March, seven weeks after a yes</h2>
+    <figure data-pres-exhibit>
+      <svg width="1728" height="600" viewBox="0 0 1728 600" role="img" aria-label="Seven-week plan from 14 January to the opening on 4 March">
+        <text class="tick" x="0" y="22">Week from</text>
+        <text class="tick" x="560" y="22" text-anchor="middle">14 Jan</text>
+        <text class="tick" x="717" y="22" text-anchor="middle">21 Jan</text>
+        <text class="tick" x="874" y="22" text-anchor="middle">28 Jan</text>
+        <text class="tick" x="1031" y="22" text-anchor="middle">4 Feb</text>
+        <text class="tick" x="1189" y="22" text-anchor="middle">11 Feb</text>
+        <text class="tick" x="1346" y="22" text-anchor="middle">18 Feb</text>
+        <text class="tick" x="1503" y="22" text-anchor="middle">25 Feb</text>
+        <text class="tick" x="1660" y="22" text-anchor="middle">4 Mar</text>
+        <line class="grid" x1="560" y1="44" x2="560" y2="500"/>
+        <line class="grid" x1="717" y1="44" x2="717" y2="500"/>
+        <line class="grid" x1="874" y1="44" x2="874" y2="500"/>
+        <line class="grid" x1="1031" y1="44" x2="1031" y2="500"/>
+        <line class="grid" x1="1189" y1="44" x2="1189" y2="500"/>
+        <line class="grid" x1="1346" y1="44" x2="1346" y2="500"/>
+        <line class="grid" x1="1503" y1="44" x2="1503" y2="500"/>
+
+        <text class="lab" x="0" y="110">Sign the hall lease</text>
+        <rect class="m-hi" x="560" y="78" width="157" height="44"/>
+        <text class="lab" x="0" y="196">Buy, tag forty tools</text>
+        <rect class="m-hi" x="717" y="164" width="943" height="44"/>
+        <text class="tick on-hi" x="737" y="194">the longest step sets the date</text>
+        <text class="lab" x="0" y="282">Fit shelves, locks</text>
+        <rect class="m-quiet" x="717" y="250" width="314" height="44"/>
+        <text class="lab" x="0" y="368">Add the branch to the app</text>
+        <rect class="m-quiet" x="874" y="336" width="472" height="44"/>
+        <text class="lab" x="0" y="454">Train eight volunteers</text>
+        <rect class="m-quiet" x="1189" y="422" width="471" height="44"/>
+
+        <line class="axis" x1="560" y1="44" x2="560" y2="520"/>
+        <line class="l-open" x1="1660" y1="44" x2="1660" y2="520"/>
+        <text class="lab" x="560" y="566">Yes tonight</text>
+        <text class="fig hi b" x="1660" y="576" text-anchor="end">Opens Thu 4 March</text>
+      </svg>
+    </figure>
+    <p data-pres-source>Source: opening plan agreed with the hall's caretaker, January 2027</p>
+    <template data-pres-notes>
+      <p>If the committee agrees tonight, I sign the lease next week. The forty tools are the longest step: six weeks to order, mark and tag them, so they set the date, Thursday 4 March.</p>
+      <p>The shelves, the change to the app and the volunteers' training all fit inside those six weeks. The green bars are the path that decides the opening day.</p>
+    </template>
+  </section>
+
+  <section id="ask" class="closing" data-pres-slide data-pres-status="approved">
+    <h2 data-pres-title>We ask the committee to release £2,000 from reserves tonight</h2>
+    <p class="contact">Questions to Tomas Reel, at the desk Thursday to Saturday, 9 to 1</p>
+    <template data-pres-notes>
+      <p>That is the whole ask: £2,000 from reserves, so the second room can open on 4 March.</p>
+      <p>The reserves stand well above the three months of running costs the rules ask us to keep, so the library stays covered.</p>
+      <p>I am happy to take questions now, and I am at the desk every opening morning after tonight.</p>
+    </template>
+  </section>
+
+</div>
+
+</body>
+</html>
