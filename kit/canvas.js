@@ -1713,15 +1713,23 @@
     ['mode', 'zoom', 'theme', 'markers'].forEach(type => ui.on(type, sync));
 
     // ---------- The check ----------
-    const badge = button(''), alertDot = make('span', 'pres-top-alert'), badgeWords = make('span');
-    badge.append(alertDot, badgeWords);
-    hint(badge, 'What the deck\'s check of itself found');
+    // Counts with signs in a slot of fixed width, so the bar never moves with the check's result; the words are in the hint.
+    const badge = button('', 'pres-top-badge'), badgeNone = make('span', null, 'No faults');
+    const errorCount = make('span', 'pres-top-tally'), warningCount = make('span', 'pres-top-tally');
+    errorCount.append(sign('', '<circle cx="8" cy="8" r="6.2"/><path d="M8 4.6v4M8 11.2v.2"/>'), make('span'));
+    warningCount.append(sign('', '<path d="M8 1.9 14.6 13.6H1.4z"/><path d="M8 6.2v3.4M8 11.6v.2"/>'), make('span'));
+    badge.append(badgeNone, errorCount, warningCount);
     badge.setAttribute('aria-haspopup', 'true');
     function syncFaults(faults) {
       const errors = faults.filter(f => f.level === 'error').length, warnings = faults.length - errors;
-      badgeWords.textContent = faults.length
-        ? [errors && count(errors, 'error'), warnings && count(warnings, 'warning')].filter(Boolean).join(', ') : 'No faults';
-      alertDot.hidden = !errors;
+      const words = faults.length ? count(errors, 'error') + ', ' + count(warnings, 'warning') : 'No faults';
+      errorCount.lastChild.textContent = errors;
+      warningCount.lastChild.textContent = warnings;
+      errorCount.classList.toggle('pres-top-error', errors > 0);
+      badgeNone.hidden = !!faults.length;
+      errorCount.hidden = warningCount.hidden = !faults.length;
+      badge.setAttribute('aria-label', words);
+      hint(badge, words + ': what the deck\'s check of itself found');
     }
     checked.onChange(syncFaults);
     syncFaults(checked.list());
@@ -1749,7 +1757,10 @@
     copyWords.setAttribute('aria-live', 'polite');
     copyButton.append(copyWords, copyCount);
     const COPY_HINT = 'Copy every comment and approval as text, to hand back to the agent that writes the deck';
-    const clearButton = button('Clear review', 'pres-plain');
+    const clearButton = button('', 'pres-plain pres-top-step');
+    clearButton.setAttribute('aria-label', 'Clear review');
+    clearButton.appendChild(sign('', '<path d="M2.8 4.2h10.4M6.2 4.2V2.6h3.6v1.6M4.2 4.2l.7 9.2h6.2l.7-9.2M6.8 6.8v4M9.2 6.8v4"/>'));
+    hint(clearButton, 'Clear review: remove every comment and approval typed on this deck');
     // Copy counts what goes into the text; Clear counts everything it removes, held back or not.
     const stored = () => Object.keys(reviewStore.all());
     const reviewed = () => stored().filter(id => !reviewStore.old(id)).length;

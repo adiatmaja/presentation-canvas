@@ -363,12 +363,14 @@ html.pres-on.pres-reading [data-pres-slide][data-pres-slide] { visibility: visib
 /* D. Top bar */
 /* ========================================================================== */
 /* Three groups: the deck's name, the modes, the tools. The two sides share the room equally, so the
-   modes stand in the middle; tools wider than their half take what they need from the name's side.
-   In a window too narrow for all three the tools move to a second line whole. */
+   modes stand in the middle; tools wider than their half take what they need from the name's side,
+   and the name takes the ellipsis. Every value the bar shows sits in a slot of fixed width, so from
+   1280 px up the bar is one row and no control moves when a value changes. Narrower, the tools move
+   to a second line whole. */
 .pres-top { flex-wrap: wrap; gap: 8px 14px; padding: 8px 10px 8px 16px; }
 .pres-top-main { flex: 1 1 0; display: flex; align-items: center; gap: 14px; min-width: calc(11em + 14px); }
 .pres-top-tools {
-  flex: 1 1 0; display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 8px 18px;
+  flex: 1 1 0; display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 8px 14px;
   min-width: fit-content; max-width: 100%;
 }
 /* Room on both sides, so the modes never read as one of the tools. The tools' side takes the
@@ -386,6 +388,8 @@ html.pres-on.pres-reading [data-pres-slide][data-pres-slide] { visibility: visib
   font-size: 14px; font-weight: 650; line-height: 1.3; letter-spacing: -.005em;
 }
 .pres-top-label { color: var(--pres-ink-3); }
+/* Without the storyline the tools' line has room for every control only without this word; the hint keeps it. */
+@media (max-width: 900px) { .pres-top-label { display: none; } }
 
 /* Buttons that are one choice share a track, and one thumb in the mark slides to the chosen one.
    The script counts the buttons (--pres-n) and says which is chosen (--pres-at). */
@@ -413,8 +417,11 @@ html.pres-on.pres-reading [data-pres-slide][data-pres-slide] { visibility: visib
 .pres-top-step > svg { fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; }
 /* Centred between zoom out and zoom in, at least 16 px from each. */
 .pres-top-zoom { min-width: calc(3.1em + 16px); padding: 0 8px; color: var(--pres-ink-2); text-align: center; }
-.pres-top-count { min-width: 1.9em; font-weight: 400; text-align: left; opacity: .8; }
-.pres-top-alert { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--pres-branch); }
+.pres-top-count { min-width: 2.5em; font-weight: 400; text-align: left; opacity: .8; }
+/* The check: errors in a circle, warnings in a triangle, each with its count; wide enough for two digits each. */
+.pres-top-badge { min-width: 7.4em; gap: .8em; }
+.pres-top-tally { display: inline-flex; align-items: center; gap: .3em; }
+.pres-top-tally > svg { flex: none; width: 1.1em; height: 1.1em; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
 
 /* What the bar opens. A popover stands outside the bar, so each part carries its own class. */
 .pres-top-faults { padding-bottom: .2em; }
