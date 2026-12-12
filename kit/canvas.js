@@ -871,9 +871,15 @@
       return { x, y, w: Math.max(...sheets.map(q => q.x + q.w)) - x, h: Math.max(...sheets.map(q => q.y + q.h)) - y };
     }
     // Lays the board out again when the order shown has changed; true when it did.
+    // Read: one column, each slide as wide as the window less the margins and never above its own size;
+    // its gaps are screen pixels, so they are divided by the scale.
+    const READ = { margin: 32, gap: 40, head: 56, section: 48 };
+    const readScale = () => clamp((viewport.clientWidth - 2 * READ.margin) / W, 0.05, 1);
+    let readK = 0;
     function layout() {
       view = deckView(deck, shows.markers);
-      const sig = JSON.stringify([view.sections.map(s => s.ids), [...view.removed], [...view.moved.keys()]]);
+      readK = mode === 'read' ? readScale() : 0;
+      const sig = JSON.stringify([view.sections.map(s => s.ids), [...view.removed], [...view.moved.keys()], readK]);
       if (sig === viewSig) return false;
       viewSig = sig;
       sheets = [];
@@ -881,6 +887,13 @@
       view.sections.forEach(s => {
         const list = s.ids.filter(onBoard);
         if (!list.length) return;
+        if (readK) {
+          y += READ.head / readK;
+          sheets.push({ name: s.name, x: 0, y, w: W, h: 0 });
+          list.forEach(id => { pos[id] = { x: 0, y }; y += H + READ.gap / readK; });
+          y += READ.section / readK;
+          return;
+        }
         list.forEach((id, i) => { pos[id] = { x: (i % PER_ROW) * (W + GAP), y: y + Math.floor(i / PER_ROW) * (H + ROW_GAP) }; });
         const cols = Math.min(PER_ROW, list.length), rows = Math.ceil(list.length / PER_ROW);
         const sheet = { name: s.name, x: -PAD, y: y - PAD, w: cols * W + (cols - 1) * GAP + 2 * PAD, h: rows * H + (rows - 1) * ROW_GAP + 2 * PAD };
@@ -914,8 +927,10 @@
     function relayout() {
       if (!ready) return;
       const was = selected && { ...pos[selected] };
+      const place = mode === 'read' && viewport.scrollTop / (viewport.scrollHeight || 1);
       if (!layout()) return;
       if (mode === 'present') { if (onBoard(current)) fitPresent(); else if (view.shown[0]) showSlide(view.shown[0]); return; }
+      if (mode === 'read') { fitRead(); viewport.scrollTop = place * viewport.scrollHeight; return; }   // the same place in the text
       if (was && onBoard(selected) && (was.x !== pos[selected].x || was.y !== pos[selected].y)) fitBox(slideBox(selected), 80, true);
       else if (was && !onBoard(selected)) fitBox(allBox(), 60, true);   // the selected slide left the board: show the deck without it
     }
@@ -1058,7 +1073,7 @@
 
     // ---------- Selection, canvas and present ----------
     function writeHash() {
-      const hash = mode === 'present' ? '#present:' + current : selected ? '#' + selected : '';
+      const hash = mode === 'present' ? '#present:' + current : mode === 'read' ? '#read' + (readAt ? ':' + readAt : '') : selected ? '#' + selected : '';
       try { history.replaceState(null, '', location.pathname + location.search + hash); } catch { /* the address stays as it was */ }
     }
     function setHover(id) {
@@ -1079,6 +1094,7 @@
     function focus(id, smooth = true) {
       if (!F[id]) return;
       if (mode === 'present') { if (onBoard(id)) showSlide(id); return; }
+      if (mode === 'read') { readTo(id); return; }
       if (openPopover) openPopover.close();
       select(id);
       if (onBoard(id)) fitBox(slideBox(id), 80, smooth);
@@ -1097,6 +1113,7 @@
     }
     function present(id) {
       if (!ready) return;
+      if (mode === 'read') stop();
       if (!F[id] || !onBoard(id)) id = view.shown[0];
       if (!id) return;
       if (openPopover) openPopover.close();
@@ -1121,18 +1138,49 @@
       setTyped('');
       setBlank(false);
       if (document.fullscreenElement === host) fullScreen();
+      const wasRead = mode === 'read';
       mode = 'canvas';
-      current = null;
+      current = readAt = null;
       root.classList.remove('pres-presenting');
-      shell.classList.remove('pres-presenting');
+      shell.classList.remove('pres-presenting', 'pres-read');
       ids.forEach(f => F[f].el.classList.remove('pres-current'));
+      if (wasRead) { viewport.scrollTop = 0; layout(); }
       writeHash();
       if (selected && onBoard(selected)) fitBox(slideBox(selected), 80, false); else firstView();
       redraw();
       emit('mode', mode);
     }
     // The modes by name, for the top bar's switch: each starts on the selected slide.
-    const MODES = { canvas: () => stop(), present: () => present(selected) };
+    const MODES = { canvas: () => stop(), present: () => present(selected), read: () => read(selected) };
+
+    // ---------- Read: every slide down one page, with none of the review's tools ----------
+    let readAt = null;   // the slide a link or the switch opened Read at, kept in the address
+    function fitRead() {
+      cam = { k: readK, x: Math.max(0, (viewport.clientWidth - W * readK) / 2), y: READ.margin };
+      apply(false);
+    }
+    function readTo(id) {
+      if (!F[id] || !onBoard(id)) return;
+      readAt = id;
+      viewport.scrollTop = cam.y + pos[id].y * cam.k - READ.head;
+      writeHash();
+    }
+    function read(id) {
+      if (!ready) return;
+      if (mode === 'present') stop();
+      if (openPopover) openPopover.close();
+      unpick();
+      setHover(null);
+      mode = 'read';
+      shell.classList.add('pres-read');
+      layout();
+      fitRead();
+      viewport.scrollTop = 0;
+      readAt = null;
+      if (id) readTo(id); else writeHash();
+      redraw();
+      emit('mode', mode);
+    }
 
     // ---------- Present: a slide number typed, the screen blanked, full screen ----------
     let typed = '', blanked = false;
@@ -1249,6 +1297,7 @@
     viewport.addEventListener('pointerover', e => setHover(mode === 'canvas' ? slideAt(e.target) : null));
     viewport.addEventListener('pointerleave', () => setHover(null));
     viewport.addEventListener('wheel', e => {
+      if (mode === 'read') return;   // Read scrolls as a page does
       e.preventDefault();
       if (mode !== 'canvas') return;   // Present keeps its slide fitted
       if (e.ctrlKey || e.metaKey) {
@@ -1280,6 +1329,16 @@
         else if (key === 'b') setBlank(true);
         else if (key === 'f') fullScreen();
         else if (key === 'p') openPresenter();
+        else return;
+        e.preventDefault();
+        return;
+      }
+      if (mode === 'read') {
+        const page = viewport.clientHeight - 80;
+        const by = { ArrowDown: 60, ArrowUp: -60, PageDown: page, ' ': e.shiftKey ? -page : page, PageUp: -page, Home: -Infinity, End: Infinity }[e.key];
+        if (e.key === 'Escape') stop();
+        else if (by === Infinity || by === -Infinity) viewport.scrollTop = by > 0 ? viewport.scrollHeight : 0;
+        else if (by) viewport.scrollBy({ top: by });
         else return;
         e.preventDefault();
         return;
@@ -1415,7 +1474,7 @@
     // ---------- Keeping the drawing current ----------
     reviewStore.onChange(relayout);
     window.addEventListener('load', redraw);   // a picture that arrives late moves what is drawn over it
-    const resized = new ResizeObserver(() => { if (ready && mode === 'present') fitPresent(); });
+    const resized = new ResizeObserver(() => { if (ready && mode === 'present') fitPresent(); else if (ready && mode === 'read') relayout(); });
     [viewport, top, left, right].forEach(el => resized.observe(el));
 
     // ---------- Links: #slide-id selects a slide, #present:slide-id presents it ----------
@@ -1423,6 +1482,7 @@
       let hash = location.hash.slice(1);
       try { hash = decodeURIComponent(hash); } catch { /* read as written */ }
       if (hash.startsWith('present:') && F[hash.slice(8)]) { present(hash.slice(8)); return true; }
+      if (hash === 'read' || (hash.startsWith('read:') && F[hash.slice(5)])) { read(hash.slice(5)); return true; }
       if (!F[hash]) return false;
       if (mode !== 'canvas') stop();
       focus(hash, false);
@@ -1548,6 +1608,7 @@
     const MODES = [
       ['canvas', 'Canvas', 'Every slide, in its section (Escape)', null],
       ['present', 'Present', 'One slide at a time, filling the window', '<path d="M4 2.2v11.6L13.8 8z" fill="currentColor"/>'],
+      ['read', 'Read', 'Every slide down one page, as someone sent the link reads it', null],
     ];
     const modeButtons = MODES.map(([name, words, tip, glyph]) => {
       const b = button(words);
@@ -1746,8 +1807,11 @@
 
     const main = make('div', 'pres-top-main'), tools = make('div', 'pres-top-tools');
     main.append(title);
-    tools.append(markers.label, part(make('span', 'pres-top-label', 'Text'), sizeSet), themeButton,
-      part(zoomOut, zoom, zoomIn, fitButton), badge, part(copyButton, clearButton));
+    // Read keeps only the theme and Save as PDF, last in the bar; the review's tools keep their room
+    // there, so nothing in the bar moves between the modes.
+    const review = [markers.label, part(make('span', 'pres-top-label', 'Text'), sizeSet), part(zoomOut, zoom, zoomIn, fitButton), badge, part(copyButton, clearButton)];
+    review.forEach(el => el.classList.add('pres-top-review'));
+    tools.append(...review, themeButton);
     ui.top.append(main, modeSet, tools);
     sync();
     syncReview();
