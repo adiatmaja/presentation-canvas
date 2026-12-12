@@ -1014,7 +1014,7 @@
     }
     function draw() {
       queued = false;
-      if (!ready) return;
+      if (!ready || printing) return;
       showPreviews();   // first: a preview reflows its slide, and what follows is measured after it
       if (picking) showTarget(picking.el);
       marks.textContent = '';
@@ -1477,6 +1477,14 @@
     const resized = new ResizeObserver(() => { if (ready && mode === 'present') fitPresent(); else if (ready && mode === 'read') relayout(); });
     [viewport, top, left, right].forEach(el => resized.observe(el));
 
+    // ---------- Print: the file as written ----------
+    // The stylesheet lays every slide out at full size in the file's order, whatever the review shows;
+    // the review's new texts and removed or moved elements are put back here for the print.
+    let printing = false;
+    F[ids[0]].el.classList.add('pres-first');   // every other slide starts a page: no empty page after the last
+    window.addEventListener('beforeprint', () => { printing = true; previews.forEach((own, el) => el.replaceChildren(...own)); });
+    window.addEventListener('afterprint', () => { printing = false; draw(); });
+
     // ---------- Links: #slide-id selects a slide, #present:slide-id presents it ----------
     function openLink() {
       let hash = location.hash.slice(1);
@@ -1667,6 +1675,19 @@
     const zoomIn = step('Zoom in', '+', 1.25, '<path d="M3.5 8h9M8 3.5v9"/>');
     const zoom = make('span', 'pres-top-zoom');
     hint(zoom, 'Zoom: Control and scroll, or + and -');
+    // Save as PDF: the browser's own print, set by the stylesheet to one slide per page.
+    const pdfButton = button('', 'pres-top-theme');
+    pdfButton.setAttribute('aria-label', 'Save as PDF');
+    pdfButton.appendChild(sign('pres-top-pdf', '<path d="M4 1.8h5.2L12.5 5v9.2H4z"/><path d="M9 1.8V5.2h3.4M8.2 7.4v4.4M6.3 9.9l1.9 1.9 1.9-1.9"/>'));
+    pdfButton.addEventListener('click', () => window.print());
+    // Only Chromium-based browsers expose userAgentData, and only they save the page at the slide's size.
+    const PDF_HINT = 'Save as PDF: every slide, one to a page, as the file has them' + (navigator.userAgentData ? '' : '. The page size is reliable in Chrome and Edge');
+    const syncPdf = () => {
+      const view = deckView(deck, true);
+      hint(pdfButton, PDF_HINT + (view.removed.size || view.moved.size ? '. Your review\'s removed and moved slides are not in it: the PDF is the file as written' : ''));
+    };
+    syncPdf();
+    reviewStore.onChange(syncPdf);
     const fitButton = button('Fit');
     hint(fitButton, 'Fit to the window (Shift+1)');
     fitButton.addEventListener('click', () => ui.fit());
@@ -1811,7 +1832,7 @@
     // there, so nothing in the bar moves between the modes.
     const review = [markers.label, part(make('span', 'pres-top-label', 'Text'), sizeSet), part(zoomOut, zoom, zoomIn, fitButton), badge, part(copyButton, clearButton)];
     review.forEach(el => el.classList.add('pres-top-review'));
-    tools.append(...review, themeButton);
+    tools.append(...review, themeButton, pdfButton);
     ui.top.append(main, modeSet, tools);
     sync();
     syncReview();

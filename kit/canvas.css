@@ -30,6 +30,19 @@ html.pres-on [data-pres-slide].pres-gone, html.pres-presenting [data-pres-slide]
 html.pres-presenter [data-pres-slide]:not(.pres-current, .pres-next) { visibility: hidden; }
 html.pres-reading [data-pres-slide] { visibility: visible !important; }
 @media (prefers-reduced-motion: reduce) { .pres-world.pres-smooth { transition: none; } }
+/* Save as PDF: the page is the slide, and every slide is printed at its own size in the file's order,
+   whatever the canvas, Present, Read or the review shows. The kit's boxes give way (display: contents
+   drops the camera's transform with them) and its interface is not printed (section B). */
+@media print {
+  @page { size: 1920px 1080px; margin: 0; }
+  html.pres-on, html.pres-on > body { height: auto !important; overflow: visible !important; }
+  html.pres-on .pres-host, html.pres-on .pres-world { display: contents !important; }
+  html.pres-on [data-pres-slide] {
+    position: relative !important; left: auto !important; top: auto !important; margin: 0 !important; transform: none !important;
+    visibility: visible !important; break-inside: avoid; -webkit-print-color-adjust: exact; print-color-adjust: exact;
+  }
+  html.pres-on [data-pres-slide]:not(.pres-first) { break-before: page; }
+}
 
 
 /* ========================================================================== */
@@ -390,6 +403,7 @@ html.pres-reading [data-pres-slide] { visibility: visible !important; }
 /* A value that changes sits in a slot wide enough for its longest form, so nothing beside it moves. */
 .pres-top-theme, .pres-top-step { width: 2.15em; padding: 0; }
 .pres-top-theme > svg, .pres-top-step > svg { width: 1.2em; height: 1.2em; }
+.pres-top-pdf { fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
 .pres-top-step > svg { fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; }
 /* Centred between zoom out and zoom in, at least 16 px from each. */
 .pres-top-zoom { min-width: calc(3.1em + 16px); padding: 0 8px; color: var(--pres-ink-2); text-align: center; }
@@ -684,4 +698,14 @@ html.pres-reading [data-pres-slide] { visibility: visible !important; }
 .pres-read .pres-section-name {
   padding: 0; border-radius: 0; background: none; color: var(--pres-ink-2);
   transform: translateY(calc(-100% - 12px / var(--pres-k))); font-size: calc(15px / var(--pres-k)); font-weight: 650;
+}
+
+
+/* ========================================================================== */
+/* J. Print */
+/* ========================================================================== */
+/* Only the slot that shows the slides is printed; the bar, the panels and every mark are not. */
+@media print {
+  .pres-shell, .pres-viewport, .pres-pv-slides { display: contents !important; }
+  .pres-shell > :not(.pres-viewport, .pres-pv-slides), .pres-viewport > :not(slot) { display: none !important; }
 }
