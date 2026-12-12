@@ -1090,6 +1090,7 @@
       select(id);
       writeHash();
       fitPresent();
+      emit('slide', id);
     }
     function present(id) {
       if (!ready) return;
@@ -1114,6 +1115,9 @@
     function stop() {
       if (mode === 'canvas') return;
       if (openPopover) openPopover.close();
+      setTyped('');
+      setBlank(false);
+      if (document.fullscreenElement === host) fullScreen();
       mode = 'canvas';
       current = null;
       root.classList.remove('pres-presenting');
@@ -1126,6 +1130,41 @@
     }
     // The modes by name, for the top bar's switch: each starts on the selected slide.
     const MODES = { canvas: () => stop(), present: () => present(selected) };
+
+    // ---------- Present: a slide number typed, the screen blanked, full screen ----------
+    let typed = '', blanked = false;
+    const blank = make('div', 'pres-blank'), readout = make('div', 'pres-typed'), notice = make('div', 'pres-notice');
+    blank.hidden = readout.hidden = notice.hidden = true;
+    readout.setAttribute('role', 'status');
+    notice.setAttribute('role', 'status');
+    blank.addEventListener('pointerdown', () => setBlank(false));
+    viewport.appendChild(blank);
+    shell.append(readout, notice);
+    function setTyped(digits) {
+      typed = digits;
+      readout.hidden = !typed;
+      readout.textContent = 'Go to slide ' + typed;
+    }
+    function setBlank(on) { blanked = on; blank.hidden = !on; }
+    function jumpTyped() {
+      const list = view.shown, id = list[clamp(+typed, 1, list.length) - 1];
+      setTyped('');
+      if (id) showSlide(id);
+    }
+    let noticeTimer = 0;
+    function say(words) {
+      notice.textContent = words;
+      notice.hidden = false;
+      clearTimeout(noticeTimer);
+      noticeTimer = setTimeout(() => { notice.hidden = true; }, 6000);
+    }
+    // The host holds the strip, the readout and the notice, so they come into full screen with the slide.
+    function fullScreen() {
+      // A browser refuses it without a key or click to answer, or has none (headless): the slide stays as it is.
+      if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+      else if (host.requestFullscreen) host.requestFullscreen().catch(() => {});
+    }
+    document.addEventListener('fullscreenchange', () => emit('fullscreen', document.fullscreenElement === host));
 
     // ---------- Clicks on the slides: on the canvas a click selects, and never leaves the deck ----------
     viewport.addEventListener('click', e => {
@@ -1198,15 +1237,27 @@
       if (!e.shiftKey) cam.y -= e.deltaY * f;
       apply();
     }, { passive: false });
-    const PRESENT_KEYS = { ArrowRight: 1, ArrowDown: 1, ' ': 1, ArrowLeft: -1, ArrowUp: -1, Home: -Infinity, End: Infinity };
+    const PRESENT_KEYS = { ArrowRight: 1, ArrowDown: 1, ' ': 1, PageDown: 1, ArrowLeft: -1, ArrowUp: -1, PageUp: -1, Home: -Infinity, End: Infinity };
     window.addEventListener('keydown', e => {
       // The element really typed into, also inside the shadow root: a text box must not pan or zoom.
       const t = e.composedPath()[0];
       if (t instanceof Element && (t.matches('input, textarea, select') || t.isContentEditable)) return;
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       if (mode === 'present') {
-        if (e.key in PRESENT_KEYS) { e.preventDefault(); step(PRESENT_KEYS[e.key]); }
-        else if (e.key === 'Escape') { e.preventDefault(); stop(); }
+        // A control of the strip reached with Tab presses itself; the key must not also move the slide.
+        if (t instanceof Element && t.closest('.pres-strip') && (e.key === 'Enter' || e.key === ' ')) return;
+        const key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+        if (blanked) setBlank(false);   // any key brings the slide back, and does only that
+        else if (/^\d$/.test(key)) setTyped((typed + key).slice(-3));
+        else if (typed && key === 'Backspace') setTyped(typed.slice(0, -1));
+        else if (typed && key === 'Enter') jumpTyped();
+        else if (typed && key === 'Escape') setTyped('');
+        else if (key in PRESENT_KEYS) { setTyped(''); step(PRESENT_KEYS[key]); }
+        else if (key === 'Escape') stop();
+        else if (key === 'b') setBlank(true);
+        else if (key === 'f') fullScreen();
+        else return;
+        e.preventDefault();
         return;
       }
       if (e.code === 'Space') { space = true; viewport.classList.add('pres-grab'); if (t === document.body) e.preventDefault(); }
@@ -1374,6 +1425,9 @@
       root: shadow, top, left, right, deck,
       mode: () => mode,
       setMode(name) { if (MODES[name]) MODES[name](); },
+      current: () => current,
+      step: by => { if (mode === 'present') step(by); },
+      fullScreen,
       selected: () => selected,
       view: () => view,
       select,
@@ -1434,11 +1488,11 @@
     tip.hidden = true;
     tip.setAttribute('aria-hidden', 'true');
     ui.top.parentNode.appendChild(tip);
-    // Centred under its control, inside the window; placed again when its words change.
+    // Centred under its control, or over it at the foot of the window; placed again when its words change.
     const placeTip = el => {
-      const a = el.getBoundingClientRect(), w = tip.offsetWidth;
+      const a = el.getBoundingClientRect(), w = tip.offsetWidth, h = tip.offsetHeight;
       tip.style.left = clamp(a.left + a.width / 2 - w / 2, 8, Math.max(8, window.innerWidth - w - 8)) + 'px';
-      tip.style.top = a.bottom + 8 + 'px';
+      tip.style.top = (a.bottom + 8 + h > window.innerHeight - 8 ? a.top - 8 - h : a.bottom + 8) + 'px';
     };
     const hint = (el, words) => {
       if (words !== el.getAttribute('aria-label')) (el.querySelector('input') || el).setAttribute('aria-description', words);
@@ -1622,6 +1676,48 @@
       keep.addEventListener('click', () => open.close());
       go.addEventListener('click', () => { reviewStore.clear(); open.close(); copyButton.focus(); });
     });
+
+    // ---------- Present's strip: shown while the pointer moves, gone two seconds after ----------
+    const strip = make('div', 'pres-strip'), stripCount = make('span', 'pres-strip-count');
+    strip.setAttribute('role', 'toolbar');
+    strip.setAttribute('aria-label', 'Present');
+    const stripButton = (words, label, act, shapes) => {
+      const b = button(words);
+      if (shapes) { b.classList.add('pres-top-step'); b.setAttribute('aria-label', label); b.appendChild(sign('', shapes)); }
+      hint(b, label);
+      b.addEventListener('pointerdown', e => e.preventDefault());   // a click leaves the focus where it was, so Space still moves the slide
+      b.addEventListener('click', act);
+      return b;
+    };
+    const fullButton = stripButton('', 'Full screen (F)', () => ui.fullScreen(), '<path d="M2.5 6V2.5H6M10 2.5h3.5V6M13.5 10v3.5H10M6 13.5H2.5V10"/>');
+    strip.append(
+      stripButton('', 'Previous slide (Left arrow)', () => ui.step(-1), '<path d="M10 3.5 5.5 8l4.5 4.5"/>'), stripCount,
+      stripButton('', 'Next slide (Right arrow)', () => ui.step(1), '<path d="M6 3.5 10.5 8 6 12.5"/>'),
+      fullButton, stripButton('Exit', 'Back to the canvas (Escape)', () => ui.setMode('canvas')));
+    ui.top.parentNode.appendChild(strip);
+    const shellEl = ui.top.parentNode;
+    let idle = 0;
+    const rest = () => {
+      if (strip.matches(':hover') || strip.contains(ui.root.activeElement)) { idle = setTimeout(rest, 2000); return; }
+      shellEl.classList.remove('pres-awake');
+      tip.hidden = true;
+    };
+    const wake = () => {
+      if (ui.mode() !== 'present') return;
+      shellEl.classList.add('pres-awake');
+      clearTimeout(idle);
+      idle = setTimeout(rest, 2000);
+    };
+    window.addEventListener('pointermove', wake);
+    strip.addEventListener('focusin', wake);
+    function syncStrip() {
+      const list = ui.view().shown;
+      stripCount.textContent = (list.indexOf(ui.current()) + 1) + ' / ' + list.length;
+      fullButton.setAttribute('aria-pressed', String(document.fullscreenElement === ui.root.host));
+    }
+    ui.on('slide', syncStrip);
+    ui.on('fullscreen', syncStrip);
+    ui.on('mode', mode => { if (mode !== 'present') { clearTimeout(idle); shellEl.classList.remove('pres-awake'); } });
 
     const main = make('div', 'pres-top-main'), tools = make('div', 'pres-top-tools');
     main.append(title);

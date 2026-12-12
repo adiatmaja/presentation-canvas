@@ -99,7 +99,8 @@ html.pres-reading [data-pres-slide] { visibility: visible !important; }
 
 /* Each region starts from nothing, so no rule of the page's stylesheet is inherited into it.
    System type only: nothing is fetched. */
-.pres-top, .pres-left, .pres-right, .pres-under, .pres-over, .pres-popover, .pres-tip, .pres-handle {
+.pres-top, .pres-left, .pres-right, .pres-under, .pres-over, .pres-popover, .pres-tip, .pres-handle,
+.pres-strip, .pres-typed, .pres-notice {
   all: initial; box-sizing: border-box;
   font: 400 13px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   color: var(--pres-ink); font-variant-numeric: tabular-nums; -webkit-font-smoothing: antialiased;
@@ -613,3 +614,21 @@ html.pres-reading [data-pres-slide] { visibility: visible !important; }
 .pres-presenting > .pres-top, .pres-presenting > .pres-left, .pres-presenting > .pres-right, .pres-presenting > .pres-handle,
 .pres-presenting .pres-under, .pres-presenting .pres-over, .pres-presenting .pres-catch { display: none; }
 .pres-presenting .pres-viewport { background: #000; }
+.pres-presenting:not(.pres-awake) > .pres-viewport { cursor: none; }
+/* B: the projector's black over the slide, until any key or a click. */
+.pres-blank { position: absolute; inset: 0; z-index: 5; display: block; background: #000; }
+/* The strip floats over the slide's foot; hidden, it can be neither pressed nor reached with Tab. */
+.pres-strip, .pres-typed, .pres-notice { position: absolute; z-index: 6; display: none; background: var(--pres-ground); box-shadow: var(--pres-lift); }
+.pres-strip { left: 50%; bottom: 24px; align-items: center; gap: 6px; padding: 6px; border-radius: 12px; }
+.pres-presenting > .pres-strip {
+  display: flex; opacity: 0; visibility: hidden; transform: translate(-50%, 6px);
+  transition: opacity .2s ease-out, transform .2s ease-out, visibility 0s .2s;
+}
+.pres-presenting.pres-awake > .pres-strip { opacity: 1; visibility: visible; transform: translate(-50%, 0); transition: opacity .12s ease-out, transform .12s ease-out; }
+.pres-strip-count { min-width: 4.8em; color: var(--pres-ink-2); text-align: center; }
+.pres-strip > .pres-button:last-child { margin-left: 8px; }
+/* The digits typed for a jump, and a line the main window must say: chips at the top of the window. */
+.pres-typed, .pres-notice { top: 24px; padding: .5em .9em; border-radius: 7px; font-weight: 500; }
+.pres-typed { right: 24px; }
+.pres-notice { left: 50%; max-width: min(36em, calc(100% - 48px)); transform: translateX(-50%); }
+.pres-shell > .pres-typed:not([hidden]), .pres-shell > .pres-notice:not([hidden]) { display: block; }
