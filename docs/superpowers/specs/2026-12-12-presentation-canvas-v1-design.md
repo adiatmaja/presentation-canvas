@@ -373,3 +373,17 @@ each built on a named page world, palette and animated component of the design r
 interface is allowed colour and character of its own on every pixel that is not a slide. The
 structure of the screens (Deck, Slide, the check, the review, Share, Present, the presenter window,
 Read) was not what the owner rejected and stays until they say otherwise.
+
+The second round drew the Deck screen in three looks built on those entries (D cobalt print, E
+letterpress, F dusk dot screen). The owner's answer, 2026-12-12: "what i mean the design is the
+component styling, not the background itself. the background should be just simple dark / light
+theme, just like in prototype-canvas. i'd prefer F. make the top bar not floating." Then: "before
+that, i want you to suggest more". So:
+
+- **The ground is plain**: the light and dark theme of prototype-canvas, with no drawn or painted
+  background (no dot screen, no coloured sheet, no paper grain, no giant display type as scenery).
+- **The design is the component styling**: the shape, type, fills, states and motion of the
+  controls. F's controls are the owner's preference so far.
+- **The top bar is docked** to the top edge, full width, not a floating panel.
+- More component stylings are drawn on that plain ground for the owner to compare with F before
+  one is picked. The backgrounds of D, E and F do not come back.
