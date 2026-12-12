@@ -1,17 +1,23 @@
 # presentation-canvas: design of the first version
 
-Status: proposed on 2026-12-12, waiting for the owner's approval. Nothing is built.
+Status: proposed on 2026-12-12. The approach and one open question are with the owner; the design
+is not approved and nothing is built.
 
 ## Intent
 
-The owner presents to clients and boards several times a year, and every deck so far was written by
-a coding agent as HTML. Three engines exist for it, in three projects, and none is a tool: one keeps
-its slides in a JavaScript array, one is a single hand-written page, one is tied to a client. Their
-histories show the same work repeated on every deck: a storyline cut from 22 slides to 12 after the
-verdict "too much text", headlines that overlapped, pins and screenshots placed again, copy rewritten
-after a second read, and the PDF exported again after each change.
+The owner asked for "another canvas just like prototype-canvas but for presentation", able to
+stand in for PowerPoint and friendly to a coding agent, and said presentations are a problem they
+usually meet. The owner has not said what the problem is. **What follows is inferred** from the
+commit histories of the owner's decks, and is to be corrected by the owner.
 
-presentation-canvas is the sibling of prototype-canvas for that work, in place of PowerPoint.
+The owner's recent decks were written by a coding agent as HTML. Three engines exist for them, in
+three projects, and none is a tool: one keeps its slides in a JavaScript array, one is a single
+hand-written page, one is tied to a client. Their histories show the same kinds of work on each
+deck: a storyline cut from 22 slides to 12 (one deck's recorded verdict was "too much text"), a
+cover headline moved three times, callout pins anchored to a screenshot again and again, copy
+rewritten after a second read, and the PDF exported again after a change.
+
+presentation-canvas is the sibling of prototype-canvas for that work.
 
 **The position**: the file the agent writes is the file you present. A deck is one HTML page; each
 slide is a real section; the canvas lays the storyline out, presents it, prints it to PDF, and
@@ -42,6 +48,11 @@ a slide is cut, moved or sent back.
 
 - Editing on the canvas (dragging, resizing, typing into a slide). The agent changes the file.
 - A `.pptx` export. See "Open for the owner".
+- Help with callout pins on a screenshot, or with a live page inside a slide. Both were much of
+  the work on the owner's earlier decks, and both stay plain markup in the slide for now (a
+  positioned label, an `<iframe>`): the check catches a pin that lands outside the slide, and
+  nothing more. They are the first candidates for the next version, once the demo shows what a pin
+  needs from the kit.
 - Builds and transitions (an element that appears on a key press). A slide must survive as a still;
   a reserved attribute can be added later without breaking a deck.
 - A slide size other than 1920 x 1080.
@@ -79,7 +90,8 @@ a slide is cut, moved or sent back.
 
 What the family shares is the part that is costly to change later, the contract's shape: the same
 review text, the same fault list, the same three calls on `window`. The code under it can be merged
-later without breaking a deck or a board.
+later without breaking a deck or a board. By the same rule, the first task of a third canvas is to
+extract the shared engine from these two.
 
 ## What a deck looks like
 
@@ -119,7 +131,7 @@ line in `CHANGELOG.md`. Anything else that starts with `data-pres-` is reported 
 | Markup | Meaning |
 |---|---|
 | `<title>` | The deck's name in the top bar |
-| `<html lang>` | The deck's language; the check reads it for the word "and" |
+| `<html lang>` | The deck's language; the check reads it for the word "and". Two languages are covered: English ("and") and Indonesian ("dan"). In any other language that one rule is skipped |
 | `<div data-pres-section="Name">` | A section: a row of the canvas and a group in the storyline. Every slide sits inside one |
 
 **On a slide**
@@ -289,6 +301,16 @@ generic design); the values are copied into `demo/deck.css`, nothing is linked.
    drifts from the HTML the moment someone edits it. If it is needed, it becomes a separate export
    script outside the kit, after this version.
 
+## Not yet proven
+
+Two goals rest on things that were not measured. Each gets a small probe before the plan is
+written, and the design changes if a probe fails.
+
+| Goal | What is unproven | The probe |
+|---|---|---|
+| Save as PDF | The owner's deck that proves the print rules was a plain page. Here the kit scales and places the slides on a canvas, so print must first put them back as full-size pages. Whether a dark slide keeps its ground in the PDF is also unmeasured | A page with three slides inside a scaled canvas, one dark, printed to PDF from Chrome from a file; the PDF's page size and grounds read back |
+| The presenter window | Two windows of a page opened from a file must stay in step, and browsers treat such pages as strangers to each other | The same page opened twice from a file, kept in step first through the opener window, then through shared storage |
+
 ## Left to the builder
 
 - Which parts of prototype-canvas's `canvas.js` are copied, and every name not in the contract.
@@ -299,6 +321,9 @@ generic design); the values are copied into `demo/deck.css`, nothing is linked.
 
 ## After approval
 
-The owner's rule is that an interface is prototyped before it is built. So first a small board,
-made with prototype-canvas itself, of this tool's four screens (the canvas, a slide selected,
-Present, the presenter window); then the plan; then the build.
+The owner approves the approach and answers the open question first. Then, in order: the two
+probes above; a second reader goes through this document as the builder would; a small board, made
+with prototype-canvas itself, of this tool's four screens (the canvas, a slide selected, Present,
+the presenter window), because the owner's rule is that an interface is prototyped before it is
+built. The owner's approval of that board and of this document is the approval to build. Then the
+plan, then the build.
