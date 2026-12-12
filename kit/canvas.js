@@ -170,10 +170,13 @@
       return range.getBoundingClientRect();
     }).filter(r => r.width || r.height).map(local);
     const extent = el => union([local(el.getBoundingClientRect()), ...textBoxes(el)]);
-    // How far a box reaches out of a clipping element's inside (its client box).
+    // How far a box reaches out of a clipping element's inside (its client box). The client sizes are
+    // untransformed, so they take the scale its drawn box shows (a transform on it or on an ancestor).
     const outOf = (a, x) => {
-      const r = local(a.getBoundingClientRect()), l = r.l + a.clientLeft, t = r.t + a.clientTop;
-      return Math.max(l - x.l, t - x.t, x.r - (l + a.clientWidth), x.b - (t + a.clientHeight));
+      const r = local(a.getBoundingClientRect());
+      const sx = a.offsetWidth ? (r.r - r.l) / a.offsetWidth : 1, sy = a.offsetHeight ? (r.b - r.t) / a.offsetHeight : 1;
+      const l = r.l + a.clientLeft * sx, t = r.t + a.clientTop * sy;
+      return Math.max(l - x.l, t - x.t, x.r - (l + a.clientWidth * sx), x.b - (t + a.clientHeight * sy));
     };
     const clips = el => { const cs = style(el); return cs.display !== 'inline' && cs.display !== 'contents' && (cs.overflowX !== 'visible' || cs.overflowY !== 'visible'); };
     const replaced = el => /^(img|svg|video|canvas|iframe)$/.test(el.localName);
