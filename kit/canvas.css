@@ -1,150 +1,150 @@
-/* prototype-canvas 0.5.1 | MIT */
+/* presentation-canvas 0.1.0 | MIT */
 
 /* ========================================================================== */
 /* A. Frames in the page */
 /* ========================================================================== */
-:where([data-proto-frame]) { position: relative; margin: 24px auto; background: #fff; color: #111; }
-[data-proto-frame] { overflow: hidden; contain: layout; container-type: size; }
-[data-proto-frame="phone"] { width: 360px; height: 800px; }
-[data-proto-frame="desktop"] { width: 1366px; height: 768px; }
-[data-proto-frame] > template { display: none; }
+:where([data-pres-frame]) { position: relative; margin: 24px auto; background: #fff; color: #111; }
+[data-pres-frame] { overflow: hidden; contain: layout; container-type: size; }
+[data-pres-frame="phone"] { width: 360px; height: 800px; }
+[data-pres-frame="desktop"] { width: 1366px; height: 768px; }
+[data-pres-frame] > template { display: none; }
 /* A part hidden by its state stays hidden even when the screen's own stylesheet gives it a display. */
-[data-proto-frame] [hidden] { display: none !important; }
+[data-pres-frame] [hidden] { display: none !important; }
 /* A screen shown as a picture: the picture fills its frame, each hotspot lies over it by its own percentages. */
-[data-proto-frame] img[data-proto-shot] { display: block; width: 100%; height: 100%; }
-[data-proto-frame] [data-proto-hotspot] { position: absolute; display: block; }
+[data-pres-frame] img[data-pres-shot] { display: block; width: 100%; height: 100%; }
+[data-pres-frame] [data-pres-hotspot] { position: absolute; display: block; }
 
-/* The running canvas. Every rule below needs the proto-on class the script sets on <html>; when the
+/* The running canvas. Every rule below needs the pres-on class the script sets on <html>; when the
    script has not run nothing here applies, and the page reads from top to bottom. The script puts
    one host at the end of <body> and moves the sections into its world element; a page rule beats
    the shadow root's own :host rule, so the host is placed here. */
-html.proto-on, html.proto-on > body { height: 100%; margin: 0; overflow: hidden; }
-html.proto-on > body > :not(.proto-host) { display: none !important; }
-.proto-host { position: fixed; inset: 0; display: block; margin: 0; padding: 0; border: 0; }
-.proto-world { position: absolute; left: 0; top: 0; z-index: 1; width: 0; height: 0; margin: 0; padding: 0; border: 0; transform-origin: 0 0; }
-.proto-world.proto-smooth { transition: transform .35s cubic-bezier(.2, .7, .2, 1); }
-.proto-on [data-proto-section] { display: contents; }
-.proto-on [data-proto-frame] { position: absolute; margin: 0; }
-.proto-on [data-proto-frame].proto-skipped { display: none; }   /* no id, or an id already taken: the check reports it */
+html.pres-on, html.pres-on > body { height: 100%; margin: 0; overflow: hidden; }
+html.pres-on > body > :not(.pres-host) { display: none !important; }
+.pres-host { position: fixed; inset: 0; display: block; margin: 0; padding: 0; border: 0; }
+.pres-world { position: absolute; left: 0; top: 0; z-index: 1; width: 0; height: 0; margin: 0; padding: 0; border: 0; transform-origin: 0 0; }
+.pres-world.pres-smooth { transition: transform .35s cubic-bezier(.2, .7, .2, 1); }
+.pres-on [data-pres-section] { display: contents; }
+.pres-on [data-pres-frame] { position: absolute; margin: 0; }
+.pres-on [data-pres-frame].pres-skipped { display: none; }   /* no id, or an id already taken: the check reports it */
 /* Play shows one frame; a phone screen takes the corners of the phone body drawn around it. */
-.proto-play [data-proto-frame]:not(.proto-current) { display: none; }
-.proto-play [data-proto-frame="phone"].proto-current { border-radius: 38px; }
-@media (prefers-reduced-motion: reduce) { .proto-world.proto-smooth { transition: none; } }
+.pres-play [data-pres-frame]:not(.pres-current) { display: none; }
+.pres-play [data-pres-frame="phone"].pres-current { border-radius: 38px; }
+@media (prefers-reduced-motion: reduce) { .pres-world.pres-smooth { transition: none; } }
 
 
 /* ========================================================================== */
 /* B. Shell and theme roles */
 /* ========================================================================== */
 /* This file is linked twice: by the page, and by the kit inside its shadow root. From here on every
-   selector names a proto- class that exists only in the shadow root, so no rule can reach a screen.
+   selector names a pres- class that exists only in the shadow root, so no rule can reach a screen.
    Never write a bare element selector below this line. */
 
 /* Theme roles: both themes fill the same ones. Each ratio is the WCAG contrast against ground /
    fill / the selected-row tint (the mark mixed 12 % into the ground). Text needs 4.5; a mark, a
    field's edge or a focus ring needs 3. The mark is the one accent and always says "the current
    choice": the selected screen, the mode, a state, a switch that is on, the main arrows, focus. */
-:host, :host([data-proto-theme="light"]) {
-  --proto-scheme: light;      /* read by the regions only: color-scheme set here would be inherited by every screen */
-  --proto-ground:   #FFFFFF;  /* the bar, the panels, popovers */
-  --proto-sheet:    #FFFFFF;  /* a section's sheet on the canvas, and the casing of what is drawn on it */
-  --proto-ground-2: #ECEEF3;  /* the canvas itself, under everything */
-  --proto-fill:     #EEF0F4;  /* a button at rest, a hovered row, the track of a joined set */
-  --proto-fill-2:   #E2E5EB;  /* a hovered button */
-  --proto-ink:      #14161C;  /* text: 18.08 / 15.85 / 15.20; on the canvas 15.58; ground text on it (the strong button) 18.08 */
-  --proto-ink-2:    #414652;  /* secondary text, frame names: 9.45 / 8.28 / 7.94 */
-  --proto-ink-3:    #5C6270;  /* the quietest text, placeholders: 6.11 / 5.36 / 5.14; on a hovered button 4.84 */
-  --proto-rule:     #E1E4EA;  /* a hairline that only decorates; never the only edge of a field */
-  --proto-edge:     #79808F;  /* the edge of a field, the track of a switch that is off: 3.96 / 3.47 / 3.33 */
-  --proto-mark:     #2F5BEA;  /* the current choice: 5.52 / 4.84 / 4.64; on the canvas 4.75 */
-  --proto-on-mark:  #FFFFFF;  /* text and thumbs on the mark: 5.52 */
-  --proto-branch:   #C4351B;  /* arrows that leave the main line, an error: 5.42 / 4.75 / 4.56; on the canvas 4.67 */
-  --proto-chip:     #2B2E38;  /* a section's name, a tooltip: 11.67 on the canvas */
-  --proto-on-chip:  #FFFFFF;  /* 13.54 on the chip */
-  --proto-float: 0 0 0 1px rgb(20 22 28 / .07), 0 1px 2px rgb(20 22 28 / .06), 0 10px 28px -6px rgb(20 22 28 / .16);   /* the tooltip, the one small thing that floats free */
-  --proto-lift:  0 0 0 1px rgb(20 22 28 / .07), 0 4px 10px rgb(20 22 28 / .06), 0 18px 44px -8px rgb(20 22 28 / .22);  /* a popover: the outcome list, the fault list */
-  --proto-drop:  0 1px 3px rgb(20 22 28 / .07), 0 14px 34px -10px rgb(20 22 28 / .2);                                  /* a frame on its sheet, in world px */
+:host, :host([data-pres-theme="light"]) {
+  --pres-scheme: light;      /* read by the regions only: color-scheme set here would be inherited by every screen */
+  --pres-ground:   #FFFFFF;  /* the bar, the panels, popovers */
+  --pres-sheet:    #FFFFFF;  /* a section's sheet on the canvas, and the casing of what is drawn on it */
+  --pres-ground-2: #ECEEF3;  /* the canvas itself, under everything */
+  --pres-fill:     #EEF0F4;  /* a button at rest, a hovered row, the track of a joined set */
+  --pres-fill-2:   #E2E5EB;  /* a hovered button */
+  --pres-ink:      #14161C;  /* text: 18.08 / 15.85 / 15.20; on the canvas 15.58; ground text on it (the strong button) 18.08 */
+  --pres-ink-2:    #414652;  /* secondary text, frame names: 9.45 / 8.28 / 7.94 */
+  --pres-ink-3:    #5C6270;  /* the quietest text, placeholders: 6.11 / 5.36 / 5.14; on a hovered button 4.84 */
+  --pres-rule:     #E1E4EA;  /* a hairline that only decorates; never the only edge of a field */
+  --pres-edge:     #79808F;  /* the edge of a field, the track of a switch that is off: 3.96 / 3.47 / 3.33 */
+  --pres-mark:     #2F5BEA;  /* the current choice: 5.52 / 4.84 / 4.64; on the canvas 4.75 */
+  --pres-on-mark:  #FFFFFF;  /* text and thumbs on the mark: 5.52 */
+  --pres-branch:   #C4351B;  /* arrows that leave the main line, an error: 5.42 / 4.75 / 4.56; on the canvas 4.67 */
+  --pres-chip:     #2B2E38;  /* a section's name, a tooltip: 11.67 on the canvas */
+  --pres-on-chip:  #FFFFFF;  /* 13.54 on the chip */
+  --pres-float: 0 0 0 1px rgb(20 22 28 / .07), 0 1px 2px rgb(20 22 28 / .06), 0 10px 28px -6px rgb(20 22 28 / .16);   /* the tooltip, the one small thing that floats free */
+  --pres-lift:  0 0 0 1px rgb(20 22 28 / .07), 0 4px 10px rgb(20 22 28 / .06), 0 18px 44px -8px rgb(20 22 28 / .22);  /* a popover: the outcome list, the fault list */
+  --pres-drop:  0 1px 3px rgb(20 22 28 / .07), 0 14px 34px -10px rgb(20 22 28 / .2);                                  /* a frame on its sheet, in world px */
 }
 /* Dark: the canvas is the darkest thing, and what stands on it is lighter the nearer it is. The
    screens stay as light as their board made them, so the mark and the branch also hold 3 against
    white (3.13 and 3.37), and every mark drawn on a screen keeps a casing in the ground colour. */
-:host([data-proto-theme="dark"]) {
-  --proto-scheme: dark;
-  --proto-ground:   #17181D;
-  --proto-sheet:    #111216;  /* on it: ink-2 9.87, ink-3 6.83, the mark 5.99, the branch 5.56 */
-  --proto-ground-2: #0C0D10;
-  --proto-fill:     #23252C;
-  --proto-fill-2:   #2F323B;
-  --proto-ink:      #ECEDF1;  /* 15.15 / 13.08 / 12.83; on the canvas 16.61; ground text on it 15.15 */
-  --proto-ink-2:    #B9BCC6;  /* 9.34 / 8.07 / 7.91 */
-  --proto-ink-3:    #989CA9;  /* 6.47 / 5.58 / 5.48; on a hovered button 4.67 */
-  --proto-rule:     #2A2D35;
-  --proto-edge:     #7A7F8C;  /* 4.42 / 3.82 / 3.75 */
-  --proto-mark:     #6C8AFF;  /* 5.67 / 4.89 / 4.80; on the canvas 6.22 */
-  --proto-on-mark:  #0C0D10;  /* 6.22 */
-  --proto-branch:   #F2583C;  /* 5.26 / 4.54 / 4.46; on the canvas 5.77 */
-  --proto-chip:     #343741;  /* its text carries it: the chip itself is 1.64 on the canvas */
-  --proto-on-chip:  #F1F2F5;  /* 10.61 on the chip */
-  --proto-float: 0 0 0 1px rgb(255 255 255 / .1), 0 10px 28px -6px rgb(0 0 0 / .6);
-  --proto-lift:  0 0 0 1px rgb(255 255 255 / .1), 0 18px 44px -8px rgb(0 0 0 / .7);
-  --proto-drop:  0 1px 3px rgb(0 0 0 / .4), 0 14px 34px -10px rgb(0 0 0 / .6);
+:host([data-pres-theme="dark"]) {
+  --pres-scheme: dark;
+  --pres-ground:   #17181D;
+  --pres-sheet:    #111216;  /* on it: ink-2 9.87, ink-3 6.83, the mark 5.99, the branch 5.56 */
+  --pres-ground-2: #0C0D10;
+  --pres-fill:     #23252C;
+  --pres-fill-2:   #2F323B;
+  --pres-ink:      #ECEDF1;  /* 15.15 / 13.08 / 12.83; on the canvas 16.61; ground text on it 15.15 */
+  --pres-ink-2:    #B9BCC6;  /* 9.34 / 8.07 / 7.91 */
+  --pres-ink-3:    #989CA9;  /* 6.47 / 5.58 / 5.48; on a hovered button 4.67 */
+  --pres-rule:     #2A2D35;
+  --pres-edge:     #7A7F8C;  /* 4.42 / 3.82 / 3.75 */
+  --pres-mark:     #6C8AFF;  /* 5.67 / 4.89 / 4.80; on the canvas 6.22 */
+  --pres-on-mark:  #0C0D10;  /* 6.22 */
+  --pres-branch:   #F2583C;  /* 5.26 / 4.54 / 4.46; on the canvas 5.77 */
+  --pres-chip:     #343741;  /* its text carries it: the chip itself is 1.64 on the canvas */
+  --pres-on-chip:  #F1F2F5;  /* 10.61 on the chip */
+  --pres-float: 0 0 0 1px rgb(255 255 255 / .1), 0 10px 28px -6px rgb(0 0 0 / .6);
+  --pres-lift:  0 0 0 1px rgb(255 255 255 / .1), 0 18px 44px -8px rgb(0 0 0 / .7);
+  --pres-drop:  0 1px 3px rgb(0 0 0 / .4), 0 14px 34px -10px rgb(0 0 0 / .6);
 }
 
 /* The shell. The bar is docked to the top edge of the window and the two panels to its sides, each
    parted from the canvas by a hairline; the canvas lies under them all and shows in the space they
    leave, and the script fits the board to that space. The shell and the viewport are ancestors of
    the slot that shows the screens, so they set nothing a screen could inherit. */
-.proto-shell { position: absolute; inset: 0; display: grid; grid-template: auto minmax(0, 1fr) / auto 0 minmax(0, 1fr) 0 auto; }
-.proto-shell *, .proto-shell *::before, .proto-shell *::after { box-sizing: border-box; }
-.proto-shell [hidden] { display: none !important; }
-.proto-shell :focus-visible { outline: 2px solid var(--proto-mark); outline-offset: 2px; }
-.proto-shell ::selection { background: var(--proto-mark); color: var(--proto-on-mark); }
+.pres-shell { position: absolute; inset: 0; display: grid; grid-template: auto minmax(0, 1fr) / auto 0 minmax(0, 1fr) 0 auto; }
+.pres-shell *, .pres-shell *::before, .pres-shell *::after { box-sizing: border-box; }
+.pres-shell [hidden] { display: none !important; }
+.pres-shell :focus-visible { outline: 2px solid var(--pres-mark); outline-offset: 2px; }
+.pres-shell ::selection { background: var(--pres-mark); color: var(--pres-on-mark); }
 
 /* Each region starts from nothing, so no rule of the page's stylesheet is inherited into it.
    System type only: nothing is fetched. */
-.proto-top, .proto-left, .proto-right, .proto-under, .proto-over, .proto-popover, .proto-tip, .proto-handle {
+.pres-top, .pres-left, .pres-right, .pres-under, .pres-over, .pres-popover, .pres-tip, .pres-handle {
   all: initial; box-sizing: border-box;
   font: 400 13px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  color: var(--proto-ink); font-variant-numeric: tabular-nums; -webkit-font-smoothing: antialiased;
-  scrollbar-color: color-mix(in srgb, var(--proto-edge) 55%, transparent) transparent; scrollbar-width: thin; color-scheme: var(--proto-scheme);
+  color: var(--pres-ink); font-variant-numeric: tabular-nums; -webkit-font-smoothing: antialiased;
+  scrollbar-color: color-mix(in srgb, var(--pres-edge) 55%, transparent) transparent; scrollbar-width: thin; color-scheme: var(--pres-scheme);
 }
-.proto-top, .proto-left, .proto-right {
-  position: relative; z-index: 2; background: var(--proto-ground);
+.pres-top, .pres-left, .pres-right {
+  position: relative; z-index: 2; background: var(--pres-ground);
   transition: background-color .2s, color .2s, border-color .2s;   /* a change of theme */
 }
-.proto-top { grid-area: 1 / 1 / 2 / -1; display: flex; align-items: center; min-height: 48px; border-bottom: 1px solid var(--proto-rule); }
-.proto-left, .proto-right { grid-row: 2; display: block; min-width: 0; max-width: calc(50vw - 24px); overflow: auto; }   /* the inspector alone never takes the whole window */
-.proto-left { grid-column: 1; border-right: 1px solid var(--proto-rule); }
-.proto-right { grid-column: 5; border-left: 1px solid var(--proto-rule); }
+.pres-top { grid-area: 1 / 1 / 2 / -1; display: flex; align-items: center; min-height: 48px; border-bottom: 1px solid var(--pres-rule); }
+.pres-left, .pres-right { grid-row: 2; display: block; min-width: 0; max-width: calc(50vw - 24px); overflow: auto; }   /* the inspector alone never takes the whole window */
+.pres-left { grid-column: 1; border-right: 1px solid var(--pres-rule); }
+.pres-right { grid-column: 5; border-left: 1px solid var(--pres-rule); }
 /* With both panels shown, the two dragged to their widest still leave 200 px of canvas between them. */
 @media (min-width: 901px) {
-  .proto-left, .proto-right { max-width: calc(50vw - 100px); }
+  .pres-left, .pres-right { max-width: calc(50vw - 100px); }
 }
 /* Text size, three steps, for the two panels; the shared parts below are sized in em and follow. */
-.proto-text-1 .proto-left, .proto-text-1 .proto-right { font-size: 15px; }
-.proto-text-2 .proto-left, .proto-text-2 .proto-right { font-size: 17px; }
-.proto-viewport {
+.pres-text-1 .pres-left, .pres-text-1 .pres-right { font-size: 15px; }
+.pres-text-2 .pres-left, .pres-text-2 .pres-right { font-size: 17px; }
+.pres-viewport {
   position: absolute; inset: 0; z-index: 0; overflow: clip; isolation: isolate;
-  background: var(--proto-ground-2); touch-action: none; transition: background-color .2s;
+  background: var(--pres-ground-2); touch-action: none; transition: background-color .2s;
 }
-.proto-viewport.proto-grab { cursor: grab; }
-.proto-viewport.proto-dragging { cursor: grabbing; }
+.pres-viewport.pres-grab { cursor: grab; }
+.pres-viewport.pres-dragging { cursor: grabbing; }
 /* The edge of a panel: dragged, or moved with the arrow keys when focused. It lies on the hairline,
    its grip reaching mostly into the canvas, so the panel keeps its scrollbar. */
-.proto-handle { grid-row: 2; display: block; position: relative; z-index: 5; width: 0; cursor: col-resize; touch-action: none; }
-.proto-handle-left { grid-column: 2; }
-.proto-handle-right { grid-column: 4; }
-.proto-handle::before { content: ""; position: absolute; top: 0; bottom: 0; left: -3px; width: 11px; }
-.proto-handle-right::before { left: -8px; }
-.proto-handle::after { content: ""; position: absolute; top: 0; bottom: 0; left: -2px; width: 3px; background: transparent; transition: background-color .12s; }
-.proto-handle-right::after { left: -1px; }
-.proto-handle:hover::after, .proto-handle:focus-visible::after, .proto-handle.proto-active::after { background: var(--proto-mark); }
-.proto-shell .proto-handle:focus-visible { outline: none; }
+.pres-handle { grid-row: 2; display: block; position: relative; z-index: 5; width: 0; cursor: col-resize; touch-action: none; }
+.pres-handle-left { grid-column: 2; }
+.pres-handle-right { grid-column: 4; }
+.pres-handle::before { content: ""; position: absolute; top: 0; bottom: 0; left: -3px; width: 11px; }
+.pres-handle-right::before { left: -8px; }
+.pres-handle::after { content: ""; position: absolute; top: 0; bottom: 0; left: -2px; width: 3px; background: transparent; transition: background-color .12s; }
+.pres-handle-right::after { left: -1px; }
+.pres-handle:hover::after, .pres-handle:focus-visible::after, .pres-handle.pres-active::after { background: var(--pres-mark); }
+.pres-shell .pres-handle:focus-visible { outline: none; }
 /* A narrow window gives up the list of screens first; the notes and the review go last. */
 @media (max-width: 900px) {
-  .proto-left, .proto-handle-left { display: none; }
+  .pres-left, .pres-handle-left { display: none; }
 }
 @media (max-width: 600px) {
-  .proto-right, .proto-handle-right { display: none; }
+  .pres-right, .pres-handle-right { display: none; }
 }
 
 /* The shared parts. Every region builds from these and defines no button, switch, list row or
@@ -152,82 +152,82 @@ html.proto-on > body > :not(.proto-host) { display: none !important; }
    8 px), one focus ring, in both themes. A button is known by its words on a tinted fill, so it
    carries no edge; a field and the track of a switch are known by their edge alone, and that edge
    holds 3:1. */
-.proto-button {
+.pres-button {
   appearance: none; display: inline-flex; align-items: center; justify-content: center; gap: .45em;
   min-height: 2.15em; margin: 0; padding: 0 .85em; border: 0; border-radius: .62em;
-  background: var(--proto-fill); color: var(--proto-ink);
+  background: var(--pres-fill); color: var(--pres-ink);
   font: inherit; font-weight: 500; line-height: 1.2; white-space: nowrap; text-decoration: none; cursor: pointer; user-select: none;
   transition: background-color .12s, color .12s;
 }
-.proto-button:hover { background: var(--proto-fill-2); }
-.proto-button[aria-pressed="true"] { background: var(--proto-mark); color: var(--proto-on-mark); font-weight: 600; }
-.proto-button:disabled { background: none; color: color-mix(in srgb, var(--proto-ink-3) 60%, transparent); cursor: default; }
+.pres-button:hover { background: var(--pres-fill-2); }
+.pres-button[aria-pressed="true"] { background: var(--pres-mark); color: var(--pres-on-mark); font-weight: 600; }
+.pres-button:disabled { background: none; color: color-mix(in srgb, var(--pres-ink-3) 60%, transparent); cursor: default; }
 /* The one action a bar or a box is there for. */
-.proto-button.proto-strong { background: var(--proto-ink); color: var(--proto-ground); font-weight: 600; }
-.proto-button.proto-strong:hover { background: color-mix(in srgb, var(--proto-ink) 86%, var(--proto-ground)); }
+.pres-button.pres-strong { background: var(--pres-ink); color: var(--pres-ground); font-weight: 600; }
+.pres-button.pres-strong:hover { background: color-mix(in srgb, var(--pres-ink) 86%, var(--pres-ground)); }
 /* Its opposite: words only, until pointed at. */
-.proto-button.proto-plain { background: none; }
-.proto-button.proto-plain:hover:enabled { background: var(--proto-fill); }
+.pres-button.pres-plain { background: none; }
+.pres-button.pres-plain:hover:enabled { background: var(--pres-fill); }
 /* A quiet button reads as a link: for a frame's name inside a line of text. */
-.proto-button.proto-quiet {
-  min-height: 1.7em; padding: 0 .15em; background: none; color: var(--proto-mark); font-weight: 500;
+.pres-button.pres-quiet {
+  min-height: 1.7em; padding: 0 .15em; background: none; color: var(--pres-mark); font-weight: 500;
   text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .2em;
-  text-decoration-color: color-mix(in srgb, var(--proto-mark) 45%, transparent);
+  text-decoration-color: color-mix(in srgb, var(--pres-mark) 45%, transparent);
 }
-.proto-button.proto-quiet:hover { background: none; text-decoration-color: currentColor; }
+.pres-button.pres-quiet:hover { background: none; text-decoration-color: currentColor; }
 
-/* <label class="proto-switch"><input type="checkbox"> Words</label>: the thumb's side says on or off, not the colour alone. */
-.proto-switch { display: inline-flex; align-items: center; gap: .55em; min-height: 2.15em; color: var(--proto-ink); white-space: nowrap; cursor: pointer; user-select: none; }
-.proto-switch > input {
+/* <label class="pres-switch"><input type="checkbox"> Words</label>: the thumb's side says on or off, not the colour alone. */
+.pres-switch { display: inline-flex; align-items: center; gap: .55em; min-height: 2.15em; color: var(--pres-ink); white-space: nowrap; cursor: pointer; user-select: none; }
+.pres-switch > input {
   appearance: none; flex: none; position: relative; width: 2.3em; height: 1.4em; margin: 0;
-  border: 0; border-radius: 1em; background: var(--proto-edge); font: inherit; cursor: pointer; transition: background-color .14s;
+  border: 0; border-radius: 1em; background: var(--pres-edge); font: inherit; cursor: pointer; transition: background-color .14s;
 }
-.proto-switch > input::before {
+.pres-switch > input::before {
   content: ""; position: absolute; top: .2em; left: .2em; width: 1em; height: 1em; border-radius: 50%;
-  background: var(--proto-ground); transition: transform .14s cubic-bezier(.3, .7, .2, 1), background-color .14s;
+  background: var(--pres-ground); transition: transform .14s cubic-bezier(.3, .7, .2, 1), background-color .14s;
 }
-.proto-switch > input:checked { background: var(--proto-mark); }
-.proto-switch > input:checked::before { transform: translateX(.9em); background: var(--proto-on-mark); }
-.proto-switch > input:disabled { background: var(--proto-fill-2); cursor: default; }
-.proto-switch > input:disabled::before { background: var(--proto-edge); }
+.pres-switch > input:checked { background: var(--pres-mark); }
+.pres-switch > input:checked::before { transform: translateX(.9em); background: var(--pres-on-mark); }
+.pres-switch > input:disabled { background: var(--pres-fill-2); cursor: default; }
+.pres-switch > input:disabled::before { background: var(--pres-edge); }
 
 /* A list row: a button as wide as its list. aria-current marks the one that is selected. */
-.proto-row {
+.pres-row {
   appearance: none; display: flex; align-items: center; gap: .6em; width: calc(100% - 1.2em); min-height: 2.15em; margin: 0 .6em; padding: .25em .65em;
-  border: 0; border-radius: .62em; background: none; color: var(--proto-ink); font: inherit; line-height: 1.3; text-align: left; cursor: pointer;
+  border: 0; border-radius: .62em; background: none; color: var(--pres-ink); font: inherit; line-height: 1.3; text-align: left; cursor: pointer;
   transition: background-color .12s;
 }
-.proto-row:hover { background: var(--proto-fill); }
-.proto-row[aria-current]:not([aria-current="false"]) { background: color-mix(in srgb, var(--proto-mark) 12%, var(--proto-ground)); font-weight: 600; }
-.proto-shell .proto-row:focus-visible { outline-offset: -2px; }
+.pres-row:hover { background: var(--pres-fill); }
+.pres-row[aria-current]:not([aria-current="false"]) { background: color-mix(in srgb, var(--pres-mark) 12%, var(--pres-ground)); font-weight: 600; }
+.pres-shell .pres-row:focus-visible { outline-offset: -2px; }
 
 /* What floats over the regions: it grows out of the control that opened it. */
-.proto-popover {
+.pres-popover {
   position: fixed; z-index: 100; display: block; min-width: 13em; max-width: min(30em, calc(100vw - 16px)); max-height: calc(100vh - 16px); overflow: auto;
-  padding: .45em 0; border-radius: 12px; background: var(--proto-ground); box-shadow: var(--proto-lift);
-  transform-origin: 1.5em 0; animation: proto-pop .16s cubic-bezier(.22, 1, .36, 1);
+  padding: .45em 0; border-radius: 12px; background: var(--pres-ground); box-shadow: var(--pres-lift);
+  transform-origin: 1.5em 0; animation: pres-pop .16s cubic-bezier(.22, 1, .36, 1);
 }
-.proto-popover.proto-up { transform-origin: 1.5em 100%; animation-name: proto-pop-up; }
-@keyframes proto-pop { from { opacity: 0; transform: translateY(-4px) scale(.97); } }
-@keyframes proto-pop-up { from { opacity: 0; transform: translateY(4px) scale(.97); } }
-@keyframes proto-fade { from { opacity: 0; } }
+.pres-popover.pres-up { transform-origin: 1.5em 100%; animation-name: pres-pop-up; }
+@keyframes pres-pop { from { opacity: 0; transform: translateY(-4px) scale(.97); } }
+@keyframes pres-pop-up { from { opacity: 0; transform: translateY(4px) scale(.97); } }
+@keyframes pres-fade { from { opacity: 0; } }
 /* The words for a control that shows only a sign, and the hint of any other; one for the whole shell. */
-.proto-tip {
+.pres-tip {
   position: fixed; z-index: 110; display: block; max-width: 24em; padding: .4em .75em; border-radius: 7px;
-  background: var(--proto-chip); color: var(--proto-on-chip); box-shadow: var(--proto-float);
-  font-size: 12px; font-weight: 500; line-height: 1.35; pointer-events: none; animation: proto-fade .12s ease-out;
+  background: var(--pres-chip); color: var(--pres-on-chip); box-shadow: var(--pres-float);
+  font-size: 12px; font-weight: 500; line-height: 1.35; pointer-events: none; animation: pres-fade .12s ease-out;
 }
-.proto-heading { display: block; margin: 0; padding: 1.5em 1.25em .8em; color: var(--proto-ink); font-size: 1em; font-weight: 650; line-height: 1.3; }
-.proto-popover > * > .proto-heading:first-child, .proto-popover > .proto-heading:first-child { padding-top: .75em; }
-.proto-popover > .proto-quiet { display: block; padding: .4em 1em; }   /* a one-line note */
-.proto-quiet { color: var(--proto-ink-3); font-weight: 400; }
-.proto-status { flex: none; width: 1em; height: 1em; min-width: 12px; min-height: 12px; color: var(--proto-ink-2); }
+.pres-heading { display: block; margin: 0; padding: 1.5em 1.25em .8em; color: var(--pres-ink); font-size: 1em; font-weight: 650; line-height: 1.3; }
+.pres-popover > * > .pres-heading:first-child, .pres-popover > .pres-heading:first-child { padding-top: .75em; }
+.pres-popover > .pres-quiet { display: block; padding: .4em 1em; }   /* a one-line note */
+.pres-quiet { color: var(--pres-ink-3); font-weight: 400; }
+.pres-status { flex: none; width: 1em; height: 1em; min-width: 12px; min-height: 12px; color: var(--pres-ink-2); }
 /* A comment or approval written before its screen changed: in the branch colour, which holds 3 on
    the ground, a hovered row and the selected-row tint (5.42 / 4.75 / 4.56; dark 5.26 / 4.54 / 4.46). */
-.proto-changed { flex: none; width: 1em; height: 1em; min-width: 12px; min-height: 12px; color: var(--proto-branch); }
+.pres-changed { flex: none; width: 1em; height: 1em; min-width: 12px; min-height: 12px; color: var(--pres-branch); }
 /* Nothing the kit moves is needed to read the board. */
 @media (prefers-reduced-motion: reduce) {
-  .proto-shell *, .proto-shell *::before, .proto-shell *::after { transition: none !important; animation: none !important; }
+  .pres-shell *, .pres-shell *::before, .pres-shell *::after { transition: none !important; animation: none !important; }
 }
 
 
@@ -235,144 +235,144 @@ html.proto-on > body > :not(.proto-host) { display: none !important; }
 /* C. Overlay and arrows */
 /* ========================================================================== */
 /* Two layers share the world's transform: one under the frames (section sheets, the phone body),
-   one over them (names, marks, arrows). Sizes divided by --proto-k, the camera's scale, keep their
+   one over them (names, marks, arrows). Sizes divided by --pres-k, the camera's scale, keep their
    size on screen at any zoom; sizes in plain px zoom with the frame they belong to. Nothing sized
-   by --proto-k carries a transition: it would trail behind the zoom. */
-.proto-under, .proto-over { position: absolute; left: 0; top: 0; display: block; width: 0; height: 0; transform-origin: 0 0; pointer-events: none; --proto-k: 1; }
-.proto-under { z-index: 0; }
-.proto-over { z-index: 2; }
-.proto-under.proto-smooth, .proto-over.proto-smooth { transition: transform .35s cubic-bezier(.2, .7, .2, 1); }
+   by --pres-k carries a transition: it would trail behind the zoom. */
+.pres-under, .pres-over { position: absolute; left: 0; top: 0; display: block; width: 0; height: 0; transform-origin: 0 0; pointer-events: none; --pres-k: 1; }
+.pres-under { z-index: 0; }
+.pres-over { z-index: 2; }
+.pres-under.pres-smooth, .pres-over.pres-smooth { transition: transform .35s cubic-bezier(.2, .7, .2, 1); }
 
 /* A section is a sheet of paper on the canvas: a soft corner and a hairline, no shadow. */
-.proto-section {
-  position: absolute; border-radius: calc(14px / var(--proto-k)); background: var(--proto-sheet);
-  box-shadow: 0 0 0 calc(1px / var(--proto-k)) var(--proto-rule); transition: background-color .2s;
+.pres-section {
+  position: absolute; border-radius: calc(14px / var(--pres-k)); background: var(--pres-sheet);
+  box-shadow: 0 0 0 calc(1px / var(--pres-k)) var(--pres-rule); transition: background-color .2s;
 }
 /* A section's name stands above its sheet as a chip, over the arrows, so a lane that runs there passes behind it. */
-.proto-section-name {
-  position: absolute; z-index: 3; padding: calc(3px / var(--proto-k)) calc(9px / var(--proto-k)); border-radius: calc(7px / var(--proto-k));
-  transform: translateY(calc(-100% - 8px / var(--proto-k))); white-space: nowrap;
-  background: var(--proto-chip); color: var(--proto-on-chip); font-size: calc(12px / var(--proto-k)); font-weight: 600; line-height: 1.4;
+.pres-section-name {
+  position: absolute; z-index: 3; padding: calc(3px / var(--pres-k)) calc(9px / var(--pres-k)); border-radius: calc(7px / var(--pres-k));
+  transform: translateY(calc(-100% - 8px / var(--pres-k))); white-space: nowrap;
+  background: var(--pres-chip); color: var(--pres-on-chip); font-size: calc(12px / var(--pres-k)); font-weight: 600; line-height: 1.4;
 }
 
 /* A frame's outline. The frame itself is a square box of the page, so its soft corners are made
    here: a ring in the sheet's colour hides the four square corners, and over that ring lie the
    frame's edge and its shadow. Corner, ring and shadow are in world px and zoom with the frame. */
-.proto-box { position: absolute; }
-.proto-box::before { content: ""; position: absolute; inset: -5px; border: 5px solid var(--proto-sheet); border-radius: 15px; }
-.proto-box::after {
+.pres-box { position: absolute; }
+.pres-box::before { content: ""; position: absolute; inset: -5px; border: 5px solid var(--pres-sheet); border-radius: 15px; }
+.pres-box::after {
   content: ""; position: absolute; inset: 0; border-radius: 10px;
-  box-shadow: 0 0 0 calc(1px / var(--proto-k)) color-mix(in srgb, var(--proto-edge) 50%, var(--proto-sheet)), var(--proto-drop);
+  box-shadow: 0 0 0 calc(1px / var(--pres-k)) color-mix(in srgb, var(--pres-edge) 50%, var(--pres-sheet)), var(--pres-drop);
 }
-.proto-box.proto-hover::after { box-shadow: 0 0 0 calc(1.5px / var(--proto-k)) var(--proto-mark), var(--proto-drop); }
-.proto-box.proto-selected::after { box-shadow: 0 0 0 calc(2px / var(--proto-k)) var(--proto-mark), var(--proto-drop); }
+.pres-box.pres-hover::after { box-shadow: 0 0 0 calc(1.5px / var(--pres-k)) var(--pres-mark), var(--pres-drop); }
+.pres-box.pres-selected::after { box-shadow: 0 0 0 calc(2px / var(--pres-k)) var(--pres-mark), var(--pres-drop); }
 
 /* A frame's name, above its top left corner. It is as wide as its frame at most and cut with an
    ellipsis; pointed at or selected it shows in full, in the mark. It lies over the arrows with the
    sheet's ground behind it, so an arrow that enters the top edge passes behind the name, not through it. */
-.proto-name {
-  position: absolute; z-index: 3; display: flex; align-items: center; gap: calc(5px / var(--proto-k));
-  height: calc(18px / var(--proto-k)); transform: translateY(calc(-100% - 10px / var(--proto-k)));
-  background: var(--proto-sheet); color: var(--proto-ink-2); white-space: nowrap; cursor: default; pointer-events: auto;
-  font-size: calc(12px / var(--proto-k)); font-weight: 500; line-height: calc(18px / var(--proto-k));
+.pres-name {
+  position: absolute; z-index: 3; display: flex; align-items: center; gap: calc(5px / var(--pres-k));
+  height: calc(18px / var(--pres-k)); transform: translateY(calc(-100% - 10px / var(--pres-k)));
+  background: var(--pres-sheet); color: var(--pres-ink-2); white-space: nowrap; cursor: default; pointer-events: auto;
+  font-size: calc(12px / var(--pres-k)); font-weight: 500; line-height: calc(18px / var(--pres-k));
 }
-.proto-name-text { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-.proto-name .proto-status { width: calc(12px / var(--proto-k)); height: calc(12px / var(--proto-k)); min-width: 0; min-height: 0; color: inherit; }
-.proto-name.proto-hover, .proto-name.proto-selected { z-index: 6; max-width: none !important; padding-right: calc(6px / var(--proto-k)); color: var(--proto-mark); }
-.proto-name.proto-selected { font-weight: 650; }
+.pres-name-text { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.pres-name .pres-status { width: calc(12px / var(--pres-k)); height: calc(12px / var(--pres-k)); min-width: 0; min-height: 0; color: inherit; }
+.pres-name.pres-hover, .pres-name.pres-selected { z-index: 6; max-width: none !important; padding-right: calc(6px / var(--pres-k)); color: var(--pres-mark); }
+.pres-name.pres-selected { font-weight: 650; }
 
 /* An open question: an inverted disc, beside the name or on the corner of the element it is about. */
-.proto-ask {
-  flex: none; display: inline-grid; place-items: center; width: calc(15px / var(--proto-k)); height: calc(15px / var(--proto-k)); border-radius: 50%;
-  background: var(--proto-ink); color: var(--proto-ground); font-size: calc(11px / var(--proto-k)); font-weight: 700; line-height: 1;
+.pres-ask {
+  flex: none; display: inline-grid; place-items: center; width: calc(15px / var(--pres-k)); height: calc(15px / var(--pres-k)); border-radius: 50%;
+  background: var(--pres-ink); color: var(--pres-ground); font-size: calc(11px / var(--pres-k)); font-weight: 700; line-height: 1;
 }
-.proto-marks { position: absolute; left: 0; top: 0; z-index: 4; }
-.proto-marks > .proto-ask { position: absolute; transform: translate(-50%, -50%); box-shadow: 0 0 0 calc(2px / var(--proto-k)) var(--proto-ground); }
+.pres-marks { position: absolute; left: 0; top: 0; z-index: 4; }
+.pres-marks > .pres-ask { position: absolute; transform: translate(-50%, -50%); box-shadow: 0 0 0 calc(2px / var(--pres-k)) var(--pres-ground); }
 
 /* The state switch under a frame, as wide as the frame; it zooms with the frame. */
-.proto-states { position: absolute; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; gap: .4em; font-size: 16px; pointer-events: auto; }
-.proto-states:not(.proto-above) .proto-button { min-height: 2.4em; }   /* 24 px on screen with a phone fitted to a small window */
+.pres-states { position: absolute; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; gap: .4em; font-size: 16px; pointer-events: auto; }
+.pres-states:not(.pres-above) .pres-button { min-height: 2.4em; }   /* 24 px on screen with a phone fitted to a small window */
 /* In play it stands above the frame, on the canvas, and keeps its size on screen. */
-.proto-states.proto-above { transform: translateY(calc(-100% - 14px / var(--proto-k))); font-size: calc(13px / var(--proto-k)); }
-.proto-states.proto-above .proto-button:not([aria-pressed="true"]) { background: var(--proto-ground); }
-.proto-states.proto-above .proto-button:not([aria-pressed="true"]):hover { background: var(--proto-fill-2); }
-.proto-far .proto-states:not(.proto-above) { visibility: hidden; }
-.proto-states-label { padding-right: .35em; background: var(--proto-sheet); color: var(--proto-ink-3); font-weight: 500; }
-.proto-states.proto-above .proto-states-label { background: none; }
+.pres-states.pres-above { transform: translateY(calc(-100% - 14px / var(--pres-k))); font-size: calc(13px / var(--pres-k)); }
+.pres-states.pres-above .pres-button:not([aria-pressed="true"]) { background: var(--pres-ground); }
+.pres-states.pres-above .pres-button:not([aria-pressed="true"]):hover { background: var(--pres-fill-2); }
+.pres-far .pres-states:not(.pres-above) { visibility: hidden; }
+.pres-states-label { padding-right: .35em; background: var(--pres-sheet); color: var(--pres-ink-3); font-weight: 500; }
+.pres-states.pres-above .pres-states-label { background: none; }
 
 /* Marks drawn on a screen stand on colours the kit does not choose, so each carries a ring or a
    casing in the ground colour (against a white screen: the mark 5.52 in light and 3.13 in dark,
    where its ring is 17.72). */
-.proto-number {
+.pres-number {
   position: absolute; display: grid; place-items: center; width: 24px; height: 24px; margin: -11px 0 0 -13px; border-radius: 50%;
-  background: var(--proto-mark); color: var(--proto-on-mark); box-shadow: 0 0 0 2px var(--proto-ground);
+  background: var(--pres-mark); color: var(--pres-on-mark); box-shadow: 0 0 0 2px var(--pres-ground);
   font-size: 13px; font-weight: 700; line-height: 1;
 }
-.proto-number.proto-lit { box-shadow: 0 0 0 2px var(--proto-ground), 0 0 0 5px var(--proto-mark); }
-.proto-spot {
-  position: absolute; border: calc(1.5px / var(--proto-k)) solid var(--proto-mark); border-radius: 6px;
-  background: color-mix(in srgb, var(--proto-mark) 10%, transparent); box-shadow: 0 0 0 calc(1.5px / var(--proto-k)) var(--proto-ground);
+.pres-number.pres-lit { box-shadow: 0 0 0 2px var(--pres-ground), 0 0 0 5px var(--pres-mark); }
+.pres-spot {
+  position: absolute; border: calc(1.5px / var(--pres-k)) solid var(--pres-mark); border-radius: 6px;
+  background: color-mix(in srgb, var(--pres-mark) 10%, transparent); box-shadow: 0 0 0 calc(1.5px / var(--pres-k)) var(--pres-ground);
 }
-.proto-spot.proto-branch { border-color: var(--proto-branch); background: color-mix(in srgb, var(--proto-branch) 10%, transparent); }
-.proto-spot.proto-lit { background: color-mix(in srgb, var(--proto-mark) 28%, transparent); }
+.pres-spot.pres-branch { border-color: var(--pres-branch); background: color-mix(in srgb, var(--pres-branch) 10%, transparent); }
+.pres-spot.pres-lit { background: color-mix(in srgb, var(--pres-mark) 28%, transparent); }
 /* Numbers scrolled out of view gather at the edge of their scrolling area. */
-.proto-pill {
+.pres-pill {
   appearance: none; position: absolute; display: inline-flex; align-items: center; gap: 5px; margin: 0; padding: 5px 10px 5px 8px;
-  transform: translate(-50%, -50%); border: 0; border-radius: 999px; background: var(--proto-mark); color: var(--proto-on-mark);
-  box-shadow: 0 0 0 2px var(--proto-ground); font: inherit; font-size: 13px; font-weight: 700; line-height: 1; white-space: nowrap; cursor: pointer; pointer-events: auto;
+  transform: translate(-50%, -50%); border: 0; border-radius: 999px; background: var(--pres-mark); color: var(--pres-on-mark);
+  box-shadow: 0 0 0 2px var(--pres-ground); font: inherit; font-size: 13px; font-weight: 700; line-height: 1; white-space: nowrap; cursor: pointer; pointer-events: auto;
 }
-.proto-pill > svg { width: 11px; height: 11px; }
+.pres-pill > svg { width: 11px; height: 11px; }
 /* A comment on one element: a pin, a drop whose point stands on the element's top left corner, so
    it covers what is above the element and not the element itself. Outlined where the numbers and
    questions are filled, so its shape and its fill tell it apart; it keeps its size on screen. Its
    number and edge are the mark on the ground (5.52; dark 5.67); against a white screen the edge is
    5.52, and 3.13 in dark, where its ground casing is 17.72. */
-.proto-marks > .proto-pin {
-  position: absolute; display: grid; place-items: center; width: calc(20px / var(--proto-k)); height: calc(20px / var(--proto-k));
-  transform: translate(calc(-4px / var(--proto-k)), calc(-100% + 4px / var(--proto-k)));
-  border: calc(2px / var(--proto-k)) solid var(--proto-mark); border-radius: 50% 50% 50% 0;
-  background: var(--proto-ground); color: var(--proto-mark); box-shadow: 0 0 0 calc(1.5px / var(--proto-k)) var(--proto-ground);
-  font-size: calc(11px / var(--proto-k)); font-weight: 700; line-height: 1;
+.pres-marks > .pres-pin {
+  position: absolute; display: grid; place-items: center; width: calc(20px / var(--pres-k)); height: calc(20px / var(--pres-k));
+  transform: translate(calc(-4px / var(--pres-k)), calc(-100% + 4px / var(--pres-k)));
+  border: calc(2px / var(--pres-k)) solid var(--pres-mark); border-radius: 50% 50% 50% 0;
+  background: var(--pres-ground); color: var(--pres-mark); box-shadow: 0 0 0 calc(1.5px / var(--pres-k)) var(--pres-ground);
+  font-size: calc(11px / var(--pres-k)); font-weight: 700; line-height: 1;
 }
-.proto-marks > .proto-pin.proto-lit { background: var(--proto-mark); color: var(--proto-on-mark); }
-.proto-marks > .proto-spot.proto-lit { box-shadow: 0 0 0 calc(1.5px / var(--proto-k)) var(--proto-ground); }
-.proto-no-markers .proto-marks { display: none; }
+.pres-marks > .pres-pin.pres-lit { background: var(--pres-mark); color: var(--pres-on-mark); }
+.pres-marks > .pres-spot.pres-lit { box-shadow: 0 0 0 calc(1.5px / var(--pres-k)) var(--pres-ground); }
+.pres-no-markers .pres-marks { display: none; }
 /* Picking an element: a clear layer over the canvas takes every press, so nothing on a screen fires.
    The element it would take has an outline in the mark (3:1 or more on any screen thanks to its
    ground casing) and its name in a chip above it; both keep their size on screen and follow the
    pointer without a transition. */
-.proto-catch { position: absolute; inset: 0; z-index: 3; display: block; cursor: crosshair; outline: none; }
-.proto-shell .proto-catch:focus-visible { outline: none; }
-.proto-viewport.proto-dragging > .proto-catch { cursor: grabbing; }
-.proto-target {
-  position: absolute; z-index: 5; display: block; border: calc(2px / var(--proto-k)) solid var(--proto-mark); border-radius: calc(3px / var(--proto-k));
-  background: color-mix(in srgb, var(--proto-mark) 8%, transparent); box-shadow: 0 0 0 calc(1.5px / var(--proto-k)) var(--proto-ground);
+.pres-catch { position: absolute; inset: 0; z-index: 3; display: block; cursor: crosshair; outline: none; }
+.pres-shell .pres-catch:focus-visible { outline: none; }
+.pres-viewport.pres-dragging > .pres-catch { cursor: grabbing; }
+.pres-target {
+  position: absolute; z-index: 5; display: block; border: calc(2px / var(--pres-k)) solid var(--pres-mark); border-radius: calc(3px / var(--pres-k));
+  background: color-mix(in srgb, var(--pres-mark) 8%, transparent); box-shadow: 0 0 0 calc(1.5px / var(--pres-k)) var(--pres-ground);
 }
-.proto-target-name {
-  position: absolute; left: calc(-2px / var(--proto-k)); bottom: calc(100% + 6px / var(--proto-k)); display: block; max-width: calc(320px / var(--proto-k));
-  padding: calc(3px / var(--proto-k)) calc(7px / var(--proto-k)); border-radius: calc(5px / var(--proto-k));
-  background: var(--proto-chip); color: var(--proto-on-chip); box-shadow: var(--proto-float);
-  font-size: calc(12px / var(--proto-k)); font-weight: 500; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+.pres-target-name {
+  position: absolute; left: calc(-2px / var(--pres-k)); bottom: calc(100% + 6px / var(--pres-k)); display: block; max-width: calc(320px / var(--pres-k));
+  padding: calc(3px / var(--pres-k)) calc(7px / var(--pres-k)); border-radius: calc(5px / var(--pres-k));
+  background: var(--pres-chip); color: var(--pres-on-chip); box-shadow: var(--pres-float);
+  font-size: calc(12px / var(--pres-k)); font-weight: 500; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 /* Read out, not shown: the element a pick would take. */
-.proto-said { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.proto-far .proto-number, .proto-far .proto-pill { display: none; }
-.proto-tiny .proto-name-text, .proto-tiny .proto-name .proto-ask, .proto-tiny .proto-arrow-dot { display: none; }
-.proto-tiny .proto-section-name { transform: translateY(calc(-100% - 28px / var(--proto-k))); }   /* clear of the row of status marks */
+.pres-said { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.pres-far .pres-number, .pres-far .pres-pill { display: none; }
+.pres-tiny .pres-name-text, .pres-tiny .pres-name .pres-ask, .pres-tiny .pres-arrow-dot { display: none; }
+.pres-tiny .pres-section-name { transform: translateY(calc(-100% - 28px / var(--pres-k))); }   /* clear of the row of status marks */
 
 /* Arrows. A line keeps its width on screen; the dot marks the control it leaves, the head the frame it enters. */
-.proto-arrows { position: absolute; left: 0; top: 0; z-index: 1; width: 1px; height: 1px; overflow: visible; pointer-events: none; }
-.proto-arrow { color: var(--proto-mark); transition: opacity .15s; }
-.proto-arrow.proto-branch { color: var(--proto-branch); }
-.proto-arrow-line { fill: none; stroke: currentColor; stroke-width: calc(2px / var(--proto-k)); stroke-linecap: round; stroke-linejoin: round; }
-.proto-arrow-halo { fill: none; stroke: var(--proto-sheet); stroke-width: calc(6px / var(--proto-k)); stroke-linecap: round; }
-.proto-arrow-inside { opacity: .3; }   /* over the screen itself: faint, so the words under it stay readable */
-.proto-arrow-head { fill: currentColor; stroke: var(--proto-sheet); stroke-width: 1; stroke-linejoin: round; paint-order: stroke; }
-.proto-arrow-dot { fill: var(--proto-sheet); stroke: currentColor; stroke-width: 2; }
-.proto-arrow.proto-back .proto-arrow-line { stroke-dasharray: calc(6px / var(--proto-k)) calc(6px / var(--proto-k)); }
-.proto-arrow.proto-dim { opacity: .2; }
-.proto-arrow.proto-lit .proto-arrow-line { stroke-width: calc(3.5px / var(--proto-k)); }
-.proto-no-arrows .proto-arrows { display: none; }
+.pres-arrows { position: absolute; left: 0; top: 0; z-index: 1; width: 1px; height: 1px; overflow: visible; pointer-events: none; }
+.pres-arrow { color: var(--pres-mark); transition: opacity .15s; }
+.pres-arrow.pres-branch { color: var(--pres-branch); }
+.pres-arrow-line { fill: none; stroke: currentColor; stroke-width: calc(2px / var(--pres-k)); stroke-linecap: round; stroke-linejoin: round; }
+.pres-arrow-halo { fill: none; stroke: var(--pres-sheet); stroke-width: calc(6px / var(--pres-k)); stroke-linecap: round; }
+.pres-arrow-inside { opacity: .3; }   /* over the screen itself: faint, so the words under it stay readable */
+.pres-arrow-head { fill: currentColor; stroke: var(--pres-sheet); stroke-width: 1; stroke-linejoin: round; paint-order: stroke; }
+.pres-arrow-dot { fill: var(--pres-sheet); stroke: currentColor; stroke-width: 2; }
+.pres-arrow.pres-back .pres-arrow-line { stroke-dasharray: calc(6px / var(--pres-k)) calc(6px / var(--pres-k)); }
+.pres-arrow.pres-dim { opacity: .2; }
+.pres-arrow.pres-lit .pres-arrow-line { stroke-width: calc(3.5px / var(--pres-k)); }
+.pres-no-arrows .pres-arrows { display: none; }
 
 
 /* ========================================================================== */
@@ -383,74 +383,74 @@ html.proto-on > body > :not(.proto-host) { display: none !important; }
    they need from the name's side. The role's room is kept free in both modes, so a long name is
    cut the same way in each and the role appears without moving a control. In a window too narrow
    for all three the tools move to a second line whole. */
-.proto-top { flex-wrap: wrap; gap: 8px 14px; padding: 8px 10px 8px 16px; }
-.proto-top-main { flex: 1 1 0; display: flex; align-items: center; gap: 14px; min-width: calc(11em + 14px); }
-.proto-top-tools {
+.pres-top { flex-wrap: wrap; gap: 8px 14px; padding: 8px 10px 8px 16px; }
+.pres-top-main { flex: 1 1 0; display: flex; align-items: center; gap: 14px; min-width: calc(11em + 14px); }
+.pres-top-tools {
   flex: 1 1 0; display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 8px 18px;
   min-width: fit-content; max-width: 100%;
 }
 /* Room on both sides, so Canvas and Play never read as one of the tools. The tools' side takes the
    6 px the bar's left padding has over its right: the middle is then the window's own. The room
    is the neighbours', so the pair ends flush with the tools when they stand on a line below. */
-.proto-top > .proto-top-main { margin-right: 10px; }
-.proto-top > .proto-top-tools { margin-left: 16px; }
-.proto-top-part { display: flex; align-items: center; gap: 8px; }
-.proto-top-part > .proto-switch + .proto-switch { margin-left: 8px; }
-.proto-top-title {
+.pres-top > .pres-top-main { margin-right: 10px; }
+.pres-top > .pres-top-tools { margin-left: 16px; }
+.pres-top-part { display: flex; align-items: center; gap: 8px; }
+.pres-top-part > .pres-switch + .pres-switch { margin-left: 8px; }
+.pres-top-title {
   flex: 0 1 auto; display: block; min-width: 4em; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   font-size: 14px; font-weight: 650; line-height: 1.3; letter-spacing: -.005em;
 }
-.proto-top-role { flex: 1 0 7em; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--proto-ink-2); }
-.proto-top-label { color: var(--proto-ink-3); }
+.pres-top-role { flex: 1 0 7em; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--pres-ink-2); }
+.pres-top-label { color: var(--pres-ink-3); }
 /* A switch that is on and cannot be used (Arrows, while playing) must not look live. */
-.proto-top-off { color: var(--proto-ink-3); cursor: default; }
-.proto-top-off > input:checked { background: var(--proto-fill-2); }
-.proto-top-off > input:checked::before { background: var(--proto-edge); }
+.pres-top-off { color: var(--pres-ink-3); cursor: default; }
+.pres-top-off > input:checked { background: var(--pres-fill-2); }
+.pres-top-off > input:checked::before { background: var(--pres-edge); }
 
 /* Buttons that are one choice share a track, and one thumb in the mark slides to the chosen one.
-   The script counts the buttons (--proto-n) and says which is chosen (--proto-at). */
-.proto-top-set {
+   The script counts the buttons (--pres-n) and says which is chosen (--pres-at). */
+.pres-top-set {
   position: relative; flex: none; display: inline-grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr);
-  padding: 2px; border-radius: calc(.62em + 2px); background: var(--proto-fill);
+  padding: 2px; border-radius: calc(.62em + 2px); background: var(--pres-fill);
 }
-.proto-top-set::before {
-  content: ""; position: absolute; top: 2px; bottom: 2px; left: 2px; width: calc((100% - 4px) / var(--proto-n, 2)); border-radius: .62em;
-  background: var(--proto-mark); transform: translateX(calc(var(--proto-at, 0) * 100%)); transition: transform .2s cubic-bezier(.3, .7, .2, 1);
+.pres-top-set::before {
+  content: ""; position: absolute; top: 2px; bottom: 2px; left: 2px; width: calc((100% - 4px) / var(--pres-n, 2)); border-radius: .62em;
+  background: var(--pres-mark); transform: translateX(calc(var(--pres-at, 0) * 100%)); transition: transform .2s cubic-bezier(.3, .7, .2, 1);
 }
-.proto-top-set > .proto-button { position: relative; min-height: calc(2.15em - 4px); background: none; color: var(--proto-ink-2); }
-.proto-top-set > .proto-button:hover { background: none; color: var(--proto-ink); }
-.proto-top-set > .proto-button[aria-pressed="true"] { background: none; color: var(--proto-on-mark); }
-.proto-top-glyph { flex: none; width: .75em; height: .75em; }
+.pres-top-set > .pres-button { position: relative; min-height: calc(2.15em - 4px); background: none; color: var(--pres-ink-2); }
+.pres-top-set > .pres-button:hover { background: none; color: var(--pres-ink); }
+.pres-top-set > .pres-button[aria-pressed="true"] { background: none; color: var(--pres-on-mark); }
+.pres-top-glyph { flex: none; width: .75em; height: .75em; }
 /* Text size: the letter grows, the button does not. */
-.proto-top-sizes > .proto-button { width: 2.15em; padding: 0; }
-.proto-top-sizes > :nth-child(1) > span { font-size: 11px; }
-.proto-top-sizes > :nth-child(3) > span { font-size: 16px; }
+.pres-top-sizes > .pres-button { width: 2.15em; padding: 0; }
+.pres-top-sizes > :nth-child(1) > span { font-size: 11px; }
+.pres-top-sizes > :nth-child(3) > span { font-size: 16px; }
 
 /* A value that changes sits in a slot wide enough for its longest form, so nothing beside it moves. */
-.proto-top-theme, .proto-top-step { width: 2.15em; padding: 0; }
-.proto-top-theme > svg, .proto-top-step > svg { width: 1.2em; height: 1.2em; }
-.proto-top-step > svg { fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; }
+.pres-top-theme, .pres-top-step { width: 2.15em; padding: 0; }
+.pres-top-theme > svg, .pres-top-step > svg { width: 1.2em; height: 1.2em; }
+.pres-top-step > svg { fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; }
 /* Centred between zoom out and zoom in, at least 16 px from each. */
-.proto-top-zoom { min-width: calc(3.1em + 16px); padding: 0 8px; color: var(--proto-ink-2); text-align: center; }
-.proto-top-count { min-width: 1.9em; font-weight: 400; text-align: left; opacity: .8; }
-.proto-top-alert { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--proto-branch); }
+.pres-top-zoom { min-width: calc(3.1em + 16px); padding: 0 8px; color: var(--pres-ink-2); text-align: center; }
+.pres-top-count { min-width: 1.9em; font-weight: 400; text-align: left; opacity: .8; }
+.pres-top-alert { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--pres-branch); }
 
 /* What the bar opens. A popover stands outside the bar, so each part carries its own class. */
-.proto-top-faults { padding-bottom: .2em; }
-.proto-top-fault { display: flex; align-items: baseline; gap: .9em; padding: .5em 1.25em; line-height: 1.4; }
-.proto-row.proto-top-fault { padding: .5em .65em; }
-.proto-top-level { flex: none; width: 4.4em; color: var(--proto-ink-2); font-weight: 600; }
-.proto-top-error { color: var(--proto-branch); }
-.proto-top-words { min-width: 0; font-weight: 400; overflow-wrap: anywhere; }
-.proto-top-where { display: block; color: var(--proto-ink-3); }
-.proto-top-go { color: var(--proto-mark); font-weight: 500; }
-.proto-top-text { display: block; margin: 0; padding: .4em 1.25em 1.3em; color: var(--proto-ink-2); }
-.proto-top-copy, .proto-top-ask { width: 27em; max-width: 100%; }
-.proto-top-area {
-  display: block; width: calc(100% - 2.5em); margin: 0 1.25em .9em; padding: .6em .75em; border: 1px solid var(--proto-edge); border-radius: .62em;
-  background: var(--proto-ground); color: var(--proto-ink); font: inherit; line-height: 1.45; white-space: pre; resize: vertical;
+.pres-top-faults { padding-bottom: .2em; }
+.pres-top-fault { display: flex; align-items: baseline; gap: .9em; padding: .5em 1.25em; line-height: 1.4; }
+.pres-row.pres-top-fault { padding: .5em .65em; }
+.pres-top-level { flex: none; width: 4.4em; color: var(--pres-ink-2); font-weight: 600; }
+.pres-top-error { color: var(--pres-branch); }
+.pres-top-words { min-width: 0; font-weight: 400; overflow-wrap: anywhere; }
+.pres-top-where { display: block; color: var(--pres-ink-3); }
+.pres-top-go { color: var(--pres-mark); font-weight: 500; }
+.pres-top-text { display: block; margin: 0; padding: .4em 1.25em 1.3em; color: var(--pres-ink-2); }
+.pres-top-copy, .pres-top-ask { width: 27em; max-width: 100%; }
+.pres-top-area {
+  display: block; width: calc(100% - 2.5em); margin: 0 1.25em .9em; padding: .6em .75em; border: 1px solid var(--pres-edge); border-radius: .62em;
+  background: var(--pres-ground); color: var(--pres-ink); font: inherit; line-height: 1.45; white-space: pre; resize: vertical;
 }
-.proto-top-actions { display: flex; justify-content: flex-end; gap: 8px; padding: 0 1.25em .8em; }
+.pres-top-actions { display: flex; justify-content: flex-end; gap: 8px; padding: 0 1.25em .8em; }
 
 
 /* ========================================================================== */
@@ -458,47 +458,47 @@ html.proto-on > body > :not(.proto-host) { display: none !important; }
 /* ========================================================================== */
 /* Three blocks, each under its heading and parted by space alone: the play paths, the screens by
    section, the legend. Everything is sized in em, so the three text sizes keep the same proportions. */
-.proto-left .proto-left-block { display: block; padding-bottom: .4em; }
-.proto-left .proto-left-block:last-child { padding-bottom: 1.8em; }   /* clears the fade below, so the last line stays readable */
+.pres-left .pres-left-block { display: block; padding-bottom: .4em; }
+.pres-left .pres-left-block:last-child { padding-bottom: 1.8em; }   /* clears the fade below, so the last line stays readable */
 /* The panel scrolls on below its foot: what passes there fades out, as the notes do above the review box. */
-.proto-left::after {
+.pres-left::after {
   content: ""; position: sticky; bottom: 0; display: block; height: 1.6em; margin-top: -1.6em;
-  background: linear-gradient(to top, var(--proto-ground), transparent); pointer-events: none;
+  background: linear-gradient(to top, var(--pres-ground), transparent); pointer-events: none;
 }
-.proto-left .proto-left-block:first-child > .proto-heading { padding-top: 1.1em; }
+.pres-left .pres-left-block:first-child > .pres-heading { padding-top: 1.1em; }
 
 /* A path: the role, and under it what the role does. The caption is a sentence, so it wraps. */
-.proto-left .proto-left-path { align-items: flex-start; padding-top: .5em; padding-bottom: .55em; }
-.proto-left .proto-left-go { flex: none; width: .85em; height: .85em; margin-top: .22em; color: var(--proto-mark); }
-.proto-left .proto-left-words { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
-.proto-left .proto-left-role { display: block; font-weight: 600; }
-.proto-left .proto-left-path .proto-quiet { display: block; font-size: .93em; line-height: 1.4; }
-.proto-left .proto-left-path:disabled { cursor: default; }
-.proto-left .proto-left-path:disabled:hover { background: none; }
-.proto-left .proto-left-path:disabled .proto-left-role, .proto-left .proto-left-path:disabled .proto-left-go { color: var(--proto-ink-3); }
+.pres-left .pres-left-path { align-items: flex-start; padding-top: .5em; padding-bottom: .55em; }
+.pres-left .pres-left-go { flex: none; width: .85em; height: .85em; margin-top: .22em; color: var(--pres-mark); }
+.pres-left .pres-left-words { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+.pres-left .pres-left-role { display: block; font-weight: 600; }
+.pres-left .pres-left-path .pres-quiet { display: block; font-size: .93em; line-height: 1.4; }
+.pres-left .pres-left-path:disabled { cursor: default; }
+.pres-left .pres-left-path:disabled:hover { background: none; }
+.pres-left .pres-left-path:disabled .pres-left-role, .pres-left .pres-left-path:disabled .pres-left-go { color: var(--pres-ink-3); }
 
 /* A section's name stands over its screens. A screen's name stays on one line beside its mark, cut
    with an ellipsis when the panel is narrow; the row's title holds it in full. */
-.proto-left .proto-left-section {
-  display: block; margin: 0; padding: .9em 1.344em .3em; overflow: hidden; color: var(--proto-ink-3);
+.pres-left .pres-left-section {
+  display: block; margin: 0; padding: .9em 1.344em .3em; overflow: hidden; color: var(--pres-ink-3);
   font-size: .93em; font-weight: 600; line-height: 1.3; white-space: nowrap; text-overflow: ellipsis;
 }
-.proto-left .proto-heading + .proto-left-section { padding-top: .1em; }
-.proto-left .proto-left-name { flex: 1 1 auto; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.proto-left .proto-row > .proto-changed { margin-left: auto; }   /* at the row's end, after the name */
+.pres-left .pres-heading + .pres-left-section { padding-top: .1em; }
+.pres-left .pres-left-name { flex: 1 1 auto; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.pres-left .pres-row > .pres-changed { margin-left: auto; }   /* at the row's end, after the name */
 
 /* The legend is read, not pressed: plain lines. The marks of one group share a column, the status
    marks standing where the rows above have theirs. */
-.proto-left .proto-left-group { display: block; }
-.proto-left .proto-left-group + .proto-left-group { margin-top: .7em; }
-.proto-left .proto-left-line { display: flex; align-items: flex-start; gap: .6em; padding: .22em 1.25em; color: var(--proto-ink); line-height: 1.35; }
-.proto-left .proto-left-term { font-weight: 600; }
-.proto-left .proto-left-line .proto-status { margin-top: .17em; }
+.pres-left .pres-left-group { display: block; }
+.pres-left .pres-left-group + .pres-left-group { margin-top: .7em; }
+.pres-left .pres-left-line { display: flex; align-items: flex-start; gap: .6em; padding: .22em 1.25em; color: var(--pres-ink); line-height: 1.35; }
+.pres-left .pres-left-term { font-weight: 600; }
+.pres-left .pres-left-line .pres-status { margin-top: .17em; }
 /* Beside its arrow while there is room for the words; under it in a narrow panel, at the full width. */
-.proto-left .proto-left-arrows .proto-left-line { flex-wrap: wrap; row-gap: .1em; }
-.proto-left .proto-left-arrows .proto-left-words { flex-basis: 8em; }
-.proto-left .proto-left-arrow { flex: none; width: 2.6em; height: .92em; margin-top: .22em; color: var(--proto-mark); }
-.proto-left .proto-left-arrow.proto-left-branch { color: var(--proto-branch); }
+.pres-left .pres-left-arrows .pres-left-line { flex-wrap: wrap; row-gap: .1em; }
+.pres-left .pres-left-arrows .pres-left-words { flex-basis: 8em; }
+.pres-left .pres-left-arrow { flex: none; width: 2.6em; height: .92em; margin-top: .22em; color: var(--pres-mark); }
+.pres-left .pres-left-arrow.pres-left-branch { color: var(--pres-branch); }
 
 
 /* ========================================================================== */
@@ -507,164 +507,164 @@ html.proto-on > body > :not(.proto-host) { display: none !important; }
 /* The notes of the selected frame, top to bottom, and its review box at the foot. Blocks are parted
    by space alone; everything is sized in em, so the three text sizes keep the same proportions.
    A new selection fades its notes in; the review box, which may hold the caret, does not move. */
-.proto-right .proto-in { display: flex; flex-direction: column; min-height: 100%; }
-.proto-right .proto-in-block { display: block; padding: 0 0 .5em; animation: proto-fade .16s ease-out; }
+.pres-right .pres-in { display: flex; flex-direction: column; min-height: 100%; }
+.pres-right .pres-in-block { display: block; padding: 0 0 .5em; animation: pres-fade .16s ease-out; }
 /* The last block clears the fade above the review box, so its last line stays readable. */
-.proto-right .proto-in-block:has(+ .proto-in-review), .proto-right .proto-in-block:last-child { padding-bottom: 2em; }
-.proto-right .proto-in-block > * { margin-left: 1.25em; margin-right: 1.25em; }
-.proto-right .proto-in-block > .proto-heading { margin-left: 0; margin-right: 0; }
-.proto-right .proto-in-block > .proto-heading + * { margin-top: .4em; }
-.proto-right .proto-in-block > .proto-in-title { margin-left: calc(1.25em / 1.3); margin-right: calc(1.25em / 1.3); }   /* its own text is larger: keep the panel's left edge */
-.proto-right .proto-in-title { display: block; margin-top: 1.05em; margin-bottom: 0; font-size: 1.3em; font-weight: 650; line-height: 1.25; letter-spacing: -.01em; overflow-wrap: break-word; }
-.proto-right .proto-in-lead { display: block; margin-top: .5em; margin-bottom: 0; color: var(--proto-ink-2); }
-.proto-right .proto-in-line { display: block; margin-top: 0; margin-bottom: .75em; color: var(--proto-ink-2); }
-.proto-right .proto-in-line:last-child { margin-bottom: 0; }
+.pres-right .pres-in-block:has(+ .pres-in-review), .pres-right .pres-in-block:last-child { padding-bottom: 2em; }
+.pres-right .pres-in-block > * { margin-left: 1.25em; margin-right: 1.25em; }
+.pres-right .pres-in-block > .pres-heading { margin-left: 0; margin-right: 0; }
+.pres-right .pres-in-block > .pres-heading + * { margin-top: .4em; }
+.pres-right .pres-in-block > .pres-in-title { margin-left: calc(1.25em / 1.3); margin-right: calc(1.25em / 1.3); }   /* its own text is larger: keep the panel's left edge */
+.pres-right .pres-in-title { display: block; margin-top: 1.05em; margin-bottom: 0; font-size: 1.3em; font-weight: 650; line-height: 1.25; letter-spacing: -.01em; overflow-wrap: break-word; }
+.pres-right .pres-in-lead { display: block; margin-top: .5em; margin-bottom: 0; color: var(--pres-ink-2); }
+.pres-right .pres-in-line { display: block; margin-top: 0; margin-bottom: .75em; color: var(--pres-ink-2); }
+.pres-right .pres-in-line:last-child { margin-bottom: 0; }
 
-.proto-right .proto-in-facts { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: .3em 1.25em; margin-top: 1em; margin-bottom: 0; }
-.proto-right .proto-in-facts > dt { display: block; margin: 0; }
-.proto-right .proto-in-facts > dd { display: flex; flex-wrap: wrap; align-items: center; gap: 0 .5em; min-width: 0; margin: 0; overflow-wrap: break-word; }
+.pres-right .pres-in-facts { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: .3em 1.25em; margin-top: 1em; margin-bottom: 0; }
+.pres-right .pres-in-facts > dt { display: block; margin: 0; }
+.pres-right .pres-in-facts > dd { display: flex; flex-wrap: wrap; align-items: center; gap: 0 .5em; min-width: 0; margin: 0; overflow-wrap: break-word; }
 
 /* The note is the board author's own HTML: it wraps, and nothing in it is wider than the panel. */
-.proto-right .proto-in-note { display: block; margin-top: 1.25em; overflow-wrap: break-word; }
-.proto-right .proto-in-note * { max-width: 100%; }
-.proto-right .proto-in-note :where(p, ul, ol, pre, blockquote, table, figure, h1, h2, h3, h4) { margin: .7em 0; font-size: 1em; }
-.proto-right .proto-in-note :where(ul, ol) { padding-left: 1.4em; }
-.proto-right .proto-in-note > :first-child { margin-top: 0; }
-.proto-right .proto-in-note > :last-child { margin-bottom: 0; }
-.proto-right .proto-in-note :where(img, svg, video) { height: auto; }
-.proto-right .proto-in-note :where(table, pre) { display: block; overflow-x: auto; }
-.proto-right .proto-in-note :where(pre, code) { overflow-wrap: normal; }
-.proto-right .proto-in-note :where(a) { color: var(--proto-mark); text-underline-offset: .2em; }
+.pres-right .pres-in-note { display: block; margin-top: 1.25em; overflow-wrap: break-word; }
+.pres-right .pres-in-note * { max-width: 100%; }
+.pres-right .pres-in-note :where(p, ul, ol, pre, blockquote, table, figure, h1, h2, h3, h4) { margin: .7em 0; font-size: 1em; }
+.pres-right .pres-in-note :where(ul, ol) { padding-left: 1.4em; }
+.pres-right .pres-in-note > :first-child { margin-top: 0; }
+.pres-right .pres-in-note > :last-child { margin-bottom: 0; }
+.pres-right .pres-in-note :where(img, svg, video) { height: auto; }
+.pres-right .pres-in-note :where(table, pre) { display: block; overflow-x: auto; }
+.pres-right .pres-in-note :where(pre, code) { overflow-wrap: normal; }
+.pres-right .pres-in-note :where(a) { color: var(--pres-mark); text-underline-offset: .2em; }
 
-.proto-right .proto-in-states { display: flex; flex-wrap: wrap; gap: .4em; }
+.pres-right .pres-in-states { display: flex; flex-wrap: wrap; gap: .4em; }
 
-.proto-right .proto-in-controls, .proto-right .proto-in-ways, .proto-right .proto-in-questions, .proto-right .proto-in-counts { display: block; margin-top: 0; margin-bottom: 0; padding: 0; list-style: none; }
+.pres-right .pres-in-controls, .pres-right .pres-in-ways, .pres-right .pres-in-questions, .pres-right .pres-in-counts { display: block; margin-top: 0; margin-bottom: 0; padding: 0; list-style: none; }
 /* A control's line lights its number on the frame while it is pointed at, so the line itself answers too. */
-.proto-right .proto-in-controls > li {
+.pres-right .pres-in-controls > li {
   display: grid; grid-template-columns: 1.6em minmax(0, 1fr); gap: 0 .75em; margin: 0 -.65em .25em; padding: .6em .65em .7em;
   border-radius: .62em; transition: background-color .12s;
 }
-.proto-right .proto-in-controls > li:hover, .proto-right .proto-in-controls > li:focus-within { background: var(--proto-fill); }
-.proto-right .proto-in-controls > li:last-child { margin-bottom: 0; }
+.pres-right .pres-in-controls > li:hover, .pres-right .pres-in-controls > li:focus-within { background: var(--pres-fill); }
+.pres-right .pres-in-controls > li:last-child { margin-bottom: 0; }
 /* The number the control carries on its frame. */
-.proto-right .proto-in-number {
+.pres-right .pres-in-number {
   display: grid; place-items: center; width: 1.6em; height: 1.6em; border-radius: 50%;
-  background: var(--proto-mark); color: var(--proto-on-mark); font-size: .92em; font-weight: 700; line-height: 1;
+  background: var(--pres-mark); color: var(--pres-on-mark); font-size: .92em; font-weight: 700; line-height: 1;
 }
-.proto-right .proto-in-control { display: block; min-width: 0; overflow-wrap: break-word; }
-.proto-right .proto-in-label { display: block; font-weight: 650; line-height: 1.3; }
-.proto-right .proto-in-control > .proto-in-label { padding-top: .12em; }
-.proto-right .proto-in-action { display: block; margin-top: .3em; color: var(--proto-ink-2); }
-.proto-right .proto-in-outcome { display: grid; grid-template-columns: 1.25em minmax(0, 1fr); gap: 0 .5em; align-items: start; margin-top: .45em; }
-.proto-right .proto-in-action + .proto-in-outcome { margin-top: .7em; }
-.proto-right .proto-in-glyph { display: block; width: 1.25em; height: .78em; margin-top: .52em; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; color: var(--proto-mark); }
-.proto-right .proto-in-glyph.proto-in-branch { color: var(--proto-branch); }
-.proto-right .proto-in-requires { display: block; margin-top: .7em; }
+.pres-right .pres-in-control { display: block; min-width: 0; overflow-wrap: break-word; }
+.pres-right .pres-in-label { display: block; font-weight: 650; line-height: 1.3; }
+.pres-right .pres-in-control > .pres-in-label { padding-top: .12em; }
+.pres-right .pres-in-action { display: block; margin-top: .3em; color: var(--pres-ink-2); }
+.pres-right .pres-in-outcome { display: grid; grid-template-columns: 1.25em minmax(0, 1fr); gap: 0 .5em; align-items: start; margin-top: .45em; }
+.pres-right .pres-in-action + .pres-in-outcome { margin-top: .7em; }
+.pres-right .pres-in-glyph { display: block; width: 1.25em; height: .78em; margin-top: .52em; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; color: var(--pres-mark); }
+.pres-right .pres-in-glyph.pres-in-branch { color: var(--pres-branch); }
+.pres-right .pres-in-requires { display: block; margin-top: .7em; }
 /* A frame's name inside a line of words: it may wrap with the line. */
-.proto-right .proto-in .proto-button.proto-quiet { display: inline; min-height: 0; padding: 0; border-radius: 3px; white-space: normal; text-align: left; line-height: inherit; }
+.pres-right .pres-in .pres-button.pres-quiet { display: inline; min-height: 0; padding: 0; border-radius: 3px; white-space: normal; text-align: left; line-height: inherit; }
 
-.proto-right .proto-in-ways > li { display: block; margin: 0 0 .8em; overflow-wrap: break-word; }
-.proto-right .proto-in-ways > li:last-child { margin-bottom: 0; }
+.pres-right .pres-in-ways > li { display: block; margin: 0 0 .8em; overflow-wrap: break-word; }
+.pres-right .pres-in-ways > li:last-child { margin-bottom: 0; }
 
-.proto-right .proto-in-questions > li { display: grid; grid-template-columns: 1.6em minmax(0, 1fr); gap: 0 .75em; margin: 0 0 .9em; overflow-wrap: break-word; }
-.proto-right .proto-in-questions > li:last-child { margin-bottom: 0; }
-.proto-right .proto-in-ask {
+.pres-right .pres-in-questions > li { display: grid; grid-template-columns: 1.6em minmax(0, 1fr); gap: 0 .75em; margin: 0 0 .9em; overflow-wrap: break-word; }
+.pres-right .pres-in-questions > li:last-child { margin-bottom: 0; }
+.pres-right .pres-in-ask {
   display: grid; place-items: center; width: 1.45em; height: 1.45em; border-radius: 50%;
-  background: var(--proto-ink); color: var(--proto-ground); font-size: .85em; font-weight: 700; line-height: 1;
+  background: var(--pres-ink); color: var(--pres-ground); font-size: .85em; font-weight: 700; line-height: 1;
 }
 
-.proto-right .proto-in-counts > li { display: flex; align-items: center; gap: .6em; min-height: 2em; }
-.proto-right .proto-in-count { margin-left: auto; font-weight: 650; }
+.pres-right .pres-in-counts > li { display: flex; align-items: center; gap: .6em; min-height: 2em; }
+.pres-right .pres-in-count { margin-left: auto; font-weight: 650; }
 
 /* The review box is the one part of the panel that stays: a hairline marks where the notes pass under it. */
-.proto-right .proto-in-review {
+.pres-right .pres-in-review {
   position: sticky; bottom: 0; display: block; margin-top: auto; padding: 1.1em 1.25em .9em;
-  border-top: 1px solid var(--proto-rule); background: var(--proto-ground); transition: background-color .2s;
+  border-top: 1px solid var(--pres-rule); background: var(--pres-ground); transition: background-color .2s;
 }
 /* The panel scrolls on under this box: what it covers fades out above its edge, in either theme. */
-.proto-right .proto-in-review::before {
+.pres-right .pres-in-review::before {
   content: ""; position: absolute; left: 0; right: 0; bottom: calc(100% + 1px); height: 1.6em;
-  background: linear-gradient(to top, var(--proto-ground), transparent); pointer-events: none;
+  background: linear-gradient(to top, var(--pres-ground), transparent); pointer-events: none;
 }
 /* What was written before the screen changed: a note on a tint of the branch colour (8 % into the
    ground) above the box it is about. On it: ink 16.04, ink-2 8.38, the branch glyph 4.81, focus 4.89;
    dark 13.92 / 8.59 / 4.84 / 5.21. Its buttons stand on the ground colour, so they read as buttons. */
-.proto-right .proto-in-held {
+.pres-right .pres-in-held {
   display: block; margin: 0 0 1em; padding: .7em .8em .75em; border-radius: .62em;
-  background: color-mix(in srgb, var(--proto-branch) 8%, var(--proto-ground));
+  background: color-mix(in srgb, var(--pres-branch) 8%, var(--pres-ground));
 }
-.proto-right .proto-in-held-head { display: flex; align-items: center; gap: .5em; margin: 0; font-weight: 650; line-height: 1.3; }
-.proto-right .proto-in-held-text { margin: .3em 0 0; color: var(--proto-ink-2); line-height: 1.4; }
-.proto-right .proto-in-held-actions { display: flex; flex-wrap: wrap; gap: .4em; margin-top: .65em; }
-.proto-right .proto-in-held .proto-button { background: var(--proto-ground); }
-.proto-right .proto-in-held .proto-button:hover { background: var(--proto-fill); }
-.proto-right .proto-in-held .proto-button.proto-plain { background: none; }
-.proto-right .proto-in-held .proto-button.proto-plain:hover { background: var(--proto-ground); }
+.pres-right .pres-in-held-head { display: flex; align-items: center; gap: .5em; margin: 0; font-weight: 650; line-height: 1.3; }
+.pres-right .pres-in-held-text { margin: .3em 0 0; color: var(--pres-ink-2); line-height: 1.4; }
+.pres-right .pres-in-held-actions { display: flex; flex-wrap: wrap; gap: .4em; margin-top: .65em; }
+.pres-right .pres-in-held .pres-button { background: var(--pres-ground); }
+.pres-right .pres-in-held .pres-button:hover { background: var(--pres-fill); }
+.pres-right .pres-in-held .pres-button.pres-plain { background: none; }
+.pres-right .pres-in-held .pres-button.pres-plain:hover { background: var(--pres-ground); }
 /* The overview's list of screens that changed since the review: the mark leads its heading. */
-.proto-right .proto-in-changed > .proto-heading { display: flex; align-items: center; gap: .5em; }
-.proto-right .proto-in-changed > .proto-heading > .proto-quiet { margin-left: -.2em; }
-.proto-right .proto-in-field { display: block; }
-.proto-right .proto-in-review .proto-switch { white-space: normal; }   /* a narrow panel at the largest text */
-.proto-right .proto-in-comment {
-  display: block; width: 100%; margin: 1.2em 0 .7em; padding: .55em .7em; border: 1px solid var(--proto-edge); border-radius: .62em;
-  background: var(--proto-ground); color: var(--proto-ink); caret-color: var(--proto-mark); font: inherit; line-height: 1.45; resize: none;
+.pres-right .pres-in-changed > .pres-heading { display: flex; align-items: center; gap: .5em; }
+.pres-right .pres-in-changed > .pres-heading > .pres-quiet { margin-left: -.2em; }
+.pres-right .pres-in-field { display: block; }
+.pres-right .pres-in-review .pres-switch { white-space: normal; }   /* a narrow panel at the largest text */
+.pres-right .pres-in-comment {
+  display: block; width: 100%; margin: 1.2em 0 .7em; padding: .55em .7em; border: 1px solid var(--pres-edge); border-radius: .62em;
+  background: var(--pres-ground); color: var(--pres-ink); caret-color: var(--pres-mark); font: inherit; line-height: 1.45; resize: none;
   transition: border-color .12s;
 }
-.proto-right .proto-in-comment:hover, .proto-right .proto-in-comment:focus { border-color: var(--proto-ink-2); }
-.proto-right .proto-in-comment::placeholder { color: var(--proto-ink-3); opacity: 1; }
+.pres-right .pres-in-comment:hover, .pres-right .pres-in-comment:focus { border-color: var(--pres-ink-2); }
+.pres-right .pres-in-comment::placeholder { color: var(--pres-ink-3); opacity: 1; }
 /* Comment on an element: under the screen's own comment, with what to do next beside it while a
    pick is on or why it is not offered. */
-.proto-right .proto-in-pick { display: flex; flex-wrap: wrap; align-items: center; gap: .35em .75em; margin: 0 0 .45em; }
-.proto-right .proto-in-pick > .proto-button[aria-pressed="true"] .proto-in-pin-mark { border-color: currentColor; background: none; color: inherit; }
-.proto-right .proto-in-pick > .proto-button:disabled .proto-in-pin-mark { border-color: currentColor; color: inherit; }
-.proto-right .proto-in-pick-note { flex: 1 1 12em; margin: 0; color: var(--proto-ink-2); font-size: .93em; line-height: 1.4; }
+.pres-right .pres-in-pick { display: flex; flex-wrap: wrap; align-items: center; gap: .35em .75em; margin: 0 0 .45em; }
+.pres-right .pres-in-pick > .pres-button[aria-pressed="true"] .pres-in-pin-mark { border-color: currentColor; background: none; color: inherit; }
+.pres-right .pres-in-pick > .pres-button:disabled .pres-in-pin-mark { border-color: currentColor; color: inherit; }
+.pres-right .pres-in-pick-note { flex: 1 1 12em; margin: 0; color: var(--pres-ink-2); font-size: .93em; line-height: 1.4; }
 /* Why a new text does not show on the screen while Markers is off: the same quiet words. */
-.proto-right .proto-in-pins > .proto-in-pins-off { margin-bottom: .5em; color: var(--proto-ink-2); font-size: .93em; line-height: 1.4; }
+.pres-right .pres-in-pins > .pres-in-pins-off { margin-bottom: .5em; color: var(--pres-ink-2); font-size: .93em; line-height: 1.4; }
 
 /* The pins, one per element, numbered as on the screen. The drop is the screen's pin: the mark on
    the ground (5.52; dark 5.67). */
-.proto-right .proto-in-pins-list { display: block; margin-top: 0; margin-bottom: 0; padding: 0; list-style: none; }
-.proto-right .proto-in-pin {
+.pres-right .pres-in-pins-list { display: block; margin-top: 0; margin-bottom: 0; padding: 0; list-style: none; }
+.pres-right .pres-in-pin {
   display: grid; grid-template-columns: 1.6em minmax(0, 1fr); gap: 0 .75em; margin: 0 -.65em .25em; padding: .6em .65em .7em;
   border-radius: .62em; transition: background-color .12s;
 }
-.proto-right .proto-in-pin:hover, .proto-right .proto-in-pin:focus-within { background: var(--proto-fill); }
-.proto-right .proto-in-pin:last-child { margin-bottom: 0; }
-.proto-right .proto-in-pin-mark {
-  display: grid; place-items: center; width: 1.6em; height: 1.6em; margin-top: .05em; border: 2px solid var(--proto-mark); border-radius: 50% 50% 50% 0;
-  background: var(--proto-ground); color: var(--proto-mark); font-size: .92em; font-weight: 700; line-height: 1;
+.pres-right .pres-in-pin:hover, .pres-right .pres-in-pin:focus-within { background: var(--pres-fill); }
+.pres-right .pres-in-pin:last-child { margin-bottom: 0; }
+.pres-right .pres-in-pin-mark {
+  display: grid; place-items: center; width: 1.6em; height: 1.6em; margin-top: .05em; border: 2px solid var(--pres-mark); border-radius: 50% 50% 50% 0;
+  background: var(--pres-ground); color: var(--pres-mark); font-size: .92em; font-weight: 700; line-height: 1;
 }
-.proto-right .proto-in-pin-sign { width: 1.1em; height: 1.1em; margin: 0; border-width: 1.5px; font-size: 1em; }
-.proto-right .proto-in-pin-body { display: block; min-width: 0; }
-.proto-right .proto-in-pin-head { display: flex; align-items: flex-start; gap: .5em; }
-.proto-right .proto-in-pin-what { flex: 1 1 auto; min-width: 0; padding-top: .12em; overflow-wrap: anywhere; }
-.proto-right .proto-in-pin-what > .proto-quiet { display: block; margin-top: .1em; font-size: .93em; }
-.proto-right .proto-in-pin-remove { flex: none; width: 1.9em; min-height: 1.9em; margin: -.2em -.3em 0 0; padding: 0; color: var(--proto-ink-2); }
-.proto-right .proto-in-pin-remove > svg { width: .9em; height: .9em; }
-.proto-right .proto-in-pin-lost { display: flex; align-items: center; gap: .45em; margin: .45em 0 0; color: var(--proto-ink); font-weight: 600; }
-.proto-right .proto-in-pin-said { margin: .45em 0 0; color: var(--proto-ink-2); overflow-wrap: anywhere; }
-.proto-right .proto-in-pin-field { margin-top: .6em; }
-.proto-right .proto-in-pin-label { display: block; margin-bottom: .25em; color: var(--proto-ink-2); font-size: .93em; }
-.proto-right .proto-in-pin-comment, .proto-right .proto-in-pin-wording {
-  display: block; width: 100%; margin: 0; padding: .45em .6em; border: 1px solid var(--proto-edge); border-radius: .62em;
-  background: var(--proto-ground); color: var(--proto-ink); caret-color: var(--proto-mark); font: inherit; line-height: 1.4; resize: vertical;
+.pres-right .pres-in-pin-sign { width: 1.1em; height: 1.1em; margin: 0; border-width: 1.5px; font-size: 1em; }
+.pres-right .pres-in-pin-body { display: block; min-width: 0; }
+.pres-right .pres-in-pin-head { display: flex; align-items: flex-start; gap: .5em; }
+.pres-right .pres-in-pin-what { flex: 1 1 auto; min-width: 0; padding-top: .12em; overflow-wrap: anywhere; }
+.pres-right .pres-in-pin-what > .pres-quiet { display: block; margin-top: .1em; font-size: .93em; }
+.pres-right .pres-in-pin-remove { flex: none; width: 1.9em; min-height: 1.9em; margin: -.2em -.3em 0 0; padding: 0; color: var(--pres-ink-2); }
+.pres-right .pres-in-pin-remove > svg { width: .9em; height: .9em; }
+.pres-right .pres-in-pin-lost { display: flex; align-items: center; gap: .45em; margin: .45em 0 0; color: var(--pres-ink); font-weight: 600; }
+.pres-right .pres-in-pin-said { margin: .45em 0 0; color: var(--pres-ink-2); overflow-wrap: anywhere; }
+.pres-right .pres-in-pin-field { margin-top: .6em; }
+.pres-right .pres-in-pin-label { display: block; margin-bottom: .25em; color: var(--pres-ink-2); font-size: .93em; }
+.pres-right .pres-in-pin-comment, .pres-right .pres-in-pin-wording {
+  display: block; width: 100%; margin: 0; padding: .45em .6em; border: 1px solid var(--pres-edge); border-radius: .62em;
+  background: var(--pres-ground); color: var(--pres-ink); caret-color: var(--pres-mark); font: inherit; line-height: 1.4; resize: vertical;
   transition: border-color .12s;
 }
-.proto-right :is(.proto-in-pin-comment, .proto-in-pin-wording):hover, .proto-right :is(.proto-in-pin-comment, .proto-in-pin-wording):focus { border-color: var(--proto-ink-2); }
-.proto-right :is(.proto-in-pin-comment, .proto-in-pin-wording)::placeholder { color: var(--proto-ink-3); opacity: 1; }
+.pres-right :is(.pres-in-pin-comment, .pres-in-pin-wording):hover, .pres-right :is(.pres-in-pin-comment, .pres-in-pin-wording):focus { border-color: var(--pres-ink-2); }
+.pres-right :is(.pres-in-pin-comment, .pres-in-pin-wording)::placeholder { color: var(--pres-ink-3); opacity: 1; }
 /* Remove and move: the switch, the two steps side by side, and where the element stands, on a line
    of its own whatever it says. A removed element has no place on the screen for its pin: here the
    pin is hollow and the element's name is struck through. */
-.proto-right .proto-in-pin-cut { display: flex; margin-top: .45em; white-space: normal; }
-.proto-right .proto-in-pin-move { display: flex; flex-wrap: wrap; gap: .4em; margin-top: .2em; }
-.proto-right .proto-in-pin-step { flex: 1 1 0; min-width: max-content; padding: 0 .7em; }
-.proto-right .proto-in-pin:is(:hover, :focus-within) .proto-in-pin-step:enabled { background: var(--proto-ground); }
-.proto-right .proto-in-pin .proto-in-pin-step:enabled:hover { background: var(--proto-fill-2); }
-.proto-right .proto-in-pin-step:last-child { flex-direction: row-reverse; }
-.proto-right .proto-in-pin-step > svg { flex: none; width: .85em; height: .85em; }
-.proto-right .proto-in-pin-where { margin: .35em 0 0; color: var(--proto-ink-2); font-size: .93em; line-height: 1.4; overflow-wrap: anywhere; }
-.proto-right .proto-in-pin-out > .proto-in-pin-mark { border-style: dashed; border-color: var(--proto-ink-2); color: var(--proto-ink-2); }
-.proto-right .proto-in-pin-out .proto-in-pin-what > .proto-in-label { text-decoration: line-through; text-decoration-thickness: 1.5px; }
+.pres-right .pres-in-pin-cut { display: flex; margin-top: .45em; white-space: normal; }
+.pres-right .pres-in-pin-move { display: flex; flex-wrap: wrap; gap: .4em; margin-top: .2em; }
+.pres-right .pres-in-pin-step { flex: 1 1 0; min-width: max-content; padding: 0 .7em; }
+.pres-right .pres-in-pin:is(:hover, :focus-within) .pres-in-pin-step:enabled { background: var(--pres-ground); }
+.pres-right .pres-in-pin .pres-in-pin-step:enabled:hover { background: var(--pres-fill-2); }
+.pres-right .pres-in-pin-step:last-child { flex-direction: row-reverse; }
+.pres-right .pres-in-pin-step > svg { flex: none; width: .85em; height: .85em; }
+.pres-right .pres-in-pin-where { margin: .35em 0 0; color: var(--pres-ink-2); font-size: .93em; line-height: 1.4; overflow-wrap: anywhere; }
+.pres-right .pres-in-pin-out > .pres-in-pin-mark { border-style: dashed; border-color: var(--pres-ink-2); color: var(--pres-ink-2); }
+.pres-right .pres-in-pin-out .pres-in-pin-what > .pres-in-label { text-decoration: line-through; text-decoration-thickness: 1.5px; }
 
 
 /* ========================================================================== */
@@ -673,15 +673,15 @@ html.proto-on > body > :not(.proto-host) { display: none !important; }
 /* One screen at a time: the sheets, names, outlines and arrows step back, and a phone screen gets
    a phone body under it (a device, so its colours are its own and not theme roles): a dark shell
    with a lighter rim, a power key on one side and two volume keys on the other. */
-.proto-play .proto-section, .proto-play .proto-section-name, .proto-play .proto-box, .proto-play .proto-name, .proto-play .proto-arrows { display: none; }
+.pres-play .pres-section, .pres-play .pres-section-name, .pres-play .pres-box, .pres-play .pres-name, .pres-play .pres-arrows { display: none; }
 /* A screen with no body keeps its soft corners and its shadow, now straight on the canvas. */
-.proto-play .proto-box.proto-current { display: block; }
-.proto-play .proto-box.proto-current::before { border-color: var(--proto-ground-2); }
-.proto-play .proto-box.proto-current::after { box-shadow: var(--proto-drop); }
-.proto-phone {
+.pres-play .pres-box.pres-current { display: block; }
+.pres-play .pres-box.pres-current::before { border-color: var(--pres-ground-2); }
+.pres-play .pres-box.pres-current::after { box-shadow: var(--pres-drop); }
+.pres-phone {
   position: absolute; border-radius: 52px; background: #0B0C10;
   box-shadow: inset 0 0 0 2px #3D414D, 0 2px 6px rgb(0 0 0 / .2), 0 30px 64px -14px rgb(0 0 0 / .45);
 }
-.proto-phone::before, .proto-phone::after { content: ""; position: absolute; width: 5px; border-radius: 2px; background: #3D414D; }
-.proto-phone::before { right: -3px; top: 190px; height: 92px; }
-.proto-phone::after { left: -3px; top: 150px; height: 54px; box-shadow: 0 70px 0 #3D414D; }
+.pres-phone::before, .pres-phone::after { content: ""; position: absolute; width: 5px; border-radius: 2px; background: #3D414D; }
+.pres-phone::before { right: -3px; top: 190px; height: 92px; }
+.pres-phone::after { left: -3px; top: 150px; height: 54px; box-shadow: 0 70px 0 #3D414D; }

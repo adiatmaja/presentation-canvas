@@ -1,12 +1,12 @@
-/* prototype-canvas 0.5.1 | MIT | the rules are in README.md beside this file */
+/* presentation-canvas 0.1.0 | MIT | the rules are in README.md beside this file */
 (() => {
   'use strict';
 
   // ==========================================================================
   // 1. Contract
   // ==========================================================================
-  const VERSION = '0.5.1';
-  const P = 'data-proto-';
+  const VERSION = '0.1.0';
+  const P = 'data-pres-';
   const BOARD_ATTRS = ['paths', 'section', 'frame', 'name', 'status', 'states', 'below', 'note', 'when',
     'question', 'to', 'kind', 'action', 'label', 'requires', 'needs-choice', 'option', 'needs-input',
     'off-when', 'tab', 'panel', 'scroll', 'shot', 'hotspot'];
@@ -30,7 +30,7 @@
   }
 
   const prefs = (() => {
-    const KEY = 'proto-canvas:ui';
+    const KEY = 'pres-canvas:ui';
     let memory = {};
     try { memory = JSON.parse(localStorage.getItem(KEY)); } catch { memory = null; }
     if (!memory || typeof memory !== 'object' || Array.isArray(memory)) memory = {};
@@ -83,7 +83,7 @@
       const id = el.id || null;
       if (!id) add('error', null, (name(el) ? frameName(el) : 'a frame') + ' has no id');
       else if (counts.get(id) > 1 && frames.find(f => f.id === id) === el) add('error', id, counts.get(id) + ' frames have the id "' + id + '"');
-      if (!name(el)) add('error', id, frameName(el) + ' has no data-proto-name');
+      if (!name(el)) add('error', id, frameName(el) + ' has no data-pres-name');
       if (!el.closest('[' + P + 'section]')) add('error', id, frameName(el) + ' is outside every section');
       const size = el.getAttribute(P + 'frame');
       if (!parseSize(size)) add('error', id, frameName(el) + ' has the size "' + size + '"; use phone, desktop or WIDTHxHEIGHT');
@@ -134,7 +134,7 @@
     });
 
     const links = elements.filter(el => el.matches('[' + P + 'paths] a'));
-    if (!links.length) add('error', null, 'the board has no play path: add <a href="#frame-id">Role</a> inside <nav data-proto-paths>');
+    if (!links.length) add('error', null, 'the board has no play path: add <a href="#frame-id">Role</a> inside <nav data-pres-paths>');
     const walked = new Set();   // every frame a path can get to, following the arrows from its start
     links.forEach(a => {
       const start = (a.getAttribute('href') || '').replace(/^#/, '');
@@ -320,7 +320,7 @@
   // one with no pins (kit 0.1 and 0.2) has none. Old is worked out, never stored, so it lasts
   // across reloads until the owner confirms or clears it.
   const reviewStore = (() => {
-    const KEY = 'proto-canvas:review:' + location.pathname;
+    const KEY = 'pres-canvas:review:' + location.pathname;
     const listeners = [];
     let memory = {};
     try { memory = JSON.parse(localStorage.getItem(KEY)); } catch { memory = null; }
@@ -354,11 +354,11 @@
   // it is told from the round status marks by its shape. With words it is read out; without, hidden.
   function changedMark(words) {
     const svg = document.createElementNS(SVG, 'svg');
-    svg.setAttribute('class', 'proto-changed');
+    svg.setAttribute('class', 'pres-changed');
     svg.setAttribute('viewBox', '0 0 12 12');
     if (words) { svg.setAttribute('role', 'img'); svg.setAttribute('aria-label', words); } else svg.setAttribute('aria-hidden', 'true');
     svg.innerHTML = '<path d="M2.6 1.5h6.8A1.6 1.6 0 0 1 11 3.1v4.3A1.6 1.6 0 0 1 9.4 9H6.2L3.4 11.2V9h-.8A1.6 1.6 0 0 1 1 7.4V3.1a1.6 1.6 0 0 1 1.6-1.6z" fill="currentColor"/>'
-      + '<path d="M6 3.4v2.3" stroke="var(--proto-ground)" stroke-width="1.4" stroke-linecap="round"/><circle cx="6" cy="7.2" r=".8" fill="var(--proto-ground)"/>';
+      + '<path d="M6 3.4v2.3" stroke="var(--pres-ground)" stroke-width="1.4" stroke-linecap="round"/><circle cx="6" cy="7.2" r=".8" fill="var(--pres-ground)"/>';
     return svg;
   }
 
@@ -717,7 +717,7 @@
   // with a tick (approved), a filled disc (built).
   function statusMark(status) {
     const svg = document.createElementNS(SVG, 'svg');
-    svg.setAttribute('class', 'proto-status');
+    svg.setAttribute('class', 'pres-status');
     svg.setAttribute('viewBox', '0 0 12 12');
     svg.setAttribute('aria-hidden', 'true');
     svg.innerHTML = status === 'built' ? '<circle cx="6" cy="6" r="5.25" fill="currentColor"/>'
@@ -732,7 +732,7 @@
   function popover(anchorEl, contentEl) {
     const again = openPopover && openPopover.anchor === anchorEl;
     if (openPopover) openPopover.close();
-    const el = make('div', 'proto-popover');
+    const el = make('div', 'pres-popover');
     const onKey = e => { if (e.key === 'Escape') { e.stopPropagation(); e.preventDefault(); api.close(); } };
     const onPress = e => { const path = e.composedPath(); if (!path.includes(el) && !path.includes(anchorEl)) api.close(); };
     const api = {
@@ -758,7 +758,7 @@
     el.style.maxHeight = Math.max(80, below ? roomBelow : roomAbove) + 'px';
     el.style.left = clamp(a.left, 8, Math.max(8, window.innerWidth - w - 8)) + 'px';
     el.style.top = (below ? a.bottom + 6 : Math.max(8, a.top - Math.min(h, roomAbove) - 6)) + 'px';
-    el.classList.toggle('proto-up', !below);
+    el.classList.toggle('pres-up', !below);
     window.addEventListener('keydown', onKey, true);
     window.addEventListener('pointerdown', onPress, true);
     const first = el.querySelector('button, [href], input, textarea, select, [tabindex]');
@@ -770,14 +770,14 @@
   // throws and one that refuses (a page opened from a file): then the text is shown selected instead.
   function copyOut(anchorEl, text, what) {
     return Promise.resolve().then(() => navigator.clipboard.writeText(text)).then(() => true, () => {
-      const box = make('div', 'proto-top-copy');
-      const area = make('textarea', 'proto-top-area');
+      const box = make('div', 'pres-top-copy');
+      const area = make('textarea', 'pres-top-area');
       area.readOnly = true;
       area.value = text;
       area.rows = clamp(text.split('\n').length, 3, 12);
       area.setAttribute('aria-label', 'The ' + what + ' as text');
-      box.append(make('div', 'proto-heading', 'Press Control+C to copy'),
-        make('p', 'proto-top-text', 'The browser did not let this page write to the clipboard. The ' + what + ' is selected below.'), area);
+      box.append(make('div', 'pres-heading', 'Press Control+C to copy'),
+        make('p', 'pres-top-text', 'The browser did not let this page write to the clipboard. The ' + what + ' is selected below.'), area);
       popover(anchorEl, box);
       if (area.isConnected) area.select();
       return false;
@@ -792,10 +792,10 @@
     const isPhone = id => attr(F[id].el, 'frame') === 'phone';
 
     // ---------- Shell: the frames stay in the page, everything the kit draws is in the shadow root ----------
-    const host = make('div', 'proto-host'), world = make('div', 'proto-world');
+    const host = make('div', 'pres-host'), world = make('div', 'pres-world');
     document.querySelectorAll(sel('section')).forEach(s => { if (!s.parentElement.closest(sel('section'))) world.appendChild(s); });
     // A frame the model left out (no id, or an id already taken) has no place on the canvas.
-    world.querySelectorAll(sel('frame')).forEach(el => { if (!F[el.id] || F[el.id].el !== el) el.classList.add('proto-skipped'); });
+    world.querySelectorAll(sel('frame')).forEach(el => { if (!F[el.id] || F[el.id].el !== el) el.classList.add('pres-skipped'); });
     // A size the contract does not know has no rule in the stylesheet: the frame stands as a phone, and the check reports it.
     ids.forEach(id => { if (!parseSize(attr(F[id].el, 'frame'))) { F[id].el.style.width = SIZES.phone[0] + 'px'; F[id].el.style.height = SIZES.phone[1] + 'px'; } });
     host.appendChild(world);
@@ -803,22 +803,22 @@
     const link = make('link');
     link.rel = 'stylesheet';
     link.href = STYLESHEET;
-    shell = make('div', 'proto-shell');
+    shell = make('div', 'pres-shell');
     shell.hidden = true;   // until the stylesheet has loaded
-    const top = make('div', 'proto-top'), left = make('div', 'proto-left'), right = make('div', 'proto-right');
-    const viewport = make('div', 'proto-viewport'), under = make('div', 'proto-under'), over = make('div', 'proto-over');
-    const phone = make('div', 'proto-phone');
+    const top = make('div', 'pres-top'), left = make('div', 'pres-left'), right = make('div', 'pres-right');
+    const viewport = make('div', 'pres-viewport'), under = make('div', 'pres-under'), over = make('div', 'pres-over');
+    const phone = make('div', 'pres-phone');
     const arrows = document.createElementNS(SVG, 'svg');
-    arrows.setAttribute('class', 'proto-arrows');
+    arrows.setAttribute('class', 'pres-arrows');
     arrows.setAttribute('aria-hidden', 'true');
-    const marks = make('div', 'proto-marks');
+    const marks = make('div', 'pres-marks');
     under.appendChild(phone);
     over.append(arrows, marks);
     viewport.append(under, make('slot'), over);
     shell.append(top, left, viewport, right);
     shadow.append(link, shell);
     document.body.appendChild(host);
-    root.classList.add('proto-on');
+    root.classList.add('pres-on');
 
     const listeners = {};
     const emit = (type, value) => (listeners[type] || []).forEach(fn => fn(value));
@@ -841,7 +841,7 @@
     let textSize = 0;
     function setTextSize(n, save) {
       textSize = clamp(Math.round(+n) || 0, 0, 2);
-      [0, 1, 2].forEach(i => shell.classList.toggle('proto-text-' + i, i === textSize));
+      [0, 1, 2].forEach(i => shell.classList.toggle('pres-text-' + i, i === textSize));
       if (save) prefs.set('text', textSize);
     }
     setTextSize(prefs.get('text', 0), false);
@@ -849,7 +849,7 @@
     const shows = { arrows: prefs.get('arrows', true) !== false, markers: prefs.get('markers', true) !== false };
     function setShown(name, on, save) {
       shows[name] = !!on;
-      shell.classList.toggle('proto-no-' + name, !shows[name]);
+      shell.classList.toggle('pres-no-' + name, !shows[name]);
       if (save) prefs.set(name, shows[name]);
     }
     setShown('arrows', shows.arrows, false);
@@ -858,7 +858,7 @@
     // Both panels can be resized: drag the edge, or focus it and use the arrow keys; a double click resets.
     const WIDTH = { left: 248, right: 312 };
     [['left', left, 1], ['right', right, -1]].forEach(([side, panel, sign]) => {
-      const handle = make('div', 'proto-handle proto-handle-' + side);
+      const handle = make('div', 'pres-handle pres-handle-' + side);
       handle.tabIndex = 0;
       handle.setAttribute('role', 'separator');
       handle.setAttribute('aria-orientation', 'vertical');
@@ -876,11 +876,11 @@
       handle.addEventListener('pointerdown', e => {
         drag = { x: e.clientX, w: panel.offsetWidth };
         handle.setPointerCapture(e.pointerId);
-        handle.classList.add('proto-active');
+        handle.classList.add('pres-active');
         e.preventDefault();
       });
       handle.addEventListener('pointermove', e => { if (drag) set(drag.w + sign * (e.clientX - drag.x), false); });
-      const end = () => { if (drag) set(panel.offsetWidth, true); drag = null; handle.classList.remove('proto-active'); };
+      const end = () => { if (drag) set(panel.offsetWidth, true); drag = null; handle.classList.remove('pres-active'); };
       handle.addEventListener('pointerup', end);
       handle.addEventListener('pointercancel', end);
       handle.addEventListener('dblclick', () => set(WIDTH[side], true));
@@ -897,20 +897,20 @@
     const idOf = new WeakMap();
     ids.forEach(id => {
       const f = F[id];
-      const box = make('div', 'proto-box');
-      const name = make('div', 'proto-name');
+      const box = make('div', 'pres-box');
+      const name = make('div', 'pres-name');
       name.title = f.name;
-      name.append(statusMark(f.status), make('span', 'proto-name-text', f.name));
-      if (attr(f.el, 'question')) name.appendChild(make('span', 'proto-ask', '?'));
+      name.append(statusMark(f.status), make('span', 'pres-name-text', f.name));
+      if (attr(f.el, 'question')) name.appendChild(make('span', 'pres-ask', '?'));
       idOf.set(name, id);
       let states = null;
       if (f.states.length) {
-        states = make('div', 'proto-states');
+        states = make('div', 'pres-states');
         states.setAttribute('role', 'group');
         states.setAttribute('aria-label', 'State of ' + f.name);
-        states.appendChild(make('span', 'proto-states-label', 'State'));
+        states.appendChild(make('span', 'pres-states-label', 'State'));
         f.states.forEach(s => {
-          const b = make('button', 'proto-button', s);
+          const b = make('button', 'pres-button', s);
           b.type = 'button';
           b.setAttribute('aria-pressed', String(behaviour.state(f.el) === s));
           b.addEventListener('click', () => {
@@ -927,7 +927,7 @@
     });
 
     // ---------- Sections and where each frame stands ----------
-    // A section is a row of frames in document order; a frame with data-proto-below is a side
+    // A section is a row of frames in document order; a frame with data-pres-below is a side
     // screen and sits in a second row under the frame it names, so the main path reads left to right.
     const GAP = 280, ROW_GAP = 360, SECTION_GAP = 520, PAD = 140, BEZEL = 14;
     const pos = Object.create(null), size = Object.create(null);
@@ -970,11 +970,11 @@
         y = b.y + b.h + SECTION_GAP + PAD;
       });
       ids.forEach(id => { F[id].el.style.left = pos[id].x + 'px'; F[id].el.style.top = pos[id].y + 'px'; });
-      shell.querySelectorAll('.proto-section, .proto-section-name').forEach(el => el.remove());
+      shell.querySelectorAll('.pres-section, .pres-section-name').forEach(el => el.remove());
       board.sections.forEach(s => {
-        const b = sectionBox(s), el = make('div', 'proto-section');
+        const b = sectionBox(s), el = make('div', 'pres-section');
         el.style.cssText = `left:${b.x}px;top:${b.y}px;width:${b.w}px;height:${b.h}px`;
-        const name = make('div', 'proto-section-name', s.name);
+        const name = make('div', 'pres-section-name', s.name);
         name.style.cssText = `left:${b.x}px;top:${b.y}px`;
         over.appendChild(name);
         under.appendChild(el);
@@ -987,11 +987,11 @@
       ids.forEach(id => {
         const p = pos[id], s = size[id], o = parts[id];
         o.box.style.cssText = `left:${p.x}px;top:${p.y}px;width:${s.w}px;height:${s.h}px`;
-        o.name.style.cssText = `left:${p.x}px;top:${p.y}px;max-width:calc(${s.w + GAP}px - 8px / var(--proto-k))`;
-        o.box.classList.toggle('proto-current', playing && id === current && !isPhone(id));
+        o.name.style.cssText = `left:${p.x}px;top:${p.y}px;max-width:calc(${s.w + GAP}px - 8px / var(--pres-k))`;
+        o.box.classList.toggle('pres-current', playing && id === current && !isPhone(id));
         if (!o.states) return;
         o.states.hidden = playing && id !== current;
-        o.states.classList.toggle('proto-above', playing);
+        o.states.classList.toggle('pres-above', playing);
         o.states.style.left = p.x + 'px';
         o.states.style.top = (playing ? p.y - (isPhone(id) ? BEZEL : 0) : p.y + s.h + 20) + 'px';
       });
@@ -1165,10 +1165,10 @@
         const related = selected && (c.from === selected || c.to === selected);
         const isLit = lit && lit.id === c.from && lit.number === c.control.number;
         const at = q => `style="transform:translate(${q.x}px,${q.y}px)`;
-        out += `<g class="proto-arrow proto-${c.kind}${related ? ' proto-related' : selected ? ' proto-dim' : ''}${isLit ? ' proto-lit' : ''}">` +
-          `<path class="proto-arrow-halo" d="${g.outside}"/><path class="proto-arrow-line proto-arrow-inside" d="${g.inside}"/><path class="proto-arrow-line" d="${g.outside}"/>` +
-          `<circle class="proto-arrow-dot" r="3.5" ${at(g.start)} scale(calc(1 / var(--proto-k)))"/>` +
-          `<path class="proto-arrow-head" d="M1 0L-10 -5.5L-10 5.5z" ${at(g.end)} rotate(${g.angle}deg) scale(calc(1 / var(--proto-k)))"/></g>`;
+        out += `<g class="pres-arrow pres-${c.kind}${related ? ' pres-related' : selected ? ' pres-dim' : ''}${isLit ? ' pres-lit' : ''}">` +
+          `<path class="pres-arrow-halo" d="${g.outside}"/><path class="pres-arrow-line pres-arrow-inside" d="${g.inside}"/><path class="pres-arrow-line" d="${g.outside}"/>` +
+          `<circle class="pres-arrow-dot" r="3.5" ${at(g.start)} scale(calc(1 / var(--pres-k)))"/>` +
+          `<path class="pres-arrow-head" d="M1 0L-10 -5.5L-10 5.5z" ${at(g.end)} rotate(${g.angle}deg) scale(calc(1 / var(--pres-k)))"/></g>`;
       });
       arrows.innerHTML = out;
     }
@@ -1187,13 +1187,13 @@
         if (!r) return;
         const w = windowOf(id, c.el), seen = inView(r, w);
         const isLit = lit && lit.id === id && lit.number === c.number && c.number != null;
-        const branch = c.outcomes.length && c.outcomes[0].kind === 'branch' ? ' proto-branch' : '';
+        const branch = c.outcomes.length && c.outcomes[0].kind === 'branch' ? ' pres-branch' : '';
         if (seen && (c.el.hasAttribute(P + 'hotspot') || (id === selected && mode === 'canvas' && c.outcomes.length) || isLit)) {
           const x = Math.max(r.x, w.x), y = Math.max(r.y, w.y);   // cut where its scrolling area cuts the control
-          mark('proto-spot' + branch + (isLit ? ' proto-lit' : ''), { x, y, w: Math.min(r.x + r.w, w.x + w.w) - x, h: Math.min(r.y + r.h, w.y + w.h) - y });
+          mark('pres-spot' + branch + (isLit ? ' pres-lit' : ''), { x, y, w: Math.min(r.x + r.w, w.x + w.w) - x, h: Math.min(r.y + r.h, w.y + w.h) - y });
         }
         if (c.number == null) return;
-        if (seen) { mark('proto-number' + (isLit ? ' proto-lit' : ''), { x: r.x + r.w, y: r.y }, c.number); return; }
+        if (seen) { mark('pres-number' + (isLit ? ' pres-lit' : ''), { x: r.x + r.w, y: r.y }, c.number); return; }
         const area = c.el.parentElement.closest(sel('scroll'));
         if (!area || !F[id].el.contains(area)) return;
         if (!outside.has(area)) outside.set(area, { above: [], below: [] });
@@ -1206,7 +1206,7 @@
         ['above', 'below'].forEach(side => {
           const list = sides[side];
           if (!list.length) return;
-          const b = make('button', 'proto-pill proto-' + side);
+          const b = make('button', 'pres-pill pres-' + side);
           b.type = 'button';
           b.innerHTML = `<svg viewBox="0 0 12 12" aria-hidden="true"><path d="${side === 'below' ? 'm2 4 4 4 4-4' : 'm2 8 4-4 4 4'}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
           b.appendChild(document.createTextNode(list.map(c => c.number).join(' ')));
@@ -1223,7 +1223,7 @@
       F[id].questions.forEach(q => {
         if (q.el === F[id].el) return;   // a question on the frame itself sits beside its name
         const r = rectIn(id, q.el);
-        if (r && inView(r, windowOf(id, q.el))) mark('proto-ask', { x: r.x + r.w, y: r.y }, '?');
+        if (r && inView(r, windowOf(id, q.el))) mark('pres-ask', { x: r.x + r.w, y: r.y }, '?');
       });
       // A comment on one element: a numbered pin on the element's top left corner, while the
       // element is shown and is still the one the pin names.
@@ -1231,8 +1231,8 @@
         const el = pinTarget(p, F[id].el), r = el && rectIn(id, el);
         if (!r || !inView(r, windowOf(id, el))) return;
         const isLit = !!litPin && litPin.id === id && litPin.index === i;
-        if (isLit) mark('proto-spot proto-lit', r);
-        mark('proto-pin' + (isLit ? ' proto-lit' : ''), { x: r.x, y: r.y }, i + 1);
+        if (isLit) mark('pres-spot pres-lit', r);
+        mark('pres-pin' + (isLit ? ' pres-lit' : ''), { x: r.x, y: r.y }, i + 1);
       });
     }
     // ---------- New texts, removals and moves, shown in place ----------
@@ -1293,14 +1293,14 @@
     // ---------- Camera ----------
     function apply(smooth) {
       const t = `translate(${cam.x}px, ${cam.y}px) scale(${cam.k})`;
-      [world, under, over].forEach(el => { el.classList.toggle('proto-smooth', !!smooth); el.style.transform = t; });
+      [world, under, over].forEach(el => { el.classList.toggle('pres-smooth', !!smooth); el.style.transform = t; });
       // The kit's own layers only: a property set above the slot would restyle every screen on each zoom.
-      under.style.setProperty('--proto-k', cam.k);
-      over.style.setProperty('--proto-k', cam.k);
+      under.style.setProperty('--pres-k', cam.k);
+      over.style.setProperty('--pres-k', cam.k);
       // Zoomed far out, what could no longer be read steps back: first the numbers and the state
       // switches, then the names. The status marks stay at every zoom.
-      over.classList.toggle('proto-far', cam.k < 0.4);
-      over.classList.toggle('proto-tiny', cam.k < 0.15);
+      over.classList.toggle('pres-far', cam.k < 0.4);
+      over.classList.toggle('pres-tiny', cam.k < 0.15);
       if (cam.k !== shownZoom) { shownZoom = cam.k; emit('zoom', cam.k); }
     }
     // The bar and the panels are docked over the edges of the canvas: the part of the viewport they
@@ -1346,7 +1346,7 @@
     }
     function setHover(id) {
       if (hovered === id) return;
-      [hovered, id].forEach((h, i) => { if (h && parts[h]) { parts[h].box.classList.toggle('proto-hover', !!i); parts[h].name.classList.toggle('proto-hover', !!i); } });
+      [hovered, id].forEach((h, i) => { if (h && parts[h]) { parts[h].box.classList.toggle('pres-hover', !!i); parts[h].name.classList.toggle('pres-hover', !!i); } });
       hovered = id;
     }
     function select(id) {
@@ -1354,7 +1354,7 @@
       if (selected === id) return;
       if (picking) unpick();
       selected = id;
-      ids.forEach(f => { parts[f].box.classList.toggle('proto-selected', f === id); parts[f].name.classList.toggle('proto-selected', f === id); });
+      ids.forEach(f => { parts[f].box.classList.toggle('pres-selected', f === id); parts[f].name.classList.toggle('pres-selected', f === id); });
       writeHash();
       redraw();
       emit('select', id);
@@ -1367,7 +1367,7 @@
     function show(id) {
       if (openPopover) openPopover.close();
       current = id;
-      ids.forEach(f => F[f].el.classList.toggle('proto-current', f === id));
+      ids.forEach(f => F[f].el.classList.toggle('pres-current', f === id));
       place();
       select(id);
       writeHash();
@@ -1388,8 +1388,8 @@
       unpick();
       role = as || (path ? path.role : null);
       mode = 'play';
-      root.classList.add('proto-play');
-      shell.classList.add('proto-play');
+      root.classList.add('pres-play');
+      shell.classList.add('pres-play');
       show(id);
       emit('mode', mode);
     }
@@ -1400,9 +1400,9 @@
       mode = 'canvas';
       role = null;
       current = null;
-      root.classList.remove('proto-play');
-      shell.classList.remove('proto-play');
-      ids.forEach(f => F[f].el.classList.remove('proto-current'));
+      root.classList.remove('pres-play');
+      shell.classList.remove('pres-play');
+      ids.forEach(f => F[f].el.classList.remove('pres-current'));
       place();
       writeHash();
       if (selected) fitBox(wideBox(selected), 80, false); else firstView();
@@ -1420,14 +1420,14 @@
     }
     function offer(control, outcomes) {
       const own = control.closest(sel('frame')).id;
-      const list = make('div', 'proto-outcomes');
-      list.appendChild(make('div', 'proto-heading', 'Choose what happens'));
+      const list = make('div', 'pres-outcomes');
+      list.appendChild(make('div', 'pres-heading', 'Choose what happens'));
       let box = null;
       outcomes.forEach(o => {
-        const b = make('button', 'proto-row');
+        const b = make('button', 'pres-row');
         b.type = 'button';
         b.appendChild(make('span', '', o.frame === own ? 'Stays on this screen' : F[o.frame].name));
-        if (o.state) b.appendChild(make('span', 'proto-quiet', o.state));
+        if (o.state) b.appendChild(make('span', 'pres-quiet', o.state));
         b.addEventListener('click', () => { box.close(); follow(o); });
         list.appendChild(b);
       });
@@ -1447,7 +1447,7 @@
       else if (outcomes.length) offer(control, outcomes);
       else {
         const lost = behaviour.outcomes(control).map(o => o.frame).filter(Boolean);
-        if (lost.length) popover(control, make('div', 'proto-quiet', 'Goes to "' + lost.join('", "') + '", which is not on this board.'));
+        if (lost.length) popover(control, make('div', 'pres-quiet', 'Goes to "' + lost.join('", "') + '", which is not on this board.'));
       }
     });
 
@@ -1457,12 +1457,12 @@
       if (!(t instanceof Element)) return null;
       const el = t.closest(sel('frame'));
       if (el) return F[el.id] && F[el.id].el === el ? el.id : null;
-      const part = t.closest('.proto-name, .proto-states');
+      const part = t.closest('.pres-name, .pres-states');
       return part ? idOf.get(part) : null;
     };
     viewport.addEventListener('pointerdown', e => {
       const t = e.target;
-      if (t.closest('.proto-states, .proto-pill')) return;
+      if (t.closest('.pres-states, .pres-pill')) return;
       const onScreen = t.closest(sel('frame'));
       // While picking, a press lands on the catcher: it picks when it does not move; when it does, it
       // scrolls the screen's list it started on, as a drag there does outside a pick, or else pans.
@@ -1473,7 +1473,7 @@
         top: area && area.scrollTop, scale: area && (area.getBoundingClientRect().height / area.offsetHeight || 1),
         pick: !press && e.button === 0 && !space && mode === 'canvas' ? frameAt(t) : undefined };
       viewport.setPointerCapture(e.pointerId);
-      viewport.classList.add('proto-dragging');
+      viewport.classList.add('pres-dragging');
       e.preventDefault();
     });
     viewport.addEventListener('pointermove', e => {
@@ -1496,14 +1496,14 @@
         setTimeout(() => window.removeEventListener('click', swallow, true));
       }
       drag = null;
-      viewport.classList.remove('proto-dragging');
+      viewport.classList.remove('pres-dragging');
     };
     viewport.addEventListener('pointerup', release);
-    viewport.addEventListener('pointercancel', () => { drag = null; viewport.classList.remove('proto-dragging'); });
+    viewport.addEventListener('pointercancel', () => { drag = null; viewport.classList.remove('pres-dragging'); });
     // The press captured the pointer, so the event's target is the viewport: ask what lies under the pointer.
     viewport.addEventListener('dblclick', e => {
       const under = viewport.getRootNode().elementFromPoint(e.clientX, e.clientY);
-      const name = under && under.closest('.proto-name');
+      const name = under && under.closest('.pres-name');
       if (name) focus(idOf.get(name));
     });
     viewport.addEventListener('pointerover', e => setHover(mode === 'canvas' ? frameAt(e.target) : null));
@@ -1533,23 +1533,23 @@
       const t = e.composedPath()[0];
       if (t instanceof Element && (t.matches('input, textarea, select') || t.isContentEditable)) return;
       if (e.ctrlKey || e.metaKey || e.altKey) return;
-      if (e.code === 'Space') { space = true; viewport.classList.add('proto-grab'); if (t === document.body) e.preventDefault(); }
+      if (e.code === 'Space') { space = true; viewport.classList.add('pres-grab'); if (t === document.body) e.preventDefault(); }
       else if (e.key === 'Escape') { if (mode === 'play') stop(); else select(null); }
       else if (e.shiftKey && e.code === 'Digit1') { if (mode === 'play') fitPlay(); else fitBox(allBox(), 60, true); }
       else if (e.shiftKey && e.code === 'Digit2') { if (selected && mode === 'canvas') fitBox(wideBox(selected), 80, true); }
       else if (e.key === '+' || e.key === '=') zoomAt(1.25);
       else if (e.key === '-') zoomAt(0.8);
     });
-    window.addEventListener('keyup', e => { if (e.code === 'Space') { space = false; viewport.classList.remove('proto-grab'); } });
-    window.addEventListener('blur', () => { space = false; viewport.classList.remove('proto-grab'); });
+    window.addEventListener('keyup', e => { if (e.code === 'Space') { space = false; viewport.classList.remove('pres-grab'); } });
+    window.addEventListener('blur', () => { space = false; viewport.classList.remove('pres-grab'); });
 
     // ---------- Picking one element of a screen, for a comment on it ----------
     // While a pick is on, a transparent layer lies over the canvas. No press reaches a screen, so a
     // pick fires nothing there, not even on a disabled control (browsers differ in what a disabled
     // control lets through); what lies under the pointer is asked of the page with
     // elementsFromPoint. The outline is the kit's own, in its own layer: Markers does not hide it.
-    const catcher = make('div', 'proto-catch'), said = make('div', 'proto-said');
-    const target = make('div', 'proto-target'), targetName = make('span', 'proto-target-name');
+    const catcher = make('div', 'pres-catch'), said = make('div', 'pres-said');
+    const target = make('div', 'pres-target'), targetName = make('span', 'pres-target-name');
     catcher.tabIndex = -1;
     catcher.hidden = target.hidden = true;
     catcher.setAttribute('role', 'application');
@@ -1622,7 +1622,7 @@
       picking = { id, opener, done, ended, el: null };
       catcher.hidden = false;
       catcher.setAttribute('aria-label', 'Choose an element of ' + F[id].name + '. The arrow keys step through them, Enter picks, Escape stops.');
-      shell.classList.add('proto-picking');
+      shell.classList.add('pres-picking');
       catcher.focus({ preventScroll: true });
       if (pointer) showTarget(elementAt(pointer.x, pointer.y));
       emit('pick', id);
@@ -1634,7 +1634,7 @@
       picking = null;
       catcher.hidden = target.hidden = true;
       targetName.textContent = said.textContent = '';
-      shell.classList.remove('proto-picking');
+      shell.classList.remove('pres-picking');
       emit('pick', null);
       if (left && p.ended) p.ended();
     }
@@ -1761,16 +1761,16 @@
     const board = ui.board;
     const count = (n, word) => n + ' ' + word + (n === 1 ? '' : 's');
     const button = (text, className) => {
-      const b = make('button', 'proto-button' + (className ? ' ' + className : ''), text);
+      const b = make('button', 'pres-button' + (className ? ' ' + className : ''), text);
       b.type = 'button';
       return b;
     };
-    const part = (...children) => { const el = make('div', 'proto-top-part'); el.append(...children); return el; };
+    const part = (...children) => { const el = make('div', 'pres-top-part'); el.append(...children); return el; };
     const set = (label, ...buttons) => {
-      const el = make('div', 'proto-top-set');
+      const el = make('div', 'pres-top-set');
       el.setAttribute('role', 'group');
       el.setAttribute('aria-label', label);
-      el.style.setProperty('--proto-n', buttons.length);
+      el.style.setProperty('--pres-n', buttons.length);
       el.append(...buttons);
       return el;
     };
@@ -1783,7 +1783,7 @@
       return svg;
     };
     // One tooltip for the bar: the hint of the control pointed at or reached with the keyboard.
-    const tip = make('div', 'proto-tip'), hints = new WeakMap();
+    const tip = make('div', 'pres-tip'), hints = new WeakMap();
     let tipFor = null;
     tip.hidden = true;
     tip.setAttribute('aria-hidden', 'true');
@@ -1817,10 +1817,10 @@
     };
 
     // ---------- The board's name, Canvas and Play ----------
-    const title = make('h1', 'proto-top-title', board.title || 'Untitled board');
+    const title = make('h1', 'pres-top-title', board.title || 'Untitled board');
     title.title = title.textContent;
     const canvasButton = button('Canvas'), playButton = button('Play');
-    playButton.prepend(sign('proto-top-glyph', '<path d="M4 2.2v11.6L13.8 8z" fill="currentColor"/>'));
+    playButton.prepend(sign('pres-top-glyph', '<path d="M4 2.2v11.6L13.8 8z" fill="currentColor"/>'));
     hint(canvasButton, 'Every screen and its arrows (Escape)');
     // A path that points at no frame cannot be played; the check reports it.
     const firstPath = board.paths.find(p => board.frames[p.start]) || {};
@@ -1828,12 +1828,12 @@
     const modeSet = set('Mode', canvasButton, playButton);
     canvasButton.addEventListener('click', () => ui.stop());
     playButton.addEventListener('click', () => { if (ui.mode() !== 'play') ui.play(firstPath.start, firstPath.role); });
-    const role = make('span', 'proto-top-role');
+    const role = make('span', 'pres-top-role');
     role.setAttribute('role', 'status');
 
     // ---------- What the canvas shows ----------
     const toggle = (text, name, words) => {
-      const label = make('label', 'proto-switch'), input = make('input');
+      const label = make('label', 'pres-switch'), input = make('input');
       input.type = 'checkbox';
       input.setAttribute('role', 'switch');
       input.addEventListener('change', () => ui[name](input.checked));
@@ -1853,9 +1853,9 @@
       return b;
     });
     const sizeSet = set('Text size of the side panels', ...sizeButtons);
-    sizeSet.classList.add('proto-top-sizes');
+    sizeSet.classList.add('pres-top-sizes');
 
-    const themeButton = button('', 'proto-top-theme');
+    const themeButton = button('', 'pres-top-theme');
     themeButton.addEventListener('click', () => ui.theme(ui.theme() === 'dark' ? 'light' : 'dark'));
 
     const SUN = '<circle cx="8" cy="8" r="3"/><path d="M8 1.5v1.6M8 12.9v1.6M1.5 8h1.6M12.9 8h1.6M3.4 3.4l1.1 1.1M11.5 11.5l1.1 1.1M3.4 12.6l1.1-1.1M11.5 4.5l1.1-1.1"/>';
@@ -1869,7 +1869,7 @@
     themeButton.appendChild(themeSign);
 
     const step = (label, keyName, factor, shapes) => {
-      const b = button('', 'proto-top-step');
+      const b = button('', 'pres-top-step');
       b.setAttribute('aria-label', label);
       hint(b, label + ' (' + keyName + ')');
       b.appendChild(sign('', shapes));
@@ -1878,7 +1878,7 @@
     };
     const zoomOut = step('Zoom out', '-', 0.8, '<path d="M3.5 8h9"/>');
     const zoomIn = step('Zoom in', '+', 1.25, '<path d="M3.5 8h9M8 3.5v9"/>');
-    const zoom = make('span', 'proto-top-zoom');
+    const zoom = make('span', 'pres-top-zoom');
     hint(zoom, 'Zoom: Control and scroll, or + and -');
     const fitButton = button('Fit');
     hint(fitButton, 'Fit to the window (Shift+1)');
@@ -1888,16 +1888,16 @@
       const playing = ui.mode() === 'play', dark = ui.theme() === 'dark';
       canvasButton.setAttribute('aria-pressed', String(!playing));
       playButton.setAttribute('aria-pressed', String(playing));
-      modeSet.style.setProperty('--proto-at', playing ? 1 : 0);
+      modeSet.style.setProperty('--pres-at', playing ? 1 : 0);
       const as = playing && ui.role() ? 'Playing as ' + ui.role() : '';
       if (role.textContent !== as) role.textContent = role.title = as;   // a status is announced when written
       arrows.input.checked = ui.arrows();
       arrows.input.disabled = playing;   // play draws no arrows
-      arrows.label.classList.toggle('proto-top-off', playing);
+      arrows.label.classList.toggle('pres-top-off', playing);
       hint(arrows.label, playing ? 'Play draws no arrows' : 'The arrows between screens');
       markers.input.checked = ui.markers();
       sizeButtons.forEach((b, i) => b.setAttribute('aria-pressed', String(ui.textSize() === i)));
-      sizeSet.style.setProperty('--proto-at', ui.textSize());
+      sizeSet.style.setProperty('--pres-at', ui.textSize());
       // The sign shows what a press gives; the name says it in words, and the tooltip shows them.
       themeButton.setAttribute('aria-label', dark ? 'Light theme' : 'Dark theme');
       hint(themeButton, dark ? 'Light theme' : 'Dark theme');
@@ -1914,19 +1914,19 @@
     const errors = faults.filter(f => f.level === 'error').length, warnings = faults.length - errors;
     const badge = button(faults.length
       ? [errors && count(errors, 'error'), warnings && count(warnings, 'warning')].filter(Boolean).join(', ') : 'No faults');
-    if (errors) badge.prepend(make('span', 'proto-top-alert'));
+    if (errors) badge.prepend(make('span', 'pres-top-alert'));
     hint(badge, 'What the board\'s check of itself found');
     badge.setAttribute('aria-haspopup', 'true');
     badge.addEventListener('click', () => {
-      const box = make('div', 'proto-top-faults');
-      box.appendChild(make('div', 'proto-heading', faults.length ? 'Faults on this board' : 'No faults'));
-      if (!faults.length) box.appendChild(make('p', 'proto-top-text', 'Every destination, state and play path on this board names something that is there.'));
+      const box = make('div', 'pres-top-faults');
+      box.appendChild(make('div', 'pres-heading', faults.length ? 'Faults on this board' : 'No faults'));
+      if (!faults.length) box.appendChild(make('p', 'pres-top-text', 'Every destination, state and play path on this board names something that is there.'));
       faults.forEach(f => {
         const known = !!(f.frame && board.frames[f.frame]);
-        const line = make(known ? 'button' : 'div', (known ? 'proto-row ' : '') + 'proto-top-fault');
-        const words = make('span', 'proto-top-words', f.message);
-        if (f.frame) words.appendChild(make('span', 'proto-top-where' + (known ? ' proto-top-go' : ''), known ? 'Go to ' + f.frame : f.frame));
-        line.append(make('span', 'proto-top-level' + (f.level === 'error' ? ' proto-top-error' : ''), f.level === 'error' ? 'Error' : 'Warning'), words);
+        const line = make(known ? 'button' : 'div', (known ? 'pres-row ' : '') + 'pres-top-fault');
+        const words = make('span', 'pres-top-words', f.message);
+        if (f.frame) words.appendChild(make('span', 'pres-top-where' + (known ? ' pres-top-go' : ''), known ? 'Go to ' + f.frame : f.frame));
+        line.append(make('span', 'pres-top-level' + (f.level === 'error' ? ' pres-top-error' : ''), f.level === 'error' ? 'Error' : 'Warning'), words);
         if (known) {
           line.type = 'button';
           line.addEventListener('click', () => { open.close(); ui.focus(f.frame); });
@@ -1937,11 +1937,11 @@
     });
 
     // ---------- The review ----------
-    const copyButton = button('', 'proto-strong'), copyWords = make('span', null, 'Copy review'), copyCount = make('span', 'proto-top-count');
+    const copyButton = button('', 'pres-strong'), copyWords = make('span', null, 'Copy review'), copyCount = make('span', 'pres-top-count');
     copyWords.setAttribute('aria-live', 'polite');
     copyButton.append(copyWords, copyCount);
     const COPY_HINT = 'Copy every comment and approval as text, to hand back to whoever builds the board';
-    const clearButton = button('Clear review', 'proto-plain');
+    const clearButton = button('Clear review', 'pres-plain');
     // Copy counts what goes into the text; Clear counts everything it removes, held back or not.
     const stored = () => Object.keys(reviewStore.all());
     const reviewed = () => stored().filter(id => !reviewStore.old(id)).length;
@@ -1967,19 +1967,19 @@
     });
 
     clearButton.addEventListener('click', () => {
-      const box = make('div', 'proto-top-ask'), actions = make('div', 'proto-top-actions');
-      const keep = button('Keep the review'), go = button('Clear the review', 'proto-strong');
-      box.append(make('div', 'proto-heading', 'Clear the review of ' + count(stored().length, 'screen') + '?'),
-        make('p', 'proto-top-text', 'Every comment and approval typed on this board is removed. This cannot be undone.'), actions);
+      const box = make('div', 'pres-top-ask'), actions = make('div', 'pres-top-actions');
+      const keep = button('Keep the review'), go = button('Clear the review', 'pres-strong');
+      box.append(make('div', 'pres-heading', 'Clear the review of ' + count(stored().length, 'screen') + '?'),
+        make('p', 'pres-top-text', 'Every comment and approval typed on this board is removed. This cannot be undone.'), actions);
       actions.append(keep, go);
       const open = popover(clearButton, box);
       keep.addEventListener('click', () => open.close());
       go.addEventListener('click', () => { reviewStore.clear(); open.close(); copyButton.focus(); });
     });
 
-    const main = make('div', 'proto-top-main'), tools = make('div', 'proto-top-tools');
+    const main = make('div', 'pres-top-main'), tools = make('div', 'pres-top-tools');
     main.append(title, role);
-    tools.append(part(arrows.label, markers.label), part(make('span', 'proto-top-label', 'Text'), sizeSet), themeButton,
+    tools.append(part(arrows.label, markers.label), part(make('span', 'pres-top-label', 'Text'), sizeSet), themeButton,
       part(zoomOut, zoom, zoomIn, fitButton), badge, part(copyButton, clearButton));
     ui.top.append(main, modeSet, tools);
     sync();
@@ -2003,8 +2003,8 @@
       return svg;
     };
     const block = heading => {
-      const el = make('div', 'proto-left-block');
-      el.appendChild(make('h2', 'proto-heading', heading));
+      const el = make('div', 'pres-left-block');
+      el.appendChild(make('h2', 'pres-heading', heading));
       ui.left.appendChild(el);
       return el;
     };
@@ -2014,14 +2014,14 @@
     if (board.paths.length) {
       const el = block('Play as');
       board.paths.forEach(path => {
-        const row = make('button', 'proto-row proto-left-path');
+        const row = make('button', 'pres-row pres-left-path');
         row.type = 'button';
-        const words = make('span', 'proto-left-words');
-        words.appendChild(make('span', 'proto-left-role', path.role));
+        const words = make('span', 'pres-left-words');
+        words.appendChild(make('span', 'pres-left-role', path.role));
         // play() would start a path with no start frame somewhere else, under this role's name.
-        if (!F[path.start]) { row.disabled = true; words.appendChild(make('span', 'proto-quiet', 'Starts on a screen that is not on the board.')); }
-        else if (path.caption) words.appendChild(make('span', 'proto-quiet', path.caption));
-        row.append(drawn('proto-left-go', '0 0 12 12', '<path d="M3 1.6v8.8L10.4 6z" fill="currentColor"/>'), words);
+        if (!F[path.start]) { row.disabled = true; words.appendChild(make('span', 'pres-quiet', 'Starts on a screen that is not on the board.')); }
+        else if (path.caption) words.appendChild(make('span', 'pres-quiet', path.caption));
+        row.append(drawn('pres-left-go', '0 0 12 12', '<path d="M3 1.6v8.8L10.4 6z" fill="currentColor"/>'), words);
         row.addEventListener('click', () => ui.play(path.start, path.role));
         pathRows.push([path, row]);
         el.appendChild(row);
@@ -2031,13 +2031,13 @@
     const rows = {};
     const screens = block('Screens');
     board.sections.forEach(section => {
-      const name = make('h3', 'proto-left-section', section.name);
+      const name = make('h3', 'pres-left-section', section.name);
       name.title = section.name;
       screens.appendChild(name);
       section.frames.forEach(id => {
-        const row = rows[id] = make('button', 'proto-row');
+        const row = rows[id] = make('button', 'pres-row');
         row.type = 'button';
-        row.append(statusMark(F[id].status), make('span', 'proto-left-name', F[id].name));
+        row.append(statusMark(F[id].status), make('span', 'pres-left-name', F[id].name));
         row.addEventListener('click', () => ui.focus(id));
         screens.appendChild(row);
       });
@@ -2045,22 +2045,22 @@
 
     const legend = block('Legend');
     const line = (mark, name, meaning) => {
-      const el = make('div', 'proto-left-line'), words = make('span', 'proto-left-words');
-      words.append(make('span', 'proto-left-term', name), make('span', 'proto-quiet', ' ' + meaning));
+      const el = make('div', 'pres-left-line'), words = make('span', 'pres-left-words');
+      words.append(make('span', 'pres-left-term', name), make('span', 'pres-quiet', ' ' + meaning));
       el.append(mark, words);
       return el;
     };
-    const arrow = (kind, dash) => drawn('proto-left-arrow' + kind, '0 0 34 12',
+    const arrow = (kind, dash) => drawn('pres-left-arrow' + kind, '0 0 34 12',
       '<path d="M4 6H26" fill="none" stroke="currentColor" stroke-width="2"' + dash + '/>' +
-      '<circle cx="4" cy="6" r="2.5" fill="var(--proto-ground)" stroke="currentColor" stroke-width="1.5"/><path d="M25 2l7 4-7 4z" fill="currentColor"/>');
-    const statuses = make('div', 'proto-left-group'), arrows = make('div', 'proto-left-group proto-left-arrows');
+      '<circle cx="4" cy="6" r="2.5" fill="var(--pres-ground)" stroke="currentColor" stroke-width="1.5"/><path d="M25 2l7 4-7 4z" fill="currentColor"/>');
+    const statuses = make('div', 'pres-left-group'), arrows = make('div', 'pres-left-group pres-left-arrows');
     statuses.append(
       line(statusMark('design'), 'Design', 'still being worked out'),
       line(statusMark('approved'), 'Approved', 'ready to build'),
       line(statusMark('built'), 'Built', 'exists in the product'));
     arrows.append(
       line(arrow('', ''), 'Next screen', 'where a control leads'),
-      line(arrow(' proto-left-branch', ''), 'Branch', 'leaves the main line'),
+      line(arrow(' pres-left-branch', ''), 'Branch', 'leaves the main line'),
       line(arrow('', ' stroke-dasharray="4 3"'), 'Back', 'drawn while its screen is selected'));
     legend.append(statuses, arrows);
 
@@ -2082,7 +2082,7 @@
     // A screen that changed after its comment or approval was written carries a mark at the end of its row.
     function changed() {
       Object.keys(rows).forEach(id => {
-        const old = reviewStore.old(id), mark = rows[id].querySelector('.proto-changed');
+        const old = reviewStore.old(id), mark = rows[id].querySelector('.pres-changed');
         if (old && !mark) rows[id].appendChild(changedMark('Changed since your review'));
         else if (!old && mark) mark.remove();
         rows[id].title = F[id].name + ' (' + F[id].status + (old ? '; changed since your review' : '') + ')';
@@ -2103,19 +2103,19 @@
   function renderInspector(ui) {
     const board = ui.board, F = board.frames;
     const STATUS_WORDS = { design: 'Design', approved: 'Approved', built: 'Built' };
-    const panel = make('div', 'proto-in');
+    const panel = make('div', 'pres-in');
     ui.right.appendChild(panel);
     let live = null;   // the parts of the selected frame's notes that are kept current in place
 
     const add = (parent, tag, className, text) => parent.appendChild(make(tag, className, text));
     function block(title, count) {
-      const el = add(panel, 'section', 'proto-in-block');
-      const heading = add(el, 'h2', 'proto-heading', title);
-      if (count != null) { heading.append(' '); add(heading, 'span', 'proto-quiet', count); }
+      const el = add(panel, 'section', 'pres-in-block');
+      const heading = add(el, 'h2', 'pres-heading', title);
+      if (count != null) { heading.append(' '); add(heading, 'span', 'pres-quiet', count); }
       return el;
     }
     function jump(id) {
-      const b = make('button', 'proto-button proto-quiet', F[id].name);
+      const b = make('button', 'pres-button pres-quiet', F[id].name);
       b.type = 'button';
       b.addEventListener('click', () => ui.focus(id));
       return b;
@@ -2123,7 +2123,7 @@
     // The same line as the arrow on the canvas: solid, dashed for a way back, a ring for an outcome that stays.
     function glyph(kind) {
       const svg = document.createElementNS(SVG, 'svg');
-      svg.setAttribute('class', 'proto-in-glyph' + (kind === 'branch' ? ' proto-in-branch' : ''));
+      svg.setAttribute('class', 'pres-in-glyph' + (kind === 'branch' ? ' pres-in-branch' : ''));
       svg.setAttribute('viewBox', '0 0 16 10');
       svg.setAttribute('aria-hidden', 'true');
       svg.innerHTML = kind === 'stay' ? '<circle cx="8" cy="5" r="2.75"/>'
@@ -2131,7 +2131,7 @@
       return svg;
     }
     function outcomeLine(f, o, first) {
-      const stays = o.frame === f.id, line = make('div', 'proto-in-outcome');
+      const stays = o.frame === f.id, line = make('div', 'pres-in-outcome');
       line.appendChild(glyph(stays ? 'stay' : o.kind));
       const words = add(line, 'div');
       const option = o.from === 'option' ? o.words : '';
@@ -2147,31 +2147,31 @@
 
     function renderBoard() {
       const ids = board.sections.flatMap(s => s.frames);
-      const head = add(panel, 'section', 'proto-in-block');
-      add(head, 'h1', 'proto-in-title', board.title || 'Untitled board');
-      add(head, 'p', 'proto-in-lead', ids.length + (ids.length === 1 ? ' screen in ' : ' screens in ')
+      const head = add(panel, 'section', 'pres-in-block');
+      add(head, 'h1', 'pres-in-title', board.title || 'Untitled board');
+      add(head, 'p', 'pres-in-lead', ids.length + (ids.length === 1 ? ' screen in ' : ' screens in ')
         + board.sections.length + (board.sections.length === 1 ? ' section' : ' sections'));
       const changed = ids.filter(id => reviewStore.old(id));
       if (changed.length) {
         const el = block('Changed since your review', changed.length);
-        el.classList.add('proto-in-changed');
+        el.classList.add('pres-in-changed');
         el.firstChild.prepend(changedMark());
-        add(el, 'p', 'proto-in-line', 'What you wrote on these screens is from before they changed, so it is left out of Copy review. Open each one to confirm or clear it.');
-        const list = add(el, 'ul', 'proto-in-ways');
+        add(el, 'p', 'pres-in-line', 'What you wrote on these screens is from before they changed, so it is left out of Copy review. Open each one to confirm or clear it.');
+        const list = add(el, 'ul', 'pres-in-ways');
         changed.forEach(id => add(list, 'li').appendChild(jump(id)));
       }
-      const counts = add(block('Screens by status'), 'ul', 'proto-in-counts');
+      const counts = add(block('Screens by status'), 'ul', 'pres-in-counts');
       STATUSES.forEach(status => {
         const li = add(counts, 'li');
         li.append(statusMark(status), make('span', '', STATUS_WORDS[status]),
-          make('span', 'proto-in-count', ids.filter(id => F[id].status === status).length));
+          make('span', 'pres-in-count', ids.filter(id => F[id].status === status).length));
       });
       const approved = ids.filter(id => F[id].status === 'approved').length;
       const hand = block('Build spec');
-      add(hand, 'p', 'proto-in-line', 'For the agent that builds the app: ' + (approved
+      add(hand, 'p', 'pres-in-line', 'For the agent that builds the app: ' + (approved
         ? 'the ' + (approved === 1 ? 'approved screen' : approved + ' approved screens') + ' to build, and how every screen connects.'
         : 'no screen is approved yet, so it lists none to build.'));
-      const specButton = add(hand, 'button', 'proto-button'), specWords = add(specButton, 'span', null, 'Copy build spec');
+      const specButton = add(hand, 'button', 'pres-button'), specWords = add(specButton, 'span', null, 'Copy build spec');
       specButton.type = 'button';
       specWords.setAttribute('aria-live', 'polite');
       specButton.addEventListener('click', () => copyOut(specButton, specText(), 'build spec').then(done => {
@@ -2184,27 +2184,27 @@
       ['Click a screen to read its notes here. Click a button on it to follow its arrow.',
         'Drag or scroll to pan. Hold Control and scroll to zoom, or press + and -.',
         'Shift+1 fits the whole board, Shift+2 the selected screen. Escape deselects.',
-      ].forEach(line => add(how, 'p', 'proto-in-line', line));
+      ].forEach(line => add(how, 'p', 'pres-in-line', line));
     }
 
     function renderFrame(id) {
       const f = F[id];
-      const head = add(panel, 'section', 'proto-in-block');
-      add(head, 'h1', 'proto-in-title', f.name);
-      const facts = add(head, 'dl', 'proto-in-facts');
-      const fact = (name, ...value) => { add(facts, 'dt', 'proto-quiet', name); add(facts, 'dd').append(...value); };
+      const head = add(panel, 'section', 'pres-in-block');
+      add(head, 'h1', 'pres-in-title', f.name);
+      const facts = add(head, 'dl', 'pres-in-facts');
+      const fact = (name, ...value) => { add(facts, 'dt', 'pres-quiet', name); add(facts, 'dd').append(...value); };
       fact('Section', f.section);
       fact('Size', f.size[0] + ' × ' + f.size[1]);
       fact('Status', statusMark(f.status), STATUS_WORDS[f.status]);
-      if (f.note) add(head, 'div', 'proto-in-note').innerHTML = f.note;
+      if (f.note) add(head, 'div', 'pres-in-note').innerHTML = f.note;
 
       const stateButtons = [];
       if (f.states.length) {
-        const row = add(block('States'), 'div', 'proto-in-states');
+        const row = add(block('States'), 'div', 'pres-in-states');
         row.setAttribute('role', 'group');
         row.setAttribute('aria-label', 'State of ' + f.name);
         f.states.forEach(s => {
-          const b = add(row, 'button', 'proto-button', s);
+          const b = add(row, 'button', 'pres-button', s);
           b.type = 'button';
           b.setAttribute('aria-pressed', String(ui.state(id) === s));
           b.addEventListener('click', () => ui.setState(id, s));
@@ -2214,20 +2214,20 @@
 
       const numbered = board.controls[id].filter(c => c.number != null);
       if (numbered.length) {
-        const list = add(block('Controls', numbered.length), 'ol', 'proto-in-controls');
+        const list = add(block('Controls', numbered.length), 'ol', 'pres-in-controls');
         numbered.forEach(c => {
           const li = add(list, 'li');
-          add(li, 'span', 'proto-in-number', c.number);
-          const body = add(li, 'div', 'proto-in-control');
-          add(body, 'div', 'proto-in-label', c.label);
-          add(body, 'div', 'proto-in-action', c.action);
+          add(li, 'span', 'pres-in-number', c.number);
+          const body = add(li, 'div', 'pres-in-control');
+          add(body, 'div', 'pres-in-label', c.label);
+          add(body, 'div', 'pres-in-action', c.action);
           const seen = new Set();
           const outcomes = c.outcomes.filter(o => { const key = o.frame + '@' + o.state; return !seen.has(key) && seen.add(key); });
           if (outcomes.length) outcomes.forEach((o, i) => body.appendChild(outcomeLine(f, o, !i)));
           else body.appendChild(outcomeLine(f, { frame: id, state: null, kind: 'main', from: 'control' }, true));
-          if (c.requires) add(body, 'div', 'proto-in-requires proto-quiet', c.requires);
+          if (c.requires) add(body, 'div', 'pres-in-requires pres-quiet', c.requires);
           // A control inside a part shown only in some states: the frame may not show its number now.
-          if (c.shown.length) add(body, 'div', 'proto-in-requires proto-quiet', 'Shown in state ' + c.shown.map(s => '“' + s + '”').join(' or '));
+          if (c.shown.length) add(body, 'div', 'pres-in-requires pres-quiet', 'Shown in state ' + c.shown.map(s => '“' + s + '”').join(' or '));
           const on = () => ui.highlight(id, c.number), off = () => ui.highlight(null);
           li.addEventListener('mouseenter', on);
           li.addEventListener('mouseleave', off);
@@ -2238,19 +2238,19 @@
 
       const incoming = board.incoming(id);
       if (incoming.length) {
-        const list = add(block('Leads here', incoming.length), 'ul', 'proto-in-ways');
+        const list = add(block('Leads here', incoming.length), 'ul', 'pres-in-ways');
         incoming.forEach(way => {
           const li = add(list, 'li');
           li.appendChild(jump(way.from));
-          add(li, 'div', 'proto-quiet', 'through “' + way.label + '”');
+          add(li, 'div', 'pres-quiet', 'through “' + way.label + '”');
         });
       }
 
       if (f.questions.length) {
-        const list = add(block('Open questions', f.questions.length), 'ul', 'proto-in-questions');
+        const list = add(block('Open questions', f.questions.length), 'ul', 'pres-in-questions');
         f.questions.forEach(q => {
           const li = add(list, 'li');
-          add(li, 'span', 'proto-in-ask', '?').setAttribute('aria-hidden', 'true');
+          add(li, 'span', 'pres-in-ask', '?').setAttribute('aria-hidden', 'true');
           add(li, 'span', '', q.text);
         });
       }
@@ -2261,39 +2261,39 @@
       // Comments on single elements stand in a block of their own above the box, so the box stays
       // short whatever their number. The list holds the stored pins and the ones just picked; one
       // with neither a comment nor a new text is not stored, so it is gone after a reload.
-      const pinBlock = make('section', 'proto-in-block proto-in-pins');
-      const review = add(panel, 'section', 'proto-in-review');
+      const pinBlock = make('section', 'pres-in-block pres-in-pins');
+      const review = add(panel, 'section', 'pres-in-review');
       // Written before the screen changed: shown as stored, held back until confirmed or cleared.
       let held = null;
       if (reviewStore.old(id)) {
-        held = add(review, 'div', 'proto-in-held');
+        held = add(review, 'div', 'pres-in-held');
         const n = entry.pins.length;
         const parts = [entry.comment.trim() && 'comment', entry.approved && 'approval',
           n && (n === 1 ? 'comment on one element' : 'comments on ' + n + ' elements')].filter(Boolean);
         const many = parts.length > 1 || n > 1;
         const what = 'Your ' + (parts.length > 1 ? parts.slice(0, -1).join(', ') + ' and ' + parts[parts.length - 1] : parts[0]);
-        const head = add(held, 'p', 'proto-in-held-head');
+        const head = add(held, 'p', 'pres-in-held-head');
         head.append(changedMark(), make('span', '', 'Written before this screen changed'));
-        add(held, 'p', 'proto-in-held-text', what + (many ? ' are' : ' is') + ' left out of Copy review until you confirm ' + (many ? 'them.' : 'it.'));
-        const actions = add(held, 'div', 'proto-in-held-actions');
-        const keep = add(actions, 'button', 'proto-button', 'Still applies'), drop = add(actions, 'button', 'proto-button proto-plain', 'Clear');
+        add(held, 'p', 'pres-in-held-text', what + (many ? ' are' : ' is') + ' left out of Copy review until you confirm ' + (many ? 'them.' : 'it.'));
+        const actions = add(held, 'div', 'pres-in-held-actions');
+        const keep = add(actions, 'button', 'pres-button', 'Still applies'), drop = add(actions, 'button', 'pres-button pres-plain', 'Clear');
         keep.type = drop.type = 'button';
         keep.addEventListener('click', () => reviewStore.set(id, {}));
         drop.addEventListener('click', () => reviewStore.set(id, { comment: '', approved: false, pins: [] }));
       }
-      const field = add(review, 'label', 'proto-in-field');
-      add(field, 'span', 'proto-in-label', 'Comment for the agent');
-      const box = add(field, 'textarea', 'proto-in-comment');
+      const field = add(review, 'label', 'pres-in-field');
+      add(field, 'span', 'pres-in-label', 'Comment for the agent');
+      const box = add(field, 'textarea', 'pres-in-comment');
       box.rows = 3;
       box.placeholder = 'What should change on this screen?';
       box.value = entry.comment;
       box.addEventListener('input', () => reviewStore.set(id, { comment: box.value }));
-      const pickRow = add(review, 'div', 'proto-in-pick');
-      const pickButton = add(pickRow, 'button', 'proto-button');
+      const pickRow = add(review, 'div', 'pres-in-pick');
+      const pickButton = add(pickRow, 'button', 'pres-button');
       pickButton.type = 'button';
       pickButton.append(pinGlyph(), 'Comment on an element');
-      const pickNote = add(pickRow, 'p', 'proto-in-pick-note');
-      const approve = add(review, 'label', 'proto-switch');
+      const pickNote = add(pickRow, 'p', 'pres-in-pick-note');
+      const approve = add(review, 'label', 'pres-switch');
       const tick = add(approve, 'input');
       tick.type = 'checkbox';
       tick.checked = entry.approved;
@@ -2312,7 +2312,7 @@
     // ---------- Comments on single elements ----------
     // The pin of a comment on one element: the same drop as on the screen, holding its number.
     function pinGlyph(number) {
-      const el = make('span', 'proto-in-pin-mark' + (number == null ? ' proto-in-pin-sign' : ''), number == null ? null : number);
+      const el = make('span', 'pres-in-pin-mark' + (number == null ? ' pres-in-pin-sign' : ''), number == null ? null : number);
       el.setAttribute('aria-hidden', 'true');
       return el;
     }
@@ -2334,7 +2334,7 @@
       if (!pin) live.pins.push(pin = { selector, tag: el.localName, quote: quoteOf(el), comment: '', wording: '' });
       drawPins();
       syncPick();
-      const item = live.pinBlock.querySelectorAll('.proto-in-pin')[live.pins.indexOf(pin)];
+      const item = live.pinBlock.querySelectorAll('.pres-in-pin')[live.pins.indexOf(pin)];
       const first = item && item.querySelector('textarea');
       if (!first) return;
       item.scrollIntoView({ block: 'nearest' });
@@ -2347,30 +2347,30 @@
       ui.showPins(id, pins);
       pinBlock.textContent = '';
       if (!pins.length) { pinBlock.remove(); return; }
-      const review = panel.querySelector('.proto-in-review');
+      const review = panel.querySelector('.pres-in-review');
       if (!pinBlock.isConnected) panel.insertBefore(pinBlock, review);
       // The review box stands over the foot of the panel: a pin field scrolled to is brought clear of it.
       ui.right.style.scrollPaddingBottom = review.offsetHeight + 12 + 'px';
-      const heading = add(pinBlock, 'h2', 'proto-heading', 'Comments on elements');
+      const heading = add(pinBlock, 'h2', 'pres-heading', 'Comments on elements');
       heading.append(' ');
-      add(heading, 'span', 'proto-quiet', pins.length);
+      add(heading, 'span', 'pres-quiet', pins.length);
       // With Markers off the screens show the file, so what is typed or marked here does not appear there.
-      live.markersOff = add(pinBlock, 'p', 'proto-in-pins-off', 'Markers is off, so the screen shows the file: no pins, new texts, removals or moves.');
+      live.markersOff = add(pinBlock, 'p', 'pres-in-pins-off', 'Markers is off, so the screen shows the file: no pins, new texts, removals or moves.');
       live.markersOff.hidden = ui.markers();
-      const list = add(pinBlock, 'ol', 'proto-in-pins-list');
+      const list = add(pinBlock, 'ol', 'pres-in-pins-list');
       const shape = shapeOf(f.el, pins);
       pins.forEach((p, i) => {
         const el = shape.targets[i];
-        const li = add(list, 'li', 'proto-in-pin' + (p.remove ? ' proto-in-pin-out' : ''));
+        const li = add(list, 'li', 'pres-in-pin' + (p.remove ? ' pres-in-pin-out' : ''));
         li.appendChild(pinGlyph(i + 1));
-        const body = add(li, 'div', 'proto-in-pin-body');
-        const head = add(body, 'div', 'proto-in-pin-head');
-        const what = add(head, 'div', 'proto-in-pin-what');
-        add(what, 'span', 'proto-in-label', p.quote ? '“' + p.quote + '”' : p.tag);
-        add(what, 'span', 'proto-quiet', p.quote ? p.tag : p.selector);
+        const body = add(li, 'div', 'pres-in-pin-body');
+        const head = add(body, 'div', 'pres-in-pin-head');
+        const what = add(head, 'div', 'pres-in-pin-what');
+        add(what, 'span', 'pres-in-label', p.quote ? '“' + p.quote + '”' : p.tag);
+        add(what, 'span', 'pres-quiet', p.quote ? p.tag : p.selector);
         const words = (p.quote ? p.tag + ' “' + p.quote + '”' : p.tag);
         if (!old) {
-          const remove = add(head, 'button', 'proto-button proto-plain proto-in-pin-remove');
+          const remove = add(head, 'button', 'pres-button pres-plain pres-in-pin-remove');
           remove.type = 'button';
           remove.setAttribute('aria-label', 'Remove the comment on ' + words);
           remove.title = 'Remove';
@@ -2379,39 +2379,39 @@
             live.pins.splice(live.pins.indexOf(p), 1);
             savePins();
             drawPins();
-            const next = live.pinBlock.querySelectorAll('.proto-in-pin-remove')[Math.min(i, live.pins.length - 1)];
+            const next = live.pinBlock.querySelectorAll('.pres-in-pin-remove')[Math.min(i, live.pins.length - 1)];
             (next || live.pickButton).focus();
           });
         }
         if (!el) {
-          const lost = add(body, 'p', 'proto-in-pin-lost');
+          const lost = add(body, 'p', 'pres-in-pin-lost');
           lost.append(changedMark(), make('span', '', 'No longer found on this screen'));
         }
         // A text field per thing said, or, while the entry is held back, the words as stored.
         const text = el && onlyText(el) ? collapse(fileText(el)) : '';
         const area = (label, className, value, placeholder, onInput) => {
           if (old) {
-            if (collapse(value)) add(body, 'p', 'proto-in-pin-said', (label === 'New text' ? 'New text: ' : '') + collapse(value));
+            if (collapse(value)) add(body, 'p', 'pres-in-pin-said', (label === 'New text' ? 'New text: ' : '') + collapse(value));
             return;
           }
-          const field = add(body, 'label', 'proto-in-field proto-in-pin-field');
-          add(field, 'span', 'proto-in-pin-label', label);
+          const field = add(body, 'label', 'pres-in-field pres-in-pin-field');
+          add(field, 'span', 'pres-in-pin-label', label);
           const input = add(field, 'textarea', className);
           input.rows = label === 'New text' && collapse(value).length <= 32 ? 1 : 2;   // a short label needs no second line
           input.value = value;
           if (placeholder) input.placeholder = placeholder;
           input.addEventListener('input', () => { onInput(input.value); savePins(); });
         };
-        if (el && !old && shape.gone(fileParent(el))) add(body, 'p', 'proto-in-pin-said', 'Inside a removed element, so the review leaves it out.');
-        area('Comment', 'proto-in-pin-comment', p.comment, 'What should change here?', v => { p.comment = v; });
+        if (el && !old && shape.gone(fileParent(el))) add(body, 'p', 'pres-in-pin-said', 'Inside a removed element, so the review leaves it out.');
+        area('Comment', 'pres-in-pin-comment', p.comment, 'What should change here?', v => { p.comment = v; });
         if (old) {
-          if (p.remove) add(body, 'p', 'proto-in-pin-said', 'To be removed');
-          else if (placeIn(p) != null) add(body, 'p', 'proto-in-pin-said', 'To be moved among its siblings');
+          if (p.remove) add(body, 'p', 'pres-in-pin-said', 'To be removed');
+          else if (placeIn(p) != null) add(body, 'p', 'pres-in-pin-said', 'To be moved among its siblings');
         } else if (el) editControls(p, el, shape, body, words);
         // The new wording of an element that holds only text, starting from its text; the same
         // words as the element's own are no new text. Held back, only a wording the owner wrote is
         // shown. A removed element takes none: its field goes, last in the block, so nothing above moves.
-        if ((text || collapse(p.wording)) && !(p.remove && !old)) area('New text', 'proto-in-pin-wording', collapse(p.wording) || old ? p.wording : text, '',
+        if ((text || collapse(p.wording)) && !(p.remove && !old)) area('New text', 'pres-in-pin-wording', collapse(p.wording) || old ? p.wording : text, '',
           v => { p.wording = text && collapse(v) === text ? '' : v; });
         const on = () => ui.highlightPin(id, live.pins.indexOf(p)), off = () => ui.highlightPin(null);
         li.addEventListener('mouseenter', on);
@@ -2427,18 +2427,18 @@
       const o = shape.orders.get(fileParent(el)), kids = elementsOf(fileParent(el)), order = o ? o.order : kids;
       const steps = order.filter(k => k === el || (!shape.removed.has(k) && k.getClientRects().length > 0));
       const at = steps.indexOf(el);
-      const toggle = add(body, 'label', 'proto-switch proto-in-pin-cut');
+      const toggle = add(body, 'label', 'pres-switch pres-in-pin-cut');
       const tick = add(toggle, 'input');
       tick.type = 'checkbox';
       tick.checked = !!p.remove;
       toggle.append('Remove this element');
       tick.addEventListener('change', () => {
         if (tick.checked) p.remove = true; else delete p.remove;
-        edited(p, '.proto-in-pin-cut input');
+        edited(p, '.pres-in-pin-cut input');
       });
-      const row = add(body, 'div', 'proto-in-pin-move');
+      const row = add(body, 'div', 'pres-in-pin-move');
       [['Move earlier', -1, 'M7.5 2.5 4 6l3.5 3.5'], ['Move later', 1, 'M4.5 2.5 8 6 4.5 9.5']].forEach(([label, step, d]) => {
-        const b = add(row, 'button', 'proto-button proto-in-pin-step');
+        const b = add(row, 'button', 'pres-button pres-in-pin-step');
         b.type = 'button';
         b.innerHTML = `<svg viewBox="0 0 12 12" aria-hidden="true"><path d="${d}" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
         b.append(label);
@@ -2449,7 +2449,7 @@
       });
       const to = placeIn(p) != null && movedTo(el, shape);
       const name = n => { const q = quoteOf(n); return q ? '“' + q + '”' : n.localName; };
-      add(body, 'p', 'proto-in-pin-where', p.remove ? 'Removed from this screen'
+      add(body, 'p', 'pres-in-pin-where', p.remove ? 'Removed from this screen'
         : to ? 'Now ' + to.side + ' ' + name(to.el) : 'Not moved');
     }
     // The element goes beside a sibling. Every placed element of the parent is given its slot in
@@ -2474,10 +2474,10 @@
     function edited(p, control) {
       savePins();
       drawPins();
-      const item = live.pinBlock.querySelectorAll('.proto-in-pin')[live.pins.indexOf(p)];
+      const item = live.pinBlock.querySelectorAll('.pres-in-pin')[live.pins.indexOf(p)];
       if (!item) return;
       let target = item.querySelector(control);
-      if (target && target.disabled) target = [...item.querySelectorAll('.proto-in-pin-step')].find(b => !b.disabled) || item.querySelector('.proto-in-pin-cut input');
+      if (target && target.disabled) target = [...item.querySelectorAll('.pres-in-pin-step')].find(b => !b.disabled) || item.querySelector('.pres-in-pin-cut input');
       if (target) target.focus();
     }
     // The pick control: pressed while a pick is on, and not offered while the entry is held back.
@@ -2516,7 +2516,7 @@
     // the entry's standing changed from anywhere but their own fields.
     reviewStore.onChange(() => {
       if (!live) {
-        if (panel.querySelector('.proto-in-changed') || Object.keys(F).some(id => reviewStore.old(id))) render(ui.selected());
+        if (panel.querySelector('.pres-in-changed') || Object.keys(F).some(id => reviewStore.old(id))) render(ui.selected());
         return;
       }
       const entry = reviewStore.get(live.id);
@@ -2545,9 +2545,9 @@
   // ==========================================================================
   function start() {
     takePrints();
-    window.protoCanvas = { version: VERSION, check, review: reviewText, spec: specText };
+    window.presCanvas = { version: VERSION, check, review: reviewText, spec: specText };
     check().forEach(f => console[f.level === 'error' ? 'error' : 'warn'](
-      'prototype-canvas: ' + (f.frame ? f.frame + ': ' : '') + f.message));
+      'presentation-canvas: ' + (f.frame ? f.frame + ': ' : '') + f.message));
     const frames = [...document.querySelectorAll('[' + P + 'frame]')];
     frames.forEach(el => {   // a size given as WIDTHxHEIGHT has no rule in the stylesheet
       const name = el.getAttribute(P + 'frame'), size = parseSize(name);
