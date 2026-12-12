@@ -1,0 +1,98 @@
+/* presentation-canvas starter stylesheet. Copy it beside your deck as deck.css and make it yours:
+   the kit never reads this file. A slide is always 1920 x 1080, so every size is a plain pixel of that
+   canvas (never vh, vw or @media). The kit owns the slide box (its size, place, scale and print), so
+   nothing here sets the slide's display, width, height, padding, position or transform: the parts of a
+   slide stand in fixed zones measured from its edges. Layouts: the default slide, .cover, .divider, .closing. */
+
+/* The one rule outside a slide: slide numbers count across every section. */
+body { counter-reset: pres-slide; }
+
+[data-pres-slide] {
+  --pres-title: 64px;   /* a title: the slide's conclusion, two lines at most */
+  --pres-sub: 30px;     /* a subtitle or one supporting line */
+  --pres-body: 28px;    /* text in an exhibit: table cells, chart labels */
+  --pres-label: 22px;   /* the smallest text on a slide: source line, axis ticks */
+  --pres-fig: 132px;    /* one big number */
+  --pres-pad: 96px;     /* the outer margin */
+  --pres-top: 80px;     /* where every title starts */
+
+  --pres-ground: #ffffff;
+  --pres-ink: #17191e;
+  --pres-muted: #5b606a; /* the source line and axis labels: 6.3:1 on the ground */
+  --pres-accent: #1d5fa6; /* one meaning only, such as the highlighted series */
+
+  --pres-font-title: Seravek, "Gill Sans Nova", Ubuntu, Calibri, "DejaVu Sans", source-sans-pro, sans-serif;
+  --pres-font-text: Seravek, "Gill Sans Nova", Ubuntu, Calibri, "DejaVu Sans", source-sans-pro, sans-serif;
+
+  background: var(--pres-ground);
+  color: var(--pres-ink);
+  font-family: var(--pres-font-text);
+  font-size: var(--pres-body);
+  line-height: 1.4;
+  font-variant-numeric: lining-nums;
+  counter-increment: pres-slide;
+}
+
+/* ---------- The default slide: title, one exhibit, the source line, the number ---------- */
+[data-pres-slide] [data-pres-title] {
+  position: absolute; top: var(--pres-top); left: var(--pres-pad); right: var(--pres-pad);
+  margin: 0; max-width: 1560px;
+  font-family: var(--pres-font-title); font-size: var(--pres-title); font-weight: 600;
+  line-height: 1.1; letter-spacing: -0.01em; text-wrap: balance;
+}
+/* The exhibit starts below room for a two-line title, so it stands at one place on every slide. */
+[data-pres-slide] [data-pres-exhibit] {
+  position: absolute; left: var(--pres-pad); right: var(--pres-pad);
+  top: calc(var(--pres-top) + var(--pres-title) * 2.2 + 56px);
+  bottom: calc(64px + var(--pres-label) * 1.4 + 32px);
+  margin: 0; display: flex; flex-direction: column; justify-content: center;
+}
+[data-pres-slide] [data-pres-exhibit] > svg { display: block; overflow: visible; }
+[data-pres-slide] svg text { font-family: var(--pres-font-text); fill: currentColor; }
+[data-pres-slide] [data-pres-source] {
+  position: absolute; left: var(--pres-pad); right: calc(var(--pres-pad) + 120px); bottom: 64px;
+  margin: 0; font-size: var(--pres-label); line-height: 1.4; color: var(--pres-muted);
+}
+[data-pres-slide]::after {
+  content: counter(pres-slide);
+  position: absolute; right: var(--pres-pad); bottom: 64px;
+  font-size: var(--pres-label); line-height: 1.4; color: var(--pres-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* A placeholder exhibit, to be replaced: the dashed edge says "not yet drawn". */
+[data-pres-slide] .placeholder {
+  flex: 1; display: grid; place-items: center;
+  border: 2px dashed var(--pres-muted); color: var(--pres-muted);
+}
+
+/* ---------- Cover: the deck's conclusion as its headline, who it is for, the date ---------- */
+[data-pres-slide].cover::after { content: none; }
+[data-pres-slide].cover .from {
+  position: absolute; top: var(--pres-top); left: var(--pres-pad); right: var(--pres-pad);
+  margin: 0; padding-top: 24px; border-top: 6px solid var(--pres-ink);
+  font-size: var(--pres-sub); font-weight: 700;
+}
+[data-pres-slide].cover [data-pres-title] {
+  top: auto; bottom: 260px; max-width: 1480px;
+  font-size: 112px; line-height: 1.04; letter-spacing: -0.02em;
+}
+[data-pres-slide].cover .meta {
+  position: absolute; left: var(--pres-pad); right: var(--pres-pad); bottom: 150px;
+  margin: 0; font-size: var(--pres-sub); color: var(--pres-muted);
+}
+
+/* ---------- Divider: the name of the part that follows, under a heavy rule ---------- */
+[data-pres-slide].divider [data-pres-title] {
+  top: 400px; max-width: 1400px; padding-top: 32px; border-top: 6px solid var(--pres-ink);
+  font-size: 96px; line-height: 1.05; letter-spacing: -0.02em;
+}
+
+/* ---------- Closing: the ask, on the ink ground ---------- */
+[data-pres-slide].closing { background: var(--pres-ink); color: var(--pres-ground); }
+[data-pres-slide].closing::after { color: inherit; }
+[data-pres-slide].closing [data-pres-title] { font-size: 88px; line-height: 1.06; max-width: 1500px; }
+[data-pres-slide].closing .contact {
+  position: absolute; left: var(--pres-pad); right: var(--pres-pad); bottom: 150px;
+  margin: 0; padding-top: 24px; border-top: 2px solid currentColor; font-size: var(--pres-sub);
+}
