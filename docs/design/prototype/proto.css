@@ -185,6 +185,8 @@
 [data-proto-frame] .lk-row .lk-pic { width: 112px; }
 [data-proto-frame] .lk-row .lk-tools { margin-left: 0; }
 /* Titles density: number, title, status, picture, tools. */
+/* A title stays within reach of its status: on a very wide window the rows stop, the ground goes on. */
+[data-proto-frame] .lk-rows.lk-titles { max-width: 1320px; }
 [data-proto-frame] .lk-rows.lk-titles .lk-row { grid-template-columns: 48px minmax(0, 1fr) 200px 112px 84px; }
 [data-proto-frame] .lk-rows.lk-titles .lk-sts { grid-auto-rows: 26px; row-gap: 12px; padding-top: 4px; }
 
