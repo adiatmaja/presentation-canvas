@@ -362,3 +362,14 @@ it is built. What that changes and what it leaves:
 - **Open again**: the views and how the owner moves between them, the layout, the controls and
   the look. "The canvas" above describes the first build, not the approved design; it is rewritten
   when the prototype is approved.
+
+The first prototype board (`docs/design/prototype/`) drew the Deck screen in three looks: a light
+table, a projection booth and a running order. The owner saw them on 2026-12-12 and rejected the
+look of all three: "the design is too bland. what reference are you using? did you use
+design-reference?" Its brief had named only the guides of the owner's design reference and one
+template contract, none of its page worlds, palettes or animated components, and had told the
+builder that the interface must recede. Those three looks do not come back. The next looks are
+each built on a named page world, palette and animated component of the design reference, and the
+interface is allowed colour and character of its own on every pixel that is not a slide. The
+structure of the screens (Deck, Slide, the check, the review, Share, Present, the presenter window,
+Read) was not what the owner rejected and stays until they say otherwise.
