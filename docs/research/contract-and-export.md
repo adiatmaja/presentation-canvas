@@ -18,6 +18,11 @@ that repository's `docs/research/contract-and-versioning.md`.
 - **The engine is copied from prototype-canvas, not shared**: this is the second canvas. Both
   sources say a shared part is extracted at the third use, when the two real uses show where the
   seam is.
+- **Its own repository, beside prototype-canvas, not one repository for every canvas**: the two
+  kits share no file, each is copied into a project as its own folder, and each has its own version
+  and contract changelog. GitHub's guidance gives one repository its gain when parts share code and
+  change together in one commit; neither holds here until a shared engine exists. That is the third
+  canvas: the layout is decided again then, with the engine's extraction.
 - **Thin**: the print path was not re-measured here; it rests on the owner's deck and on reveal.js.
   The prefix counts are GitHub's approximate totals, not a survey. No source was sought on how
   presenter windows are kept in step for a page opened from a file.
@@ -32,3 +37,4 @@ that repository's `docs/research/contract-and-versioning.md`.
 | https://sandimetz.com/blog/2016/1/20/the-wrong-abstraction | 2026-12-12 | 200, 106.516 B | "duplication is far cheaper than the wrong abstraction" · "prefer duplication over the wrong abstraction" | Copying the engine for the second canvas instead of extracting a shared part now | SAYS IT |
 | https://en.wikipedia.org/wiki/Rule_of_three_(computer_programming) (read through the API; the page itself answered 429) | 2026-12-12 | 200, 1.501 B | "It states that two instances of similar code do not require refactoring, but when similar code is used three times, it should be extracted into a new procedure." · "The rule was popularised by Martin Fowler in Refactoring and attributed to Don Roberts." · "Attempting premature refactoring risks selecting a wrong abstraction" | When the shared part is extracted: at the third canvas | SAYS IT |
 | https://github.com/atharva9167j/dom-to-pptx (README) | 2026-12-12 | 200, 34.473 B | "`npm install dom-to-pptx`" · pseudo-elements rendered "via `html2canvas` capture" | What an editable `.pptx` export would add to the kit | SAYS IT (not run) |
+| https://raw.githubusercontent.com/github/github-well-architected/main/content/library/architecture/recommendations/scaling-git-repositories/repository-architecture-strategy.md (the source of wellarchitected.github.com's "Exploring repository architecture strategy"; the site itself is drawn by a script and returned 3.548 B of shell) | 2026-12-12 | 200, 21.329 B | Monorepo advantages: "**Simplified Dependency Management**: Shared libraries and dependencies are easier to manage and update." · "**Atomic Changes**: Changes affecting multiple parts of the system can be made in a single commit" · Polyrepo advantages: "**Clear Separation of Concerns**: Each repository is dedicated to a specific component" · "**Polyrepo**: Adopt a versioning strategy (e.g., Semantic Versioning)" | One repository per kit, until the kits share an engine | SAYS IT (it lists the trade-offs; it names no rule for two small kits, so the choice is this project's reading) |
