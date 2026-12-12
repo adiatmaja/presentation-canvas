@@ -160,16 +160,17 @@
     const local = r => ({ l: (r.left - s.left) / k, t: (r.top - s.top) / k, r: (r.right - s.left) / k, b: (r.bottom - s.top) / k });
     const style = el => getComputedStyle(el);
     // Where an element is drawn: its box, and its own text, which can run out of its box.
-    const extent = el => {
-      const boxes = [local(el.getBoundingClientRect())];
-      el.childNodes.forEach(n => {
-        if (n.nodeType !== Node.TEXT_NODE || !n.data.trim()) return;
-        const range = document.createRange();
-        range.selectNodeContents(n);
-        const r = range.getBoundingClientRect();
-        if (r.width || r.height) boxes.push(local(r));
-      });
-      return { l: Math.min(...boxes.map(q => q.l)), t: Math.min(...boxes.map(q => q.t)), r: Math.max(...boxes.map(q => q.r)), b: Math.max(...boxes.map(q => q.b)) };
+    const union = boxes => ({ l: Math.min(...boxes.map(q => q.l)), t: Math.min(...boxes.map(q => q.t)), r: Math.max(...boxes.map(q => q.r)), b: Math.max(...boxes.map(q => q.b)) });
+    const textBoxes = el => [...el.childNodes].filter(n => n.nodeType === Node.TEXT_NODE && n.data.trim()).map(n => {
+      const range = document.createRange();
+      range.selectNodeContents(n);
+      return range.getBoundingClientRect();
+    }).filter(r => r.width || r.height).map(local);
+    const extent = el => union([local(el.getBoundingClientRect()), ...textBoxes(el)]);
+    // How far a box reaches out of a clipping element's inside (its client box).
+    const outOf = (a, x) => {
+      const r = local(a.getBoundingClientRect()), l = r.l + a.clientLeft, t = r.t + a.clientTop;
+      return Math.max(l - x.l, t - x.t, x.r - (l + a.clientWidth), x.b - (t + a.clientHeight));
     };
     const clips = el => { const cs = style(el); return cs.display !== 'inline' && cs.display !== 'contents' && (cs.overflowX !== 'visible' || cs.overflowY !== 'visible'); };
     const replaced = el => /^(img|svg|video|canvas|iframe)$/.test(el.localName);
@@ -184,13 +185,12 @@
       for (let a = el.parentElement; a && a !== slideEl; a = a.parentElement) {
         if (escape && a !== escape) continue;
         escape = null;
-        if (clips(a)) {
-          const r = local(a.getBoundingClientRect()), l = r.l + a.clientLeft, t = r.t + a.clientTop;
-          if (Math.max(l - x.l, t - x.t, x.r - (l + a.clientWidth), x.b - (t + a.clientHeight)) > E) return 'is cut off by the ' + a.localName + ' around it';
-        }
+        if (clips(a) && outOf(a, x) > E) return 'is cut off by the ' + a.localName + ' around it';
         escape = placedIn(a);
       }
-      if (!replaced(el) && clips(el) && (el.scrollWidth - el.clientWidth > E || el.scrollHeight - el.clientHeight > E))
+      // Its own text measured too: WebKit's scrollHeight leaves out glyphs that a tight line-height pushes out of the box.
+      const own = !replaced(el) && clips(el) && textBoxes(el);
+      if (own && (el.scrollWidth - el.clientWidth > E || el.scrollHeight - el.clientHeight > E || (own.length && outOf(el, union(own)) > E)))
         return 'holds more than its box shows, and the rest is cut off';
       return null;
     }
