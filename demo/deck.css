@@ -113,8 +113,6 @@ body { counter-reset: pres-slide; }
   --pres-font-title: "Iowan Old Style", "Palatino Linotype", "URW Palladio L", P052, serif;
 }
 [data-pres-slide] [data-pres-title] { font-weight: 400; letter-spacing: -0.012em; }
-[data-pres-slide].cover [data-pres-title] { font-weight: 400; }
-[data-pres-slide].cover .from { font-size: var(--pres-sub); }
 [data-pres-slide].closing [data-pres-title] { font-size: 104px; line-height: 1.05; letter-spacing: -0.02em; }
 /* A table reads from the top, close under its title */
 [data-pres-slide] [data-pres-exhibit].top { justify-content: flex-start; }
