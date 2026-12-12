@@ -387,3 +387,12 @@ that, i want you to suggest more". So:
 - **The top bar is docked** to the top edge, full width, not a floating panel.
 - More component stylings are drawn on that plain ground for the owner to compare with F before
   one is picked. The backgrounds of D, E and F do not come back.
+
+Five stylings were drawn on the plain ground (F soft pills, G expressive, H capsule groups, J hard
+edge, K tactile keys; sources in `docs/research/component-styling.md`). The owner's pick,
+2026-12-13: "still f." So **the interface's controls are styling F**: borderless pills and round
+icon buttons, Albert Sans, a chosen pill that slides, one tooltip shared by neighbours, orange for
+the count, the cut and the focus ring, green only for Approved. G, H, J and K do not come back.
+Every other screen of the prototype is redrawn in F; the owner approves that board before the
+build is planned. F needs Albert Sans, so the kit ships that one font file (SIL Open Font License)
+unless the owner says otherwise.
