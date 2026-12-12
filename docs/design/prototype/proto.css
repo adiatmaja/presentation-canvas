@@ -1,7 +1,7 @@
 /* The mock interface inside the board's frames. The board itself is kit/canvas.css.
    .w-c is the first look, the running order, which the owner rejected (.w-c.dark: Present and the
-   presenter window); it stays on every frame but the three new looks until one is picked.
-   Looks D, E and F (.w-d, .w-e, .w-f) are at the end of the file, each with its own block. */
+   presenter window); it stays on every frame but the new looks until one is picked.
+   The new looks (.w-f) are at the end of the file, each with its own block. */
 
 [data-proto-frame] {
   --sans: "Segoe UI", "Helvetica Neue", Helvetica, Arial, sans-serif;
@@ -301,9 +301,9 @@
 [data-proto-frame] .rsec ol { display: grid; gap: 28px; }
 [data-proto-frame] .rsec img { width: 900px; height: auto; border: 1px solid var(--edge); }
 
-/* ---------- Looks D, E and F: one Deck screen on three design-reference worlds ----------
+/* ---------- The new looks: one Deck screen per look ----------
    Shared mechanics under .lk; each look's block below sets its world. The moving parts follow
-   design-reference components/tab-bar, dock-menu and tooltip-group, with their measured timings. */
+   design-reference components/tab-bar and tooltip-group, with their measured timings. */
 @font-face { font-family: "Geist Pixel"; src: url("fonts/GeistPixel-Regular.woff2") format("woff2"); font-weight: 400; font-display: block; }
 @font-face { font-family: "IBM Plex Mono"; src: url("fonts/IBMPlexMono-Regular.woff2") format("woff2"); font-weight: 400; font-display: block; }
 @font-face { font-family: "IBM Plex Mono"; src: url("fonts/IBMPlexMono-Medium.woff2") format("woff2"); font-weight: 500; font-display: block; }
@@ -324,7 +324,7 @@
 [data-proto-frame] .lk-dn { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 [data-proto-frame] .lk-file { flex: none; }
 [data-proto-frame] .lk-end { margin-left: auto; display: flex; align-items: center; gap: 10px; flex: none; }
-[data-proto-frame] :is(.lk-btn, .lk-ib, .lk-tab, .lk-key, .lk-dk-toggle) { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+[data-proto-frame] :is(.lk-btn, .lk-ib, .lk-tab, .lk-key) { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
 [data-proto-frame] .lk-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: var(--h); padding: 0 14px; white-space: nowrap; }
 [data-proto-frame] .lk-ib { display: inline-grid; place-items: center; flex: none; width: var(--h); height: var(--h); padding: 0; }
 [data-proto-frame] .lk-count { font-variant-numeric: tabular-nums; }
@@ -369,37 +369,6 @@
 [data-proto-frame] .lk-tab { position: relative; display: inline-flex; align-items: center; padding: 0 14px; white-space: nowrap; transition: color 160ms linear; }
 [data-proto-frame] .lk-tb .lk-tab { height: 100%; }
 
-/* Dock menu: open 220 ms, lines 420 ms each 45 ms apart, close 360 ms after 70 ms, label roll 260 ms. */
-[data-proto-frame] .lk-dk {
-  --dk-open: 220ms; --dk-open-ease: cubic-bezier(.2, .8, .2, 1); --dk-line: 420ms; --dk-step: 45ms;
-  --dk-close: 360ms; --dk-close-delay: 70ms; --dk-close-ease: cubic-bezier(.6, 0, .3, 1);
-  --dk-fade: 200ms; --dk-roll: 260ms; --dk-ease: cubic-bezier(.22, 1, .36, 1);
-  position: relative; flex: none; width: var(--dk-w); height: var(--h);
-}
-[data-proto-frame] .lk-dk::before {
-  content: ""; position: absolute; top: 0; right: 0; box-sizing: border-box; width: var(--dk-w); height: var(--h);
-  transition: width var(--dk-close) var(--dk-close-ease) var(--dk-close-delay), height var(--dk-close) var(--dk-close-ease) var(--dk-close-delay),
-    background-color var(--dk-close) linear var(--dk-close-delay);
-}
-[data-proto-frame] .lk-dk.is-open::before {
-  width: var(--dk-open-w); height: var(--dk-h, 300px);
-  transition: width var(--dk-open) var(--dk-open-ease), height var(--dk-open) var(--dk-open-ease), background-color var(--dk-open) linear;
-}
-[data-proto-frame] .lk-dk-toggle { position: relative; z-index: 1; width: 100%; height: var(--h); padding: 0; transition: color var(--dk-close) linear var(--dk-close-delay); }
-[data-proto-frame] .lk-dk.is-open .lk-dk-toggle { transition: color var(--dk-open) linear; }
-[data-proto-frame] .lk-dk-roll { display: block; height: 20px; line-height: 20px; overflow: hidden; }
-[data-proto-frame] .lk-dk-roll span { display: block; transition: transform var(--dk-roll) var(--dk-ease); }
-[data-proto-frame] .lk-dk.is-open .lk-dk-roll span { transform: translateY(-100%); }
-[data-proto-frame] .lk-dk-body {
-  position: absolute; z-index: 1; top: var(--h); right: 0; width: var(--dk-open-w);
-  opacity: 0; visibility: hidden; transition: opacity var(--dk-fade) linear, visibility 0s var(--dk-fade);
-}
-[data-proto-frame] .lk-dk.is-open .lk-dk-body { opacity: 1; visibility: visible; transition: opacity 80ms linear, visibility 0s; }
-[data-proto-frame] .lk-dk-item { display: block; }
-[data-proto-frame] .lk-dk-mask { display: block; overflow: hidden; }
-[data-proto-frame] .lk-dk-line { display: block; transform: translateY(105%); transition: transform 0s var(--dk-fade); }
-[data-proto-frame] .lk-dk.is-open .lk-dk-line { transform: none; transition: transform var(--dk-line) var(--dk-ease) calc(110ms + var(--i) * var(--dk-step)); }
-
 /* Tooltip group: show 150 ms, hide 130 ms, hop 200 ms, cubic-bezier(.22, 1, .36, 1). */
 [data-proto-frame] .lk-tg {
   --tg-show: 150ms; --tg-hide: 130ms; --tg-hop: 200ms; --tg-ease: cubic-bezier(.22, 1, .36, 1);
@@ -433,167 +402,12 @@
 [data-proto-frame] .lk-tg-measure { position: absolute; visibility: hidden; white-space: nowrap; font-size: 13px; }
 
 @media (prefers-reduced-motion: reduce) {
-  [data-proto-frame] :is(.lk-tb, .lk-tb.is-back, .lk-tab, .lk-dk-roll span, .lk-dk-line, .lk-dk.is-open .lk-dk-line, .lk-tg) { transition: none; }
-  /* A pseudo-element is not allowed inside :is(), so the card gets its own rule. */
-  [data-proto-frame] .lk-dk::before, [data-proto-frame] .lk-dk.is-open::before { transition: none; }
-  [data-proto-frame] :is(.lk-dk-body, .lk-dk.is-open .lk-dk-body) { transition: opacity 80ms linear, visibility 0s; }
-  [data-proto-frame] .lk-dk-line { transform: none; }
+  [data-proto-frame] :is(.lk-tb, .lk-tb.is-back, .lk-tab, .lk-tg) { transition: none; }
   [data-proto-frame] .lk-tg-goo { filter: none; }
   [data-proto-frame] :is(.lk-tg-tipshape, .lk-tg.is-open .lk-tg-tipshape, .lk-tg-tip, .lk-tg.is-open .lk-tg-tip) { transform: none; filter: none; animation: none; transition: opacity 80ms linear, visibility 0s; }
   [data-proto-frame] .lk-tg-tipshape { opacity: 0; }
   [data-proto-frame] .lk-tg.is-open .lk-tg-tipshape { opacity: 1; }
 }
-
-/* ---------- Look D: cobalt print. pages/duotone, pages/frame look 2, palette A06 ice-ultramarine ---------- */
-[data-proto-frame].w-d {
-  --cobalt: #1f3fff;                    /* A06 stop 3; white on it 6.5:1 */
-  --deep: #152e83;                      /* A06 halfway from stop 3 to stop 4 in OKLab; white on it 12.0:1 */
-  --white: #ffffff;
-  --white-2: rgb(255 255 255 / .8);     /* only on the deep tiles: 8.2:1 */
-  --rule: rgb(255 255 255 / .34);
-  --h: 34px; --cut: var(--white); --cut-w: 2px; --tb-in: 3px;
-  --page: var(--white); --ground: var(--cobalt); --ink: var(--white); --tint: rgb(255 255 255 / .3);
-  --pixel: "Geist Pixel", monospace; --mono: "IBM Plex Mono", monospace; --text: "Inter", sans-serif;
-  font: 400 15px/1.45 var(--text); color: var(--white);
-}
-[data-proto-frame].w-d .lk-in { inset: 12px; background: var(--cobalt); }
-/* The printer's sheet: a white rule down each side of the cobalt, where the content aligns. */
-[data-proto-frame].w-d .lk-in::before { content: ""; position: absolute; z-index: 2; top: 0; bottom: 0; left: 24px; right: 24px; border-left: 1px solid var(--rule); border-right: 1px solid var(--rule); pointer-events: none; }
-[data-proto-frame].w-d .lk-bar {
-  top: 16px; left: 24px; right: 24px; height: 60px; padding: 0 12px 0 20px;
-  background: var(--white); color: var(--cobalt); box-shadow: 0 16px 32px -20px rgb(10 19 115 / .7);
-  --ink: var(--cobalt);
-}
-[data-proto-frame].w-d .lk-dn { font: 400 23px/1 var(--pixel); letter-spacing: -.01em; }
-[data-proto-frame].w-d .lk-file { font: 400 13px/1 var(--mono); }
-[data-proto-frame].w-d :is(.lk-btn, .lk-tab, .lk-key, .lk-st) { font: 500 13px/1 var(--mono); }
-[data-proto-frame].w-d :is(.lk-btn, .lk-ib, .lk-tb, .lk-key) { border: 1px solid currentColor; border-radius: 2px; }
-[data-proto-frame].w-d .lk-tb .lk-tab { border: 0; }
-[data-proto-frame].w-d :is(.lk-btn, .lk-ib):hover { background: rgb(31 63 255 / .1); }
-[data-proto-frame].w-d .lk-btn.lk-primary { background: var(--cobalt); border-color: var(--cobalt); color: var(--white); }
-[data-proto-frame].w-d .lk-btn.lk-primary:hover { background: var(--deep); border-color: var(--deep); }
-[data-proto-frame].w-d .lk-count { display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 4px; background: var(--cobalt); color: var(--white); }
-[data-proto-frame].w-d .lk-tb-pill { background: var(--cobalt); border-radius: 1px; }
-[data-proto-frame].w-d .lk-tab[aria-selected="true"] { color: var(--white); }
-[data-proto-frame].w-d :focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
-[data-proto-frame].w-d .lk-tb .lk-tab:focus-visible { outline-offset: -6px; }
-
-[data-proto-frame].w-d .lk-deck { top: 92px; padding: 0 24px 72px; }
-/* The fact strip: three ruled cells between the frame rules. */
-[data-proto-frame].w-d .lk-head { gap: 0; height: 60px; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); }
-[data-proto-frame].w-d .lk-head > * { align-self: stretch; display: flex; align-items: center; padding: 0 20px; }
-[data-proto-frame].w-d .lk-head > .lk-tb { position: relative; align-self: center; padding: 0; margin-left: 41px; }
-[data-proto-frame].w-d .lk-head > .lk-tb:last-child { margin-right: 20px; }
-[data-proto-frame].w-d .lk-head > .lk-tb::before { content: ""; position: absolute; top: -14px; bottom: -14px; left: -22px; border-left: 1px solid var(--rule); }
-[data-proto-frame].w-d .lk-sum { font-size: 15px; }
-[data-proto-frame].w-d .lk-head .lk-tb { color: var(--white); }
-[data-proto-frame].w-d .lk-head .lk-tb-pill { background: var(--white); }
-[data-proto-frame].w-d .lk-head .lk-tab[aria-selected="true"] { color: var(--cobalt); }
-
-/* Each section is a deep-blue tile; the slides lie on it like lit sheets. */
-[data-proto-frame].w-d .lk-sec { margin: 24px 20px 0; padding: 22px 24px 30px; background: var(--deep); }
-[data-proto-frame].w-d .lk-sec-h { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 22px; }
-[data-proto-frame].w-d .lk-sec-h h3 { font: 400 46px/1 var(--pixel); letter-spacing: -.01em; }
-[data-proto-frame].w-d .lk-sec-h p { font: 400 13px/1 var(--mono); color: var(--white-2); }
-[data-proto-frame].w-d .lk-grid { gap: 30px 24px; }
-[data-proto-frame].w-d .lk-t { gap: 12px; margin-top: 14px; }
-[data-proto-frame].w-d .lk-no { min-width: 34px; font: 400 30px/.8 var(--pixel); }
-[data-proto-frame].w-d .lk-tt { font-size: 15px; line-height: 1.4; font-weight: 500; }
-[data-proto-frame].w-d .lk-meta { padding: 16px 0 0 46px; }
-[data-proto-frame].w-d .lk-st { font-size: 12.5px; }
-[data-proto-frame].w-d .lk-st.draft { height: 22px; padding: 0 7px; border: 1px solid var(--white); }
-[data-proto-frame].w-d .lk-st.q { font-family: var(--text); font-weight: 500; }
-[data-proto-frame].w-d .lk-sec .lk-ib { color: var(--white); border-color: var(--rule); }
-[data-proto-frame].w-d .lk-sec .lk-ib:hover { background: rgb(255 255 255 / .12); border-color: var(--white); }
-[data-proto-frame].w-d .lk-grip { cursor: grab; }
-[data-proto-frame].w-d .lk-cut { font: 500 13px/1 var(--mono); }
-[data-proto-frame].w-d .is-cut .lk-pic img { opacity: .3; }
-[data-proto-frame].w-d .is-cut .lk-tt { color: var(--white-2); }
-
-[data-proto-frame].w-d .lk-head > .lk-looks { gap: 6px; height: 46px; padding: 0 6px 0 14px; margin-left: 4px; background: var(--white); color: var(--cobalt); font: 500 13px/1 var(--mono); }
-[data-proto-frame].w-d .lk-looks > span:first-child { margin-right: 6px; }
-[data-proto-frame].w-d .lk-key { width: var(--h); height: var(--h); }
-[data-proto-frame].w-d .lk-key.on { background: var(--cobalt); color: var(--white); }
-@container (min-width: 1700px) {
-  [data-proto-frame].lk .lk-tt { min-height: 2lh; }
-  [data-proto-frame].w-d .lk-sec-h h3 { font-size: 60px; }
-  [data-proto-frame].w-d .lk-tt { font-size: 17px; }
-}
-
-/* ---------- Look E: letterpress. pages/press, palette D01 oxblood-cream ---------- */
-[data-proto-frame].w-e {
-  --paper: #fde9d6;                     /* D01 stop 4 */
-  --ox: #5a0104;                        /* D01 stop 1; 12.4:1 on paper */
-  --black: #17110f;                     /* press ink; 15.9:1 on paper */
-  --muted: #665b53;                     /* ink toward paper; 5.6:1 on paper, 5.0:1 on the darkest grain */
-  --h: 38px; --cut: var(--ox); --cut-w: 4px; --tb-in: 0px;
-  --dk-w: 92px; --dk-open-w: 344px;
-  --page: var(--ox); --ground: var(--paper); --ink: var(--black); --tint: #f3c9a8;
-  --display: "Anton", sans-serif; --text: "Archivo", sans-serif;
-  font: 400 15px/1.45 var(--text); color: var(--black);
-}
-[data-proto-frame].w-e .lk-in { border: 10px solid var(--ox); background: var(--paper); }
-[data-proto-frame].w-e .lk-grain { position: absolute; inset: 0; width: 100%; height: 100%; opacity: .5; mix-blend-mode: multiply; pointer-events: none; }
-[data-proto-frame].w-e .lk-bar { top: 0; left: 0; right: 0; height: 78px; padding: 0 28px; border-bottom: 3px solid var(--black); }
-[data-proto-frame].w-e .lk-dn { font: 400 30px/1 var(--display); text-transform: uppercase; letter-spacing: .01em; }
-[data-proto-frame].w-e .lk-file { font-size: 13px; color: var(--muted); }
-[data-proto-frame].w-e :is(.lk-btn, .lk-tab, .lk-dk-toggle, .lk-key) { font: 600 14px/1 var(--text); }
-[data-proto-frame].w-e :is(.lk-btn, .lk-ib, .lk-key) { border: 2px solid var(--black); border-radius: 0; }
-[data-proto-frame].w-e :is(.lk-btn, .lk-ib, .lk-key):hover { background: var(--black); color: var(--paper); }
-[data-proto-frame].w-e .lk-btn.lk-primary { background: var(--ox); border-color: var(--ox); color: var(--paper); }
-[data-proto-frame].w-e .lk-btn.lk-primary:hover { background: var(--black); border-color: var(--black); }
-[data-proto-frame].w-e .lk-count { display: inline-grid; place-items: center; min-width: 22px; height: 22px; padding: 0 5px; background: var(--ox); color: var(--paper); }
-[data-proto-frame].w-e .lk-btn:hover .lk-count { background: var(--paper); color: var(--black); }
-/* Square inked tabs: one joined strip, the chosen tab filled. */
-[data-proto-frame].w-e .lk-seg { display: inline-flex; flex: none; height: var(--h); border: 2px solid var(--black); }
-[data-proto-frame].w-e .lk-seg .lk-tab { height: 100%; }
-[data-proto-frame].w-e .lk-seg .lk-tab + .lk-tab { border-left: 2px solid var(--black); }
-[data-proto-frame].w-e .lk-seg .lk-tab.on { background: var(--black); color: var(--paper); }
-[data-proto-frame].w-e .lk-seg .lk-tab:not(.on):hover { background: var(--tint); }
-[data-proto-frame].w-e :focus-visible { outline: 2px solid var(--ox); outline-offset: 3px; }
-/* Share: the square button grows into an ink card. */
-[data-proto-frame].w-e .lk-dk::before { border: 2px solid var(--black); background: var(--paper); }
-[data-proto-frame].w-e .lk-dk.is-open::before { background: var(--black); box-shadow: 0 22px 40px -18px rgb(58 10 23 / .6); }
-[data-proto-frame].w-e .lk-dk-toggle:hover { background: var(--black); color: var(--paper); }
-[data-proto-frame].w-e .lk-dk.is-open .lk-dk-toggle { color: var(--paper); }
-[data-proto-frame].w-e .lk-dk-toggle .lk-dk-roll { text-align: left; padding-left: 18px; }
-[data-proto-frame].w-e .lk-dk-body { padding: 14px 26px 24px; color: var(--paper); }
-[data-proto-frame].w-e .lk-dk-body li + li { margin-top: 14px; padding-top: 14px; border-top: 1px solid rgb(253 233 214 / .2); }
-[data-proto-frame].w-e .lk-dk-item { cursor: pointer; }
-[data-proto-frame].w-e .lk-dk-mask.big { font: 400 30px/1.1 var(--display); text-transform: uppercase; letter-spacing: .01em; }
-[data-proto-frame].w-e .lk-dk-mask:not(.big) { margin-top: 4px; font-size: 13.5px; line-height: 1.4; color: #e7cdb9; }
-[data-proto-frame].w-e .lk-dk-item:hover .lk-dk-mask.big, [data-proto-frame].w-e .lk-dk-item:focus-visible .lk-dk-mask.big { color: #f3a99a; }
-
-[data-proto-frame].w-e .lk-deck { top: 81px; padding: 0 28px 72px; }
-/* The worn heading's filter paints it over the row above; the row stays on top so its controls take the click. */
-[data-proto-frame].w-e .lk-head { position: relative; z-index: 2; height: 72px; }
-[data-proto-frame].w-e .lk-sum { font-size: 16px; font-weight: 500; }
-/* Section names are the poster: Anton as large as the sheet allows, worn, the slides laid across their foot. */
-[data-proto-frame].w-e .lk-sec { padding-top: 4px; }
-[data-proto-frame].w-e .lk-sec + .lk-sec { margin-top: 26px; border-top: 3px solid var(--black); padding-top: 14px; }
-[data-proto-frame].w-e .lk-sec-h { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; }
-[data-proto-frame].w-e .lk-sec-h h3 { font: 400 clamp(110px, 11.4cqw, 200px)/.84 var(--display); text-transform: uppercase; letter-spacing: .005em; color: var(--ox); filter: url(#e-worn); }
-[data-proto-frame].w-e .lk-sec-h p { padding-bottom: 46px; font-size: 14px; font-weight: 600; color: var(--muted); }
-[data-proto-frame].w-e .lk-grid { z-index: 1; margin-top: -30px; gap: 34px 26px; }
-[data-proto-frame].w-e .lk-pic img { box-shadow: 0 22px 30px -18px rgb(58 10 23 / .55); }
-[data-proto-frame].w-e .lk-t { gap: 12px; margin-top: 16px; }
-[data-proto-frame].w-e .lk-no { min-width: 40px; font: 400 44px/.8 var(--display); color: var(--ox); }
-[data-proto-frame].w-e .lk-tt { font-size: 15.5px; line-height: 1.38; font-weight: 500; }
-[data-proto-frame].w-e .lk-meta { padding: 16px 0 0 52px; }
-[data-proto-frame].w-e .lk-st { font-size: 13px; font-weight: 600; }
-[data-proto-frame].w-e .lk-st.draft { color: var(--ox); }
-[data-proto-frame].w-e .lk-st.q { font-weight: 500; }
-[data-proto-frame].w-e .lk-grip { cursor: grab; }
-[data-proto-frame].w-e .lk-cut { font-size: 14px; font-weight: 600; color: var(--ox); }
-/* The cut sheet stays opaque over the display type: the paper shows through it, not the letters. */
-[data-proto-frame].w-e .is-cut .lk-pic { background: var(--paper); }
-[data-proto-frame].w-e .is-cut .lk-pic img { opacity: .4; }
-[data-proto-frame].w-e .is-cut .lk-tt { color: var(--muted); text-decoration-thickness: 3px; }
-
-[data-proto-frame].w-e .lk-looks { gap: 6px; padding: 6px 6px 6px 14px; background: var(--paper); border: 2px solid var(--black); font: 600 14px/1 var(--text); }
-[data-proto-frame].w-e .lk-looks > span:first-child { margin-right: 6px; }
-[data-proto-frame].w-e .lk-key { width: var(--h); height: var(--h); }
-[data-proto-frame].w-e .lk-key.on { background: var(--black); color: var(--paper); }
 
 /* ---------- Look F: dusk dot screen. pages/ember, pages/glow, palette A02 tangerine-soot ---------- */
 [data-proto-frame].w-f {
