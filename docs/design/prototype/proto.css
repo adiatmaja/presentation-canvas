@@ -304,6 +304,10 @@
 /* ---------- Looks D, E and F: one Deck screen on three design-reference worlds ----------
    Shared mechanics under .lk; each look's block below sets its world. The moving parts follow
    design-reference components/tab-bar, dock-menu and tooltip-group, with their measured timings. */
+@font-face { font-family: "Geist Pixel"; src: url("fonts/GeistPixel-Regular.woff2") format("woff2"); font-weight: 400; font-display: block; }
+@font-face { font-family: "IBM Plex Mono"; src: url("fonts/IBMPlexMono-Regular.woff2") format("woff2"); font-weight: 400; font-display: block; }
+@font-face { font-family: "IBM Plex Mono"; src: url("fonts/IBMPlexMono-Medium.woff2") format("woff2"); font-weight: 500; font-display: block; }
+@font-face { font-family: "Inter"; src: url("fonts/Inter.woff2") format("woff2"); font-weight: 400 600; font-display: block; }
 /* Registered so a tab bar's two edges, and a tooltip's place and width, can travel separately. */
 @property --tb-l { syntax: "<length>"; inherits: true; initial-value: 0px; }
 @property --tb-r { syntax: "<length>"; inherits: true; initial-value: 0px; }
@@ -434,5 +438,81 @@
   [data-proto-frame] :is(.lk-tg-tipshape, .lk-tg.is-open .lk-tg-tipshape, .lk-tg-tip, .lk-tg.is-open .lk-tg-tip) { transform: none; filter: none; animation: none; transition: opacity 80ms linear, visibility 0s; }
   [data-proto-frame] .lk-tg-tipshape { opacity: 0; }
   [data-proto-frame] .lk-tg.is-open .lk-tg-tipshape { opacity: 1; }
+}
+
+/* ---------- Look D: cobalt print. pages/duotone, pages/frame look 2, palette A06 ice-ultramarine ---------- */
+[data-proto-frame].w-d {
+  --cobalt: #1f3fff;                    /* A06 stop 3; white on it 6.5:1 */
+  --deep: #152e83;                      /* A06 halfway from stop 3 to stop 4 in OKLab; white on it 12.0:1 */
+  --white: #ffffff;
+  --white-2: rgb(255 255 255 / .8);     /* 4.7:1 on cobalt, 9.1:1 on deep */
+  --rule: rgb(255 255 255 / .34);
+  --h: 34px; --cut: var(--white); --cut-w: 2px; --tb-in: 3px;
+  --page: var(--white); --ground: var(--cobalt); --ink: var(--white); --tint: rgb(255 255 255 / .3);
+  --pixel: "Geist Pixel", monospace; --mono: "IBM Plex Mono", monospace; --text: "Inter", sans-serif;
+  font: 400 15px/1.45 var(--text); color: var(--white);
+}
+[data-proto-frame].w-d .lk-in { inset: 12px; background: var(--cobalt); }
+/* The printer's sheet: a white rule down each side of the cobalt, where the content aligns. */
+[data-proto-frame].w-d .lk-in::before { content: ""; position: absolute; z-index: 2; top: 0; bottom: 0; left: 24px; right: 24px; border-left: 1px solid var(--rule); border-right: 1px solid var(--rule); pointer-events: none; }
+[data-proto-frame].w-d .lk-bar {
+  top: 16px; left: 24px; right: 24px; height: 60px; padding: 0 12px 0 20px;
+  background: var(--white); color: var(--cobalt); box-shadow: 0 16px 32px -20px rgb(10 19 115 / .7);
+  --ink: var(--cobalt);
+}
+[data-proto-frame].w-d .lk-dn { font: 400 23px/1 var(--pixel); letter-spacing: -.01em; }
+[data-proto-frame].w-d .lk-file { font: 400 13px/1 var(--mono); }
+[data-proto-frame].w-d :is(.lk-btn, .lk-tab, .lk-key, .lk-st) { font: 500 13px/1 var(--mono); }
+[data-proto-frame].w-d :is(.lk-btn, .lk-ib, .lk-tb, .lk-key) { border: 1px solid currentColor; border-radius: 2px; }
+[data-proto-frame].w-d .lk-tb .lk-tab { border: 0; }
+[data-proto-frame].w-d :is(.lk-btn, .lk-ib):hover { background: rgb(31 63 255 / .1); }
+[data-proto-frame].w-d .lk-btn.lk-primary { background: var(--cobalt); border-color: var(--cobalt); color: var(--white); }
+[data-proto-frame].w-d .lk-btn.lk-primary:hover { background: var(--deep); border-color: var(--deep); }
+[data-proto-frame].w-d .lk-count { display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 4px; background: var(--cobalt); color: var(--white); }
+[data-proto-frame].w-d .lk-tb-pill { background: var(--cobalt); border-radius: 1px; }
+[data-proto-frame].w-d .lk-tab[aria-selected="true"] { color: var(--white); }
+[data-proto-frame].w-d :focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+[data-proto-frame].w-d .lk-tb .lk-tab:focus-visible { outline-offset: -6px; }
+
+[data-proto-frame].w-d .lk-deck { top: 92px; padding: 0 24px 72px; }
+/* The fact strip: three ruled cells between the frame rules. */
+[data-proto-frame].w-d .lk-head { gap: 0; height: 60px; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); }
+[data-proto-frame].w-d .lk-head > * { align-self: stretch; display: flex; align-items: center; padding: 0 20px; }
+[data-proto-frame].w-d .lk-head > .lk-tb { position: relative; align-self: center; padding: 0; margin-left: 41px; }
+[data-proto-frame].w-d .lk-head > .lk-tb:last-child { margin-right: 20px; }
+[data-proto-frame].w-d .lk-head > .lk-tb::before { content: ""; position: absolute; top: -14px; bottom: -14px; left: -22px; border-left: 1px solid var(--rule); }
+[data-proto-frame].w-d .lk-sum { font-size: 15px; }
+[data-proto-frame].w-d .lk-head .lk-tb { color: var(--white); }
+[data-proto-frame].w-d .lk-head .lk-tb-pill { background: var(--white); }
+[data-proto-frame].w-d .lk-head .lk-tab[aria-selected="true"] { color: var(--cobalt); }
+
+/* Each section is a deep-blue tile; the slides lie on it like lit sheets. */
+[data-proto-frame].w-d .lk-sec { margin: 24px 20px 0; padding: 22px 24px 30px; background: var(--deep); }
+[data-proto-frame].w-d .lk-sec-h { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 22px; }
+[data-proto-frame].w-d .lk-sec-h h3 { font: 400 46px/1 var(--pixel); letter-spacing: -.01em; }
+[data-proto-frame].w-d .lk-sec-h p { font: 400 13px/1 var(--mono); color: var(--white-2); }
+[data-proto-frame].w-d .lk-grid { gap: 30px 24px; }
+[data-proto-frame].w-d .lk-t { gap: 12px; margin-top: 14px; }
+[data-proto-frame].w-d .lk-no { min-width: 34px; font: 400 30px/.8 var(--pixel); }
+[data-proto-frame].w-d .lk-tt { font-size: 15px; line-height: 1.4; font-weight: 500; }
+[data-proto-frame].w-d .lk-meta { padding: 8px 0 0 46px; }
+[data-proto-frame].w-d .lk-st { font-size: 12.5px; }
+[data-proto-frame].w-d .lk-st.draft { height: 22px; padding: 0 7px; border: 1px solid var(--white); }
+[data-proto-frame].w-d .lk-st.q { font-family: var(--text); font-weight: 500; }
+[data-proto-frame].w-d .lk-sec .lk-ib { color: var(--white); border-color: var(--rule); }
+[data-proto-frame].w-d .lk-sec .lk-ib:hover { background: rgb(255 255 255 / .12); border-color: var(--white); }
+[data-proto-frame].w-d .lk-grip { cursor: grab; }
+[data-proto-frame].w-d .lk-cut { font: 500 13px/1 var(--mono); }
+[data-proto-frame].w-d .is-cut .lk-pic img { opacity: .3; }
+[data-proto-frame].w-d .is-cut .lk-tt { color: var(--white-2); }
+
+[data-proto-frame].w-d .lk-looks { right: 36px; bottom: 24px; gap: 6px; height: 46px; padding: 0 6px 0 14px; background: var(--white); color: var(--cobalt); box-shadow: 0 12px 28px -16px rgb(10 19 115 / .8); font: 500 13px/1 var(--mono); }
+[data-proto-frame].w-d .lk-looks > span:first-child { margin-right: 6px; }
+[data-proto-frame].w-d .lk-key { width: var(--h); height: var(--h); }
+[data-proto-frame].w-d .lk-key.on { background: var(--cobalt); color: var(--white); }
+@container (min-width: 1700px) {
+  [data-proto-frame].lk .lk-tt { min-height: 2lh; }
+  [data-proto-frame].w-d .lk-sec-h h3 { font-size: 60px; }
+  [data-proto-frame].w-d .lk-tt { font-size: 17px; }
 }
 

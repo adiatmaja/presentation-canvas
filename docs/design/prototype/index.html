@@ -39,10 +39,106 @@
 </svg>
 
 <nav data-proto-paths>
+  <a href="#d-deck" title="The same Deck screen in looks D, E and F: press E, then F, in the corner of each">The three looks</a>
   <a href="#c-deck" title="Reads the deck, notes one slide and one element, cuts a slide, copies the review">Owner reviews a deck</a>
   <a href="#c-deck" title="Opens Present and the presenter window">Speaker presents</a>
   <a href="#read" title="Opens the link someone sent">Reader opens the link</a>
 </nav>
+
+<div data-proto-section="Pick a look: Deck, Slides">
+  <section id="d-deck" data-proto-frame="desktop" data-proto-name="D. Deck, Slides: cobalt print" class="w-d lk">
+    <template data-proto-note><p><b>Built on</b> (design-reference): <code>pages/duotone</code> (cobalt and white only, hairline frame rules, pixel display face, deep-blue tiles), <code>pages/frame</code> look 2 (the screen inset in a white page edge, a white bar floating on the painted ground), palette A06 <code>ice-ultramarine</code>, component <code>tab-bar</code>.</p>
+<ul><li><b>Ground and ink</b>: cobalt <code>#1F3FFF</code> (A06 stop 3) inside a 12 px white page edge; sections are deep-blue tiles <code>#152E83</code> (A06, halfway to stop 4); white is the only ink. Two colours, so the slides are the only other colour on the screen.</li>
+<li><b>Type</b>: Geist Pixel for the deck name, section names and slide numbers; IBM Plex Mono for controls and states; Inter for slide titles. Square 2 px corners, 1 px white frame rules on the cobalt.</li>
+<li><b>Moves</b>: Deck and Slide, With your review and As the file is, Titles and Slides are tab bars whose block stretches to the chosen tab (lead 180 ms, trail 280 ms). In this frame they only move; Slide and Titles open from the first look's frames.</li></ul></template>
+    <div class="lk-in">
+    <header class="lk-bar">
+      <p class="lk-name"><span class="lk-dn">A second branch for the Tool Library</span> <span class="lk-file">index.html</span></p>
+      <div class="lk-tb" role="tablist" aria-label="View"><span class="lk-tb-pill" aria-hidden="true"></span><button type="button" class="lk-tab" role="tab" aria-selected="true">Deck</button><button type="button" class="lk-tab" role="tab" aria-selected="false" tabindex="-1">Slide</button></div>
+      <div class="lk-end">
+        <button type="button" class="lk-btn" data-proto-to="check" data-proto-kind="back" title="The check: what is wrong with the deck"><svg class="i" aria-hidden="true"><use href="#i-ok"/></svg><span>No faults</span></button>
+        <button type="button" class="lk-btn" data-proto-to="review" data-proto-kind="back" title="What your review holds so far">Review <span class="lk-count">1</span></button>
+        <button type="button" class="lk-btn" data-proto-to="share" data-proto-kind="back">Share <svg class="i" aria-hidden="true"><use href="#i-down"/></svg></button>
+        <button type="button" class="lk-btn lk-primary" data-proto-to="present" data-proto-kind="back"><svg class="i" aria-hidden="true"><use href="#i-play"/></svg>Present</button>
+      </div>
+    </header>
+    <main class="lk-deck" data-proto-scroll>
+      <div class="lk-head">
+        <p class="lk-sum">10 slides, 6 approved, 4 draft</p>
+        <div class="lk-tb" role="tablist" aria-label="Show the deck"><span class="lk-tb-pill" aria-hidden="true"></span><button type="button" class="lk-tab" role="tab" aria-selected="true">With your review</button><button type="button" class="lk-tab" role="tab" aria-selected="false" tabindex="-1">As the file is</button></div>
+        <div class="lk-tb" role="tablist" aria-label="Density"><span class="lk-tb-pill" aria-hidden="true"></span><button type="button" class="lk-tab" role="tab" aria-selected="false" tabindex="-1">Titles</button><button type="button" class="lk-tab" role="tab" aria-selected="true">Slides</button></div>
+      </div>
+      <section class="lk-sec">
+        <header class="lk-sec-h"><h3>Why now</h3><p>4 slides</p></header>
+        <ol class="lk-grid">
+          <li class="lk-sl">
+            <a class="lk-pic" data-proto-to="slide" data-proto-kind="back" title="Open slide 1 in Slide"><img src="slides/01.png" alt="Slide 1" width="1920" height="1080"></a>
+            <p class="lk-t"><span class="lk-no">1</span><span class="lk-tt">Our members need a second branch by spring</span></p>
+            <div class="lk-meta"><span class="lk-sts"><span class="lk-st ok"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>Approved</span></span><span class="lk-tools"><button type="button" class="lk-ib lk-grip" title="Drag to move the slide" aria-label="Drag to move slide 1"><svg class="i" aria-hidden="true"><use href="#i-grip"/></svg></button><button type="button" class="lk-ib" title="Cut this slide" aria-label="Cut slide 1"><svg class="i" aria-hidden="true"><use href="#i-cut"/></svg></button></span></div>
+          </li>
+          <li class="lk-sl">
+            <a class="lk-pic" data-proto-to="slide" data-proto-kind="back" title="Open slide 2 in Slide"><img src="slides/02.png" alt="Slide 2" width="1920" height="1080"></a>
+            <p class="lk-t"><span class="lk-no">2</span><span class="lk-tt">Loans per month have doubled in two years, from 310 to 640</span></p>
+            <div class="lk-meta"><span class="lk-sts"><span class="lk-st ok"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>Approved</span></span><span class="lk-tools"><button type="button" class="lk-ib lk-grip" title="Drag to move the slide" aria-label="Drag to move slide 2"><svg class="i" aria-hidden="true"><use href="#i-grip"/></svg></button><button type="button" class="lk-ib" title="Cut this slide" aria-label="Cut slide 2"><svg class="i" aria-hidden="true"><use href="#i-cut"/></svg></button></span></div>
+          </li>
+          <li class="lk-sl">
+            <a class="lk-pic" data-proto-to="slide" data-proto-kind="back" title="Open slide 3 in Slide"><img src="slides/03.png" alt="Slide 3" width="1920" height="1080"></a>
+            <p class="lk-t"><span class="lk-no">3</span><span class="lk-tt">One request in three now waits more than a week for its tool</span></p>
+            <div class="lk-meta"><span class="lk-sts"><span class="lk-st ok"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>Approved</span></span><span class="lk-tools"><button type="button" class="lk-ib lk-grip" title="Drag to move the slide" aria-label="Drag to move slide 3"><svg class="i" aria-hidden="true"><use href="#i-grip"/></svg></button><button type="button" class="lk-ib" title="Cut this slide" aria-label="Cut slide 3"><svg class="i" aria-hidden="true"><use href="#i-cut"/></svg></button></span></div>
+          </li>
+          <li class="lk-sl">
+            <a class="lk-pic" data-proto-to="slide" data-proto-kind="back" title="Open slide 4 in Slide"><img src="slides/04.png" alt="Slide 4" width="1920" height="1080"></a>
+            <p class="lk-t"><span class="lk-no">4</span><span class="lk-tt">Three in four long waits fall on members across the canal</span></p>
+            <div class="lk-meta"><span class="lk-sts"><span class="lk-st ok"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>Approved</span></span><span class="lk-tools"><button type="button" class="lk-ib lk-grip" title="Drag to move the slide" aria-label="Drag to move slide 4"><svg class="i" aria-hidden="true"><use href="#i-grip"/></svg></button><button type="button" class="lk-ib" title="Cut this slide" aria-label="Cut slide 4"><svg class="i" aria-hidden="true"><use href="#i-cut"/></svg></button></span></div>
+          </li>
+        </ol>
+      </section>
+      <section class="lk-sec">
+        <header class="lk-sec-h"><h3>The plan</h3><p>4 slides</p></header>
+        <ol class="lk-grid">
+          <li class="lk-sl">
+            <a class="lk-pic" data-proto-to="slide" data-proto-kind="back" title="Open slide 5 in Slide"><img src="slides/05.png" alt="Slide 5" width="1920" height="1080"></a>
+            <p class="lk-t"><span class="lk-no">5</span><span class="lk-tt">A room at Osier Wharf puts 600 members within a ten-minute walk</span></p>
+            <div class="lk-meta"><span class="lk-sts"><span class="lk-st ok"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>Approved</span></span><span class="lk-tools"><button type="button" class="lk-ib lk-grip" title="Drag to move the slide" aria-label="Drag to move slide 5"><svg class="i" aria-hidden="true"><use href="#i-grip"/></svg></button><button type="button" class="lk-ib" title="Cut this slide" aria-label="Cut slide 5"><svg class="i" aria-hidden="true"><use href="#i-cut"/></svg></button></span></div>
+          </li>
+          <li class="lk-sl is-cut">
+            <a class="lk-pic" data-proto-to="slide" data-proto-kind="back" title="Open slide 6 in Slide"><img src="slides/06.png" alt="Slide 6" width="1920" height="1080"></a>
+            <p class="lk-t"><span class="lk-no">6</span><span class="lk-tt">Members pick the nearer branch in the request they send today</span></p>
+            <div class="lk-meta"><span class="lk-cut"><svg class="i" aria-hidden="true"><use href="#i-cut"/></svg>Cut</span><span class="lk-tools"><button type="button" class="lk-ib" title="Undo the cut" aria-label="Undo the cut of slide 6"><svg class="i" aria-hidden="true"><use href="#i-undo"/></svg></button></span></div>
+          </li>
+          <li class="lk-sl">
+            <a class="lk-pic" data-proto-to="slide" data-proto-kind="back" title="Open slide 7 in Slide"><img src="slides/07.png" alt="Slide 7" width="1920" height="1080"></a>
+            <p class="lk-t"><span class="lk-no">7</span><span class="lk-tt">Volunteers have offered more hours than the second room needs</span></p>
+            <div class="lk-meta"><span class="lk-sts"><span class="lk-st draft">Draft</span></span><span class="lk-tools"><button type="button" class="lk-ib lk-grip" title="Drag to move the slide" aria-label="Drag to move slide 7"><svg class="i" aria-hidden="true"><use href="#i-grip"/></svg></button><button type="button" class="lk-ib" title="Cut this slide" aria-label="Cut slide 7"><svg class="i" aria-hidden="true"><use href="#i-cut"/></svg></button></span></div>
+          </li>
+          <li class="lk-sl">
+            <a class="lk-pic" data-proto-to="slide" data-proto-kind="back" title="Open slide 8 in Slide"><img src="slides/08.png" alt="Slide 8" width="1920" height="1080"></a>
+            <p class="lk-t"><span class="lk-no">8</span><span class="lk-tt">Two thirds of the £6,200 first-year cost is already funded</span></p>
+            <div class="lk-meta"><span class="lk-sts"><span class="lk-st draft">Draft</span><span class="lk-st q" title="Is the van quote of £420 still good after the new year?"><svg class="i" aria-hidden="true"><use href="#i-question"/></svg>1 open question</span></span><span class="lk-tools"><button type="button" class="lk-ib lk-grip" title="Drag to move the slide" aria-label="Drag to move slide 8"><svg class="i" aria-hidden="true"><use href="#i-grip"/></svg></button><button type="button" class="lk-ib" title="Cut this slide" aria-label="Cut slide 8"><svg class="i" aria-hidden="true"><use href="#i-cut"/></svg></button></span></div>
+          </li>
+        </ol>
+      </section>
+      <section class="lk-sec">
+        <header class="lk-sec-h"><h3>The ask</h3><p>2 slides</p></header>
+        <ol class="lk-grid">
+          <li class="lk-sl">
+            <a class="lk-pic" data-proto-to="slide" data-proto-kind="back" title="Open slide 9 in Slide"><img src="slides/09.png" alt="Slide 9" width="1920" height="1080"></a>
+            <p class="lk-t"><span class="lk-no">9</span><span class="lk-tt">Osier Wharf can open on Thursday 4 March, seven weeks after a yes</span></p>
+            <div class="lk-meta"><span class="lk-sts"><span class="lk-st draft">Draft</span></span><span class="lk-tools"><button type="button" class="lk-ib lk-grip" title="Drag to move the slide" aria-label="Drag to move slide 9"><svg class="i" aria-hidden="true"><use href="#i-grip"/></svg></button><button type="button" class="lk-ib" title="Cut this slide" aria-label="Cut slide 9"><svg class="i" aria-hidden="true"><use href="#i-cut"/></svg></button></span></div>
+          </li>
+          <li class="lk-sl">
+            <a class="lk-pic" data-proto-to="slide" data-proto-kind="back" title="Open slide 10 in Slide"><img src="slides/10.png" alt="Slide 10" width="1920" height="1080"></a>
+            <p class="lk-t"><span class="lk-no">10</span><span class="lk-tt">We ask the committee to release £2,000 from reserves tonight</span></p>
+            <div class="lk-meta"><span class="lk-sts"><span class="lk-st ok"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>Approved</span></span><span class="lk-tools"><button type="button" class="lk-ib lk-grip" title="Drag to move the slide" aria-label="Drag to move slide 10"><svg class="i" aria-hidden="true"><use href="#i-grip"/></svg></button><button type="button" class="lk-ib" title="Cut this slide" aria-label="Cut slide 10"><svg class="i" aria-hidden="true"><use href="#i-cut"/></svg></button></span></div>
+          </li>
+        </ol>
+      </section>
+    </main>
+    </div>
+    <nav class="lk-looks" aria-label="Looks on this board"><span>Look</span><span class="lk-key on" aria-current="true">D</span></nav>
+  </section>
+</div>
+
 <div data-proto-section="Deck, Slides: the first look">
   <section id="c-deck" data-proto-frame="desktop" data-proto-name="C. Deck, Slides: running order" class="w-c">
     <template data-proto-note><p><b>What this frame is for.</b> The Deck screen in Slides density as the first board drew it: a running order on white paper, black ink and hairlines.</p>
