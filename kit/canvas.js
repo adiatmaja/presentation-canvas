@@ -1684,7 +1684,7 @@
     const PDF_HINT = 'Save as PDF: every slide, one to a page, as the file has them' + (navigator.userAgentData ? '' : '. The page size is reliable in Chrome and Edge');
     const syncPdf = () => {
       const view = deckView(deck, true);
-      hint(pdfButton, PDF_HINT + (view.removed.size || view.moved.size ? '. Your review\'s removed and moved slides are not in it: the PDF is the file as written' : ''));
+      hint(pdfButton, PDF_HINT + (view.removed.size || view.moved.size ? '. The PDF is the file as written: your review\'s removed and moved slides stand as the file has them' : ''));
     };
     syncPdf();
     reviewStore.onChange(syncPdf);
