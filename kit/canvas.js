@@ -7,7 +7,7 @@
   // ==========================================================================
   const VERSION = '0.1.0';
   const P = 'data-pres-';
-  const DECK_ATTRS = ['section', 'slide', 'status', 'notes', 'title', 'exhibit', 'source', 'question'];
+  const DECK_ATTRS = ['section', 'slide', 'status', 'notes', 'title', 'exhibit', 'source', 'question', 'bleed'];
   const KIT_ATTRS = ['theme'];
   const STATUSES = ['draft', 'approved'];
   const MSG = 'pres-canvas';   // the key every message between the main and the presenter window carries
@@ -205,14 +205,19 @@
       }
       // Its own text measured too: WebKit's scrollHeight leaves out glyphs that a tight line-height pushes out of the box.
       const own = !replaced(el) && clips(el) && textBoxes(el);
-      if (own && (el.scrollWidth - el.clientWidth > E || el.scrollHeight - el.clientHeight > E || (own.length && outOf(el, union(own)) > E)))
+      // The scroll size counts a bleed too, so beside one only the unmarked content is measured.
+      const bleeds = own ? [...el.querySelectorAll('[' + P + 'bleed]')] : [];
+      const kept = bleeds.length && [...el.querySelectorAll('*')].filter(d => !bleeds.some(b => b.contains(d)) && isShown(d)).map(extent);
+      if (own && (kept ? own.concat(kept).some(b => outOf(el, b) > E)
+        : el.scrollWidth - el.clientWidth > E || el.scrollHeight - el.clientHeight > E || (own.length && outOf(el, union(own)) > E)))
         return 'holds more than its box shows, and the rest is cut off';
       return null;
     }
     // The outermost element that is cut off is named; what is inside it goes with it.
     (function visit(parent) {
       for (const el of parent.children) {
-        if (/^(template|script|style|noscript)$/.test(el.localName)) continue;
+        // A bleed is cut on purpose, it and all inside it; the other rules still read it.
+        if (/^(template|script|style|noscript)$/.test(el.localName) || el.hasAttribute(P + 'bleed')) continue;
         if (isShown(el) && (hasOwnText(el) || replaced(el) || el.localName === 'table' || el.hasAttribute(P + 'exhibit'))) {
           const fault = cutOff(el);
           if (fault) { add('error', id, describe(el) + ' ' + fault); continue; }

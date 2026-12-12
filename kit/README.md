@@ -96,6 +96,7 @@ Every slide needs an `id`.
 | `data-pres-exhibit` | The exhibit: the one chart, table, diagram or screen that proves the title |
 | `data-pres-source` | The source line of the exhibit |
 | `data-pres-question="..."` | An open question, for example a figure you could not confirm: a marker on the element and a line in the notes. Also allowed on the slide |
+| `data-pres-bleed` | A bleed: the element is cut on purpose, by the frame around it, by its own box or by the slide's edge, such as a photo cropped by its frame or a large numeral running off the slide. It takes no value and changes nothing on screen |
 
 ### Written by the kit
 
@@ -172,6 +173,11 @@ The errors, with the wording the check uses:
 | `<slide> is outside every section` | A slide not inside a `data-pres-section` |
 | `<slide> has the status "<x>"; use draft or approved` | A status that is not in the contract |
 | `<slide> has data-pres-<x>, which is not in the contract` | A typing mistake in an attribute name, on a slide or on any element |
+
+The first three errors skip a bleed (`data-pres-bleed`) and everything inside it, and a frame that
+clips only a bleed. Mark a crop or an overrun you made on purpose, never a fault you want to hide:
+unmarked content cut by the same frame is still listed, and every other rule still reads inside a
+bleed.
 
 The warnings:
 

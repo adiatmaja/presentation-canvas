@@ -8,8 +8,8 @@ contract in [`kit/README.md`](kit/README.md); every change to it gets a line her
 The first version.
 
 - The contract: `data-pres-section`, `data-pres-slide`, `data-pres-status` (`draft`, `approved`),
-  `data-pres-notes`, `data-pres-title`, `data-pres-exhibit`, `data-pres-source` and
-  `data-pres-question`. The kit writes `data-pres-theme` on `<html>`. `window.presCanvas` has
+  `data-pres-notes`, `data-pres-title`, `data-pres-exhibit`, `data-pres-source`,
+  `data-pres-question` and `data-pres-bleed` (cut on purpose, so the check does not call it cut off). The kit writes `data-pres-theme` on `<html>`. `window.presCanvas` has
   `version`, `check()`, `review()` and `outline()`.
 - The canvas: every slide in its section, the storyline panel, a panel for the selected slide, a
   light and a dark theme.
