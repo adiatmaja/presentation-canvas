@@ -171,7 +171,8 @@
 [data-proto-frame] .tray-h h2 { font: 700 20px/1.2 var(--sans); }
 [data-proto-frame] .tray-h p { grid-row: 2; font-size: 13px; color: var(--ink-2); }
 [data-proto-frame] .tray-h .ic { grid-row: 1 / span 2; grid-column: 2; }
-[data-proto-frame] .notes { flex: 1; min-height: 0; overflow: auto; margin-top: 16px; }
+[data-proto-frame] .notes { flex: 1; min-height: 0; overflow: auto; }
+[data-proto-frame] .tray .notes { margin-top: 16px; }
 [data-proto-frame] .notes li { display: grid; grid-template-columns: 26px minmax(0, 1fr) 30px; column-gap: 10px; align-items: start; padding: 12px 0; border-top: 1px solid var(--rule); }
 [data-proto-frame] .notes .no { font: 700 17px/1.3 var(--sans); font-variant-numeric: tabular-nums; }
 [data-proto-frame] .notes .tt { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font: 15px/1.35 var(--quote); }

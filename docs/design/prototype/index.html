@@ -252,7 +252,7 @@
 <li><b>Rules</b>: a 2 px ink rule opens each section, hairlines <code>#DADAD6</code> between rows, a 1 px edge <code>#C9C9C4</code> on every slide picture (the cream slides are 1.1:1 on white).</li>
 <li><b>Colour</b>: pencil blue <code>#2340B0</code> (8.6:1) only for the owner's review marks; red <code>#B3261E</code> (6.5:1) for errors and ochre <code>#8A5300</code> (6.3:1) for warnings, each with a shape and a word.</li></ul>
 <p><b>Recommended</b>, and every other frame is drawn in it: the Deck view IS a running order (numbered items in segments, read top to bottom), the white sheet and black ink step back from the slides' own cream and green, and colour then means only "you marked this" or "the check found this".</p>
-<p><b>A second opinion disagrees.</b> A different model (Gemini), shown these frames, preferred B: the cream slides look dull on pure white, the black rules and button are loud, and a white Deck beside a black Present is a jump. The case kept for C: Deck and Slide are where the owner reads titles and notes for a long stretch, which light text on black makes harder, and Present is black only because a projector needs it. If the owner leans to B, it is the same layout with B's ground and ink.</p></template>
+<p><b>A second opinion disagrees.</b> A second reviewer (another AI model), shown these frames, preferred B: the cream slides look dull on pure white, the black rules and button are loud, and a white Deck beside a black Present is a jump. The case kept for C: Deck and Slide are where the owner reads titles and notes for a long stretch, which light text on black makes harder, and Present is black only because a projector needs it. If the owner leans to B, it is the same layout with B's ground and ink.</p></template>
     <header class="bar">
       <p class="deckname"><span class="dn">A second branch for the Tool Library</span> <span class="file">index.html</span></p>
       <nav class="tabs views" aria-label="View">
@@ -462,6 +462,7 @@
   <section id="review" data-proto-frame="desktop" data-proto-name="Deck with the review open" class="w-c" data-proto-states="open copied">
     <template data-proto-note><p><b>What this screen is for.</b> Handing the review to the agent. The tray lists what the review holds so far (cuts, moves, comments, new texts, approvals), each with its own undo, then Copy review and Clear review.</p>
 <p><b>The deck beside it</b> shows the review applied: slide 6 struck out where it stood, slide 9 already in its new place with a pencil mark saying where it came from. "As the file is" shows the deck in the file's order with no marks; the file itself never changes here. Numbers stay the file's numbers, so a note and its slide keep one name.</p>
+<p>The five notes stand for a longer session than the one play path walks through.</p>
 <p><b>Clear review</b> empties the tray and offers Undo in its place, so it needs no confirmation dialog.</p>
 <p><b>Dropped</b>: the review count beside a trash can in the top bar and the per-slide inspector box; the review is one list now, read and copied in one place.</p></template>
     <header class="bar">
@@ -611,7 +612,7 @@
     <main class="deck titles under-sheet">
       <div class="deck-head"><p class="sum">19 slides in 2 sections, and 1 outside every section</p></div>
       <section class="sec">
-        <header class="sec-h"><h3>Errors</h3><p>Slides 1 to 9</p></header>
+        <header class="sec-h"><h3>Errors</h3><p>9 slides</p></header>
         <ol class="rows">
           <li class="row"><span class="no">1</span><p class="tt">Loans rose every month this spring</p><p class="meta"><span class="st draft">Draft</span><span class="st err"><svg class="i" aria-hidden="true"><use href="#i-error"/></svg>1 error</span></p><a class="pic"><img src="slides/faults/past-edge.png" alt="Slide 1"></a><span class="acts"></span></li>
           <li class="row"><span class="no">2</span><p class="tt">Most loans are drills</p><p class="meta"><span class="st draft">Draft</span><span class="st err"><svg class="i" aria-hidden="true"><use href="#i-error"/></svg>1 error</span></p><a class="pic"><img src="slides/faults/broken-image.png" alt="Slide 2"></a><span class="acts"></span></li>
@@ -863,8 +864,8 @@
 
 <div data-proto-section="Present">
   <section id="present" data-proto-frame="desktop" data-proto-name="Present, controls showing" class="w-c dark">
-    <template data-proto-note><p><b>What this screen is for.</b> Presenting: the slide and nothing else. The bar at the foot appears when the pointer moves and goes after two seconds still; the keys work without it (arrows, Space, Home, End, a number then Enter, B, F, P, Esc).</p>
-<p>Each control shows its key, so the bar also teaches the keys a presenter needs.</p>
+    <template data-proto-note><p><b>What this screen is for.</b> Presenting: the slide and nothing else. A small bar in the foot, clear of the source line and the slide number, appears when the pointer moves and goes after two seconds still; the keys work without it (arrows, Space, Home, End, a number then Enter, B, F, P, Esc).</p>
+<p>Each control shows its key, so the bar also teaches the keys a presenter needs. Blank and Full screen are icons with their keys; their names show on hover.</p>
 <p><b>Dropped</b>: the old top bar's Canvas / Present / Read switch: Present is entered from the deck and left with End.</p></template>
     <div class="present">
       <img class="full" src="slides/02.png" alt="Slide 2: Loans per month have doubled in two years, from 310 to 640" width="1920" height="1080">
@@ -880,7 +881,7 @@
     </div>
   </section>
   <section id="presenter" data-proto-frame="desktop" data-proto-name="Presenter window" class="w-c dark">
-    <template data-proto-note><p><b>What this screen is for.</b> The speaker's own window, kept in step with Present: the slide on the screen, the next slide, the notes set large enough to read at arm's length, the clock and the time elapsed (with pause and start again).</p>
+    <template data-proto-note><p><b>What this screen is for.</b> The speaker's own window, kept in step with Present: the slide on the screen, the next slide, the notes set large enough to read at arm's length, the clock and the time elapsed (with pause and start again). The notes take the wider column, since they are what the speaker reads.</p>
 <p>It is dark for the same reason a lectern light is low: it sits in front of the speaker in a darkened room. Same type and rules as the running order, with the lights down.</p>
 <p><b>Dropped</b>: nothing; this window was not part of the rejected canvas screen.</p></template>
     <div class="presenter">
