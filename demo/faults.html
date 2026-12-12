@@ -1,0 +1,162 @@
+<!doctype html>
+<!--
+  A deck that holds one of every fault the check knows, so the check can be seen to find each one.
+  Opened, presCanvas.check() lists 9 errors and 11 warnings: one per fault, and nothing else. Each
+  slide's id names its fault, its notes say what is wrong, and apart from that fault it is sound:
+  its title stands where the others stand, its exhibit has a source line, and its text is 22 px or
+  more. Two faults belong to the deck rather than a slide (a third typeface, a paragraph outside
+  every slide), so they are listed with no slide. The image that does not load logs a network error
+  in the console; that is the fault, not a defect of the page.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Faults: one of each</title>
+<link rel="stylesheet" href="../kit/canvas.css">
+<script src="../kit/canvas.js" defer></script>
+<style>
+  [data-pres-slide] { padding: 96px; color: #1b1d22; background: #fbfaf7; font: 28px/1.4 Georgia, serif; }
+  [data-pres-slide] [data-pres-title] { position: absolute; left: 96px; top: 80px; width: 1700px; margin: 0; font: 600 60px/1.15 Arial, sans-serif; }
+  [data-pres-slide] [data-pres-exhibit] { position: absolute; left: 96px; top: 330px; display: flex; align-items: flex-end; gap: 40px; width: 1100px; height: 520px; margin: 0; }
+  [data-pres-slide] [data-pres-exhibit] > div { flex: 1; background: #6f86b8; }
+  [data-pres-slide] [data-pres-source] { position: absolute; left: 96px; top: 900px; margin: 0; font-size: 22px; color: #4d5157; }
+  [data-pres-slide] .aside { position: absolute; left: 1300px; top: 340px; width: 520px; margin: 0; }
+</style>
+</head>
+<body>
+
+<p>This paragraph stands outside every slide, so the canvas does not show it.</p>
+
+<div data-pres-section="Errors">
+
+  <section id="past-edge" data-pres-slide>
+    <h2 data-pres-title>Loans rose every month this spring</h2>
+    <p class="aside" style="left: 1500px; width: 600px">This line is set wider than the room left on the slide.</p>
+    <template data-pres-notes><p>The fault: the paragraph on the right reaches past the slide's right edge.</p></template>
+  </section>
+
+  <section id="broken-image" data-pres-slide>
+    <h2 data-pres-title>Most loans are drills</h2>
+    <figure data-pres-exhibit><img src="missing-chart.png" width="1100" height="520" alt="Loans by tool"></figure>
+    <p data-pres-source>Source: loan register</p>
+    <template data-pres-notes><p>The fault: the chart's image file does not exist.</p></template>
+  </section>
+
+  <section id="no-title" data-pres-slide>
+    <p class="aside" style="left: 96px; top: 80px">Weekend opening paid for itself in eight weeks.</p>
+    <template data-pres-notes><p>The fault: nothing on this slide is marked as its title.</p></template>
+  </section>
+
+  <section id="two-titles" data-pres-slide>
+    <h2 data-pres-title>Volunteers cover every Saturday</h2>
+    <p class="aside" data-pres-title>The rota is full to June</p>
+    <template data-pres-notes><p>The fault: two elements are marked as the title.</p></template>
+  </section>
+
+  <section id="twice" data-pres-slide>
+    <h2 data-pres-title>Members return tools on time</h2>
+    <template data-pres-notes><p>The fault: the next slide has this slide's id too.</p></template>
+  </section>
+  <section id="twice" data-pres-slide>
+    <h2 data-pres-title>Late returns fell this year</h2>
+    <template data-pres-notes><p>The fault: this slide takes an id the slide before it has.</p></template>
+  </section>
+
+  <section data-pres-slide>
+    <h2 data-pres-title>A slide that nobody can link to</h2>
+    <template data-pres-notes><p>The fault: this slide has no id.</p></template>
+  </section>
+
+  <section id="bad-status" data-pres-slide data-pres-status="final">
+    <h2 data-pres-title>The budget holds for the year</h2>
+    <template data-pres-notes><p>The fault: "final" is not a status; a slide is draft or approved.</p></template>
+  </section>
+
+  <section id="unknown-attribute" data-pres-slide data-pres-stauts="draft">
+    <h2 data-pres-title>The back room is free from March</h2>
+    <template data-pres-notes><p>The fault: data-pres-stauts is a misspelt attribute the contract does not know.</p></template>
+  </section>
+
+</div>
+
+<section id="outside-section" data-pres-slide>
+  <h2 data-pres-title>A slide with no section</h2>
+  <template data-pres-notes><p>The fault: this slide stands outside every section.</p></template>
+</section>
+
+<div data-pres-section="Warnings">
+
+  <section id="long-title" data-pres-slide>
+    <h2 data-pres-title>Members who borrow a ladder on a weekday morning return it within two days more often than others</h2>
+    <figure data-pres-exhibit><div style="height: 80%"></div><div style="height: 45%"></div></figure>
+    <p data-pres-source>Source: loan register</p>
+    <template data-pres-notes><p>The fault: the title has 18 words.</p></template>
+  </section>
+
+  <section id="two-messages" data-pres-slide>
+    <h2 data-pres-title>Drills go out most and ladders come back late</h2>
+    <figure data-pres-exhibit><div style="height: 90%"></div><div style="height: 40%"></div></figure>
+    <p data-pres-source>Source: loan register</p>
+    <template data-pres-notes><p>The fault: "and" joins two messages in the title.</p></template>
+  </section>
+
+  <section id="em-dash" data-pres-slide>
+    <h2 data-pres-title>Weekend loans doubled — the desk needs a second volunteer</h2>
+    <figure data-pres-exhibit><div style="height: 35%"></div><div style="height: 70%"></div></figure>
+    <p data-pres-source>Source: desk log</p>
+    <template data-pres-notes><p>The fault: the title has an em dash.</p></template>
+  </section>
+
+  <section id="two-exhibits" data-pres-slide>
+    <h2 data-pres-title>Saturday is the busiest day</h2>
+    <figure data-pres-exhibit style="width: 560px"><div style="height: 50%"></div><div style="height: 95%"></div></figure>
+    <figure data-pres-exhibit style="left: 760px; width: 560px"><div style="height: 30%"></div><div style="height: 60%"></div></figure>
+    <p data-pres-source>Source: desk log</p>
+    <template data-pres-notes><p>The fault: two exhibits on one slide.</p></template>
+  </section>
+
+  <section id="no-source" data-pres-slide>
+    <h2 data-pres-title>Half the members borrow twice a month</h2>
+    <figure data-pres-exhibit><div style="height: 50%"></div><div style="height: 100%"></div></figure>
+    <template data-pres-notes><p>The fault: the exhibit has no source line.</p></template>
+  </section>
+
+  <section id="small-text" data-pres-slide>
+    <h2 data-pres-title>Repairs take four days</h2>
+    <figure data-pres-exhibit><div style="height: 60%"></div><div style="height: 40%"></div></figure>
+    <p data-pres-source style="font-size: 16px">Source: repair book</p>
+    <template data-pres-notes><p>The fault: the source line is set at 16 px.</p></template>
+  </section>
+
+  <section id="too-many-words" data-pres-slide>
+    <h2 data-pres-title>The waiting list is getting longer</h2>
+    <figure data-pres-exhibit style="width: 1000px"><div style="height: 30%"></div><div style="height: 85%"></div></figure>
+    <p data-pres-source>Source: waiting list</p>
+    <p class="aside" style="left: 1180px; width: 640px">Members join the list when every copy of a tool is out. Most wait for a drill or a sander, often for a week or more, and some give up and buy their own, which is the very thing the library exists to spare them.</p>
+    <template data-pres-notes><p>The fault: the paragraph beside the chart has more than 40 words; it belongs in these notes.</p></template>
+  </section>
+
+  <section id="third-typeface" data-pres-slide>
+    <h2 data-pres-title>Sanders wear out first</h2>
+    <figure data-pres-exhibit><div style="height: 75%"></div><div style="height: 25%"></div></figure>
+    <p data-pres-source style="font-family: 'Courier New', monospace">Source: repair book</p>
+    <template data-pres-notes><p>The fault: the source line is set in a third typeface. The check lists it for the deck, not this slide.</p></template>
+  </section>
+
+  <section id="title-moved" data-pres-slide>
+    <h2 data-pres-title style="top: 180px">Donations cover the repairs</h2>
+    <figure data-pres-exhibit><div style="height: 55%"></div><div style="height: 50%"></div></figure>
+    <p data-pres-source>Source: accounts</p>
+    <template data-pres-notes><p>The fault: the title stands lower than on the other slides.</p></template>
+  </section>
+
+  <section id="open-question" data-pres-slide data-pres-status="approved">
+    <h2 data-pres-title>Insurance costs less than one stolen drill</h2>
+    <figure data-pres-exhibit data-pres-question="Confirm the premium with the insurer"><div style="height: 20%"></div><div style="height: 65%"></div></figure>
+    <p data-pres-source>Source: insurer's quote</p>
+    <template data-pres-notes><p>The fault: the slide is approved while its chart still has an open question.</p></template>
+  </section>
+
+</div>
+</body>
+</html>
