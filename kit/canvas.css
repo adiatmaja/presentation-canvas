@@ -60,8 +60,10 @@ html.pres-on.pres-reading [data-pres-slide][data-pres-slide] { visibility: visib
    fill / the selected-row tint (the mark mixed 12 % into the ground). Text needs 4.5; a mark, a
    field's edge or a focus ring needs 3. The mark is the one accent and always says "the current
    choice": the selected slide, the mode, a switch that is on, focus. */
-:host, :host([data-pres-theme="light"]) {
-  --pres-scheme: light;      /* read by the regions only: color-scheme set here would be inherited by every slide */
+/* Set on the regions beside the slot, never on an ancestor of it: a slide would inherit them, and they
+   would shadow the deck's own properties of the same name. */
+:host .pres-shell > :not(.pres-viewport, .pres-pv-slides), :host .pres-viewport > :not(slot) {
+  --pres-scheme: light;      /* read by the regions only: color-scheme would be inherited by every slide */
   --pres-ground:   #FFFFFF;  /* the bar, the panels, popovers */
   --pres-sheet:    #FFFFFF;  /* a section's sheet on the canvas, and the casing of what is drawn on it */
   --pres-ground-2: #ECEEF3;  /* the canvas itself, under everything */
@@ -84,7 +86,7 @@ html.pres-on.pres-reading [data-pres-slide][data-pres-slide] { visibility: visib
 /* Dark: the canvas is the darkest thing, and what stands on it is lighter the nearer it is. The
    slides stay as light as their deck made them, so the mark and the branch also hold 3 against
    white (3.13 and 3.37), and every mark drawn on a slide keeps a casing in the ground colour. */
-:host([data-pres-theme="dark"]) {
+:host([data-pres-theme="dark"]) .pres-shell > :not(.pres-viewport, .pres-pv-slides), :host([data-pres-theme="dark"]) .pres-viewport > :not(slot) {
   --pres-scheme: dark;
   --pres-ground:   #17181D;
   --pres-sheet:    #111216;  /* on it: ink-2 9.87, ink-3 6.83, the mark 5.99, the branch 5.56 */
@@ -105,6 +107,12 @@ html.pres-on.pres-reading [data-pres-slide][data-pres-slide] { visibility: visib
   --pres-lift:  0 0 0 1px rgb(255 255 255 / .1), 0 18px 44px -8px rgb(0 0 0 / .7);
   --pres-drop:  0 1px 3px rgb(0 0 0 / .4), 0 14px 34px -10px rgb(0 0 0 / .6);
 }
+/* The two boxes that hold the slot take the ground as a plain colour, for the reason above. :where
+   keeps the dark rule as light as the light one, so Present's black still wins. */
+:host .pres-viewport { background-color: #ECEEF3; }
+:host .pres-pv { background-color: #FFFFFF; }
+:host(:where([data-pres-theme="dark"])) .pres-viewport { background-color: #0C0D10; }
+:host(:where([data-pres-theme="dark"])) .pres-pv { background-color: #17181D; }
 
 /* The shell. The bar is docked to the top edge of the window and the two panels to its sides, each
    parted from the canvas by a hairline; the canvas lies under them all and shows in the space they
@@ -142,7 +150,7 @@ html.pres-on.pres-reading [data-pres-slide][data-pres-slide] { visibility: visib
 .pres-text-2 .pres-left, .pres-text-2 .pres-right { font-size: 17px; }
 .pres-viewport {
   position: absolute; inset: 0; z-index: 0; overflow: clip; isolation: isolate;
-  background: var(--pres-ground-2); touch-action: none; transition: background-color .2s;
+  touch-action: none; transition: background-color .2s;
 }
 .pres-viewport.pres-grab { cursor: grab; }
 .pres-viewport.pres-dragging { cursor: grabbing; }
@@ -689,7 +697,7 @@ html.pres-on.pres-reading [data-pres-slide][data-pres-slide] { visibility: visib
    The slides themselves lie in a layer over the two stages, each scaled by the script to its stage. */
 .pres-pv {
   grid-template: auto minmax(0, 1fr) / minmax(0, 3fr) minmax(320px, 2fr); gap: 16px 24px; padding: 0 24px 24px;
-  background: var(--pres-ground); transition: background-color .2s;
+  transition: background-color .2s;
 }
 .pres-pv-bar { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: 24px; min-height: 56px; border-bottom: 1px solid var(--pres-rule); }
 .pres-pv-state { margin: 0; color: var(--pres-ink-2); }
