@@ -2583,7 +2583,7 @@
       tick();
     });
 
-    let started = Date.now();
+    let started = Date.now(), wasLinked = null;
     reset.addEventListener('click', () => { started = Date.now(); tick(); });
     const two = n => String(n).padStart(2, '0');
     function tick() {
@@ -2594,6 +2594,15 @@
         : !linked() ? 'Not connected: the window you present from does not answer. The keys move this window only.'
           : blankMain ? 'The window you present from is blank. Any key brings the slide back.' : 'In step with the window you present from';
       state.classList.toggle('pres-pv-alone', !linked() || blankMain);   // both need the speaker's eye
+      // Chromium paints an svg's text at its unscaled size once the opener goes, its box still right:
+      // when the link is lost or found, every svg is laid out again.
+      if (wasLinked !== null && wasLinked !== linked()) world.querySelectorAll('svg').forEach(svg => {
+        const d = svg.style.display;
+        svg.style.display = 'none';
+        svg.getBoundingClientRect();
+        svg.style.display = d;
+      });
+      wasLinked = linked();
     }
     function begin() {
       if (!shell.hidden) return;
