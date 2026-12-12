@@ -473,12 +473,15 @@
     const fixed = new Set(deck.ids.filter(id => !removed.has(id) && !places.has(id)));
     const key = a => a.side + ':' + (a.id || a.section), anchors = new Map(), was = new Map();
     places.forEach((place, id) => { if (!removed.has(id)) { anchors.set(id, anchorIn(id, order, fixed)); was.set(id, key(anchorIn(id, kids, fixed))); } });
-    const moved = new Map();
+    const named = new Map(), moved = new Map();   // moved: where the canvas says the slide now stands
     anchors.forEach((to, id) => {
       const k = key(to), now = order.filter(t => anchors.has(t) && key(anchors.get(t)) === k), then = kids.filter(t => was.get(t) === k);
-      if (now.join('\n') !== then.join('\n')) moved.set(id, slideBy(id, order, removed) || to);
+      if (now.join('\n') === then.join('\n')) return;
+      named.set(id, to);
+      const by = slideBy(id, order, removed);
+      if (by) moved.set(id, by);
     });
-    return { kids, order, sections, removed, numbers, moved, anchors, shown: sections.flatMap(s => s.ids).filter(id => !removed.has(id)) };
+    return { kids, order, sections, removed, numbers, moved, anchors: named, shown: sections.flatMap(s => s.ids).filter(id => !removed.has(id)) };
   }
   // The slide left in place that a slide stands by in its section, the next one else the one before;
   // with none there, its section.
@@ -487,7 +490,7 @@
     while (typeof order[a - 1] === 'string') a--;
     while (typeof order[b + 1] === 'string') b++;
     const i = order.indexOf(id), after = order.slice(i + 1, b + 1).find(t => fixed.has(t)), before = order.slice(a, i).reverse().find(t => fixed.has(t));
-    return after ? { side: 'before', id: after } : before ? { side: 'after', id: before } : { side: 'into', section: order[a - 1].section };
+    return after ? { side: 'before', id: after } : before ? { side: 'after', id: before } : { side: 'into', section: order[a - 1] ? order[a - 1].section : 0 };
   }
   // The slide a slide stands by in an order, for the canvas's own words: the next one left in its
   // section, else the one before; a slide alone in its section stands by its neighbours in the deck.
@@ -543,7 +546,7 @@
     };
     const line = (id, entry, slideEl) => {
       const comment = (entry.comment || '').replace(/\r?\n/g, ' ').trim(), removed = entry.remove === true;
-      const to = slideEl && view.moved.has(id) && view.anchors.get(id);
+      const to = slideEl && view.anchors.get(id);
       const move = to && (to.id ? '  move ' + to.side + ': ' + named(to.id) : '  move into section: "' + deck.sections[to.section].name + '"');
       return ['- ' + (slideEl ? named(id) : id) + ': ' + (entry.approved && !removed ? 'approved' : 'change') + (comment ? '. ' + comment : '')]
         .concat(removed ? ['  remove'] : move ? [move] : [])
