@@ -23,9 +23,11 @@ html.pres-on > body > :not(.pres-host) { display: none !important; }
 .pres-on [data-pres-section] > :not([data-pres-slide], [data-pres-section]) { display: none !important; }   /* outside every slide: the check reports it */
 html.pres-on [data-pres-slide] { position: absolute; margin: 0; }
 html.pres-on [data-pres-slide].pres-skipped { display: none; }   /* no id, or an id already taken: the check reports it */
-/* A slide the review removed, and in Present every slide but the current one, is out of sight but
+/* A slide the review removed, in Present every slide but the current one, and in the presenter window
+   every slide but the current and the next, is out of sight but
    keeps its box, so the check still measures it; while the check reads, it is shown. */
-html.pres-on [data-pres-slide].pres-gone, html.pres-presenting [data-pres-slide]:not(.pres-current) { visibility: hidden; }
+html.pres-on [data-pres-slide].pres-gone, html.pres-presenting [data-pres-slide]:not(.pres-current),
+html.pres-presenter [data-pres-slide]:not(.pres-current, .pres-next) { visibility: hidden; }
 html.pres-reading [data-pres-slide] { visibility: visible !important; }
 @media (prefers-reduced-motion: reduce) { .pres-world.pres-smooth { transition: none; } }
 
@@ -100,7 +102,7 @@ html.pres-reading [data-pres-slide] { visibility: visible !important; }
 /* Each region starts from nothing, so no rule of the page's stylesheet is inherited into it.
    System type only: nothing is fetched. */
 .pres-top, .pres-left, .pres-right, .pres-under, .pres-over, .pres-popover, .pres-tip, .pres-handle,
-.pres-strip, .pres-typed, .pres-notice {
+.pres-strip, .pres-typed, .pres-notice, .pres-pv-bar, .pres-pv-now, .pres-pv-side {
   all: initial; box-sizing: border-box;
   font: 400 13px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   color: var(--pres-ink); font-variant-numeric: tabular-nums; -webkit-font-smoothing: antialiased;
@@ -632,3 +634,37 @@ html.pres-reading [data-pres-slide] { visibility: visible !important; }
 .pres-typed { right: 24px; }
 .pres-notice { left: 50%; max-width: min(36em, calc(100% - 48px)); transform: translateX(-50%); }
 .pres-shell > .pres-typed:not([hidden]), .pres-shell > .pres-notice:not([hidden]) { display: block; }
+
+
+/* ========================================================================== */
+/* H. The presenter window */
+/* ========================================================================== */
+/* The current slide large on the left; the next slide, then the notes, on the right; the clock above.
+   The slides themselves lie in a layer over the two stages, each scaled by the script to its stage. */
+.pres-pv {
+  grid-template: auto minmax(0, 1fr) / minmax(0, 3fr) minmax(320px, 2fr); gap: 16px 24px; padding: 0 24px 24px;
+  background: var(--pres-ground); transition: background-color .2s;
+}
+.pres-pv-bar { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: 24px; min-height: 56px; border-bottom: 1px solid var(--pres-rule); }
+.pres-pv-state { margin: 0; color: var(--pres-ink-2); }
+.pres-pv-state.pres-pv-alone { color: var(--pres-branch); font-weight: 600; }
+.pres-pv-times { display: flex; align-items: center; gap: 12px; }
+.pres-pv-clock { margin-right: 20px; }
+.pres-pv-times > .pres-button { margin-left: 8px; }
+.pres-pv-clock, .pres-pv-time { font-size: 22px; font-weight: 600; line-height: 1.2; }
+.pres-pv-clock { color: var(--pres-ink-2); font-weight: 500; }
+.pres-pv-now { grid-row: 2; grid-column: 1; align-self: start; display: block; aspect-ratio: 16 / 9; max-height: 100%; border-radius: 10px; background: var(--pres-ground-2); }
+.pres-pv-side { grid-row: 2; grid-column: 2; display: flex; flex-direction: column; min-height: 0; }
+.pres-pv-head { display: flex; align-items: center; gap: 12px; min-height: 2.15em; margin-bottom: 8px; }
+.pres-pv-head + .pres-pv-notes { margin-top: 4px; }
+.pres-pv-label { margin: 0; color: var(--pres-ink-2); font-size: 13px; font-weight: 650; }
+.pres-pv-count { color: var(--pres-ink-3); }
+.pres-pv-sizes { display: flex; gap: 6px; margin-left: auto; }
+.pres-pv-sizes > .pres-button { width: 2.6em; padding: 0; }
+.pres-pv-next { position: relative; flex: none; display: grid; place-items: center; aspect-ratio: 16 / 9; margin-bottom: 20px; border-radius: 10px; background: var(--pres-ground-2); }
+.pres-pv-end { margin: 0; color: var(--pres-ink-3); }
+.pres-pv-notes { flex: 1 1 0; min-height: 0; overflow: auto; padding-right: 8px; line-height: 1.45; overflow-wrap: break-word; }
+.pres-pv-notes :where(p, ul, ol) { margin: 0 0 .6em; }
+.pres-pv-notes :where(ul, ol) { padding-left: 1.2em; }
+.pres-pv-none { color: var(--pres-ink-3); }
+.pres-pv-slides { position: absolute; inset: 0; z-index: 1; display: block; pointer-events: none; }

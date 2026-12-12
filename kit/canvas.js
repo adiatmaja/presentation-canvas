@@ -10,6 +10,7 @@
   const DECK_ATTRS = ['section', 'slide', 'status', 'notes', 'title', 'exhibit', 'source', 'question'];
   const KIT_ATTRS = ['theme'];
   const STATUSES = ['draft', 'approved'];
+  const MSG = 'pres-canvas';   // the key every message between the main and the presenter window carries
   // The limits of the check's rules, in the slide's own pixels where they are sizes.
   const LIMITS = { titleWords: 15, proseWords: 40, textPx: 22, typefaces: 2, edgePx: 1, placePx: 2 };
 
@@ -1084,12 +1085,14 @@
     }
     // Present: one slide at a time, scaled to the window, on a dark ground.
     function fitPresent() { if (current) fitBox(slideBox(current), 0, false, Infinity); }
-    function showSlide(id) {
+    // fromPresenter: the move came from the presenter window, which already shows it.
+    function showSlide(id, fromPresenter) {
       current = id;
       ids.forEach(f => F[f].el.classList.toggle('pres-current', f === id));
       select(id);
       writeHash();
       fitPresent();
+      if (!fromPresenter) tellPresenter();
       emit('slide', id);
     }
     function present(id) {
@@ -1165,6 +1168,26 @@
       else if (host.requestFullscreen) host.requestFullscreen().catch(() => {});
     }
     document.addEventListener('fullscreenchange', () => emit('fullscreen', document.fullscreenElement === host));
+
+    // ---------- The presenter window, kept in step both ways through postMessage ----------
+    // A page opened from a file has the origin "null", so messages go to '*' and are taken only from that window.
+    let presenterWin = null;
+    function tellPresenter() {
+      if (presenterWin && !presenterWin.closed && current) presenterWin.postMessage({ [MSG]: 'slide', id: current, list: view.shown }, '*');
+    }
+    function openPresenter() {
+      if (presenterWin && !presenterWin.closed) { presenterWin.focus(); tellPresenter(); return; }
+      presenterWin = window.open(location.href.split('#')[0] + '#presenter:' + encodeURIComponent(current || ''), 'pres-presenter', 'popup,width=1100,height=700');
+      if (!presenterWin) say('The browser blocked the presenter window. Allow pop-ups for this page, then press P again.');
+    }
+    window.addEventListener('message', e => {
+      const d = e.data;
+      if (!presenterWin || e.source !== presenterWin || !d || typeof d !== 'object') return;
+      if (d[MSG] === 'ready') tellPresenter();
+      else if (d[MSG] === 'go' && F[d.id] && onBoard(d.id)) {
+        if (mode !== 'present') present(d.id); else if (d.id !== current) showSlide(d.id, true);
+      }
+    });
 
     // ---------- Clicks on the slides: on the canvas a click selects, and never leaves the deck ----------
     viewport.addEventListener('click', e => {
@@ -1256,6 +1279,7 @@
         else if (key === 'Escape') stop();
         else if (key === 'b') setBlank(true);
         else if (key === 'f') fullScreen();
+        else if (key === 'p') openPresenter();
         else return;
         e.preventDefault();
         return;
@@ -1428,6 +1452,7 @@
       current: () => current,
       step: by => { if (mode === 'present') step(by); },
       fullScreen,
+      presenter: () => openPresenter(),
       selected: () => selected,
       view: () => view,
       select,
@@ -1693,7 +1718,7 @@
     strip.append(
       stripButton('', 'Previous slide (Left arrow)', () => ui.step(-1), '<path d="M10 3.5 5.5 8l4.5 4.5"/>'), stripCount,
       stripButton('', 'Next slide (Right arrow)', () => ui.step(1), '<path d="M6 3.5 10.5 8 6 12.5"/>'),
-      fullButton, stripButton('Exit', 'Back to the canvas (Escape)', () => ui.setMode('canvas')));
+      stripButton('Presenter', 'The presenter window: notes, the next slide, a clock (P)', () => ui.presenter()), fullButton, stripButton('Exit', 'Back to the canvas (Escape)', () => ui.setMode('canvas')));
     ui.top.parentNode.appendChild(strip);
     const shellEl = ui.top.parentNode;
     let idle = 0;
@@ -2272,13 +2297,150 @@
 
 
   // ==========================================================================
-  // 8. Start
+  // 8. The presenter window
+  // ==========================================================================
+  // The same file opened at #presenter:<id>: the current slide, the next one smaller, the notes, a
+  // clock and the time elapsed. The real slides are placed (never copied: an id must stay unique).
+  // It moves with the window that opened it; opened alone it moves through the file's slides alone.
+  function startPresenter(firstId) {
+    const deck = readDeck(), F = deck.slides;
+    if (!deck.ids.length) return;
+    const root = document.documentElement, W = 1920, H = 1080;
+    const host = make('div', 'pres-host'), world = make('div', 'pres-world');
+    document.querySelectorAll(sel('section')).forEach(s => { if (!s.parentElement.closest(sel('section'))) world.appendChild(s); });
+    world.querySelectorAll(sel('slide')).forEach(el => { if (!F[el.id] || F[el.id].el !== el) el.classList.add('pres-skipped'); });
+    host.appendChild(world);
+    const shadow = host.attachShadow({ mode: 'open' }), link = make('link');
+    link.rel = 'stylesheet';
+    link.href = STYLESHEET;
+    const shell = make('div', 'pres-shell pres-pv');
+    shell.hidden = true;
+    const theme = prefs.get('theme', null) || (window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+    root.setAttribute(P + 'theme', theme);
+    host.setAttribute(P + 'theme', theme);
+
+    const button = (text, label) => {
+      const b = make('button', 'pres-button', text);
+      b.type = 'button';
+      if (label) { b.setAttribute('aria-label', label); b.title = label; }
+      return b;
+    };
+    const bar = make('div', 'pres-pv-bar'), state = make('p', 'pres-pv-state');
+    const clock = make('span', 'pres-pv-clock'), elapsed = make('span', 'pres-pv-time'), reset = button('Reset', 'Start the time elapsed again');
+    const timeGroup = make('div', 'pres-pv-times');
+    timeGroup.append(clock, make('span', 'pres-pv-label', 'Elapsed'), elapsed, reset);
+    bar.append(state, timeGroup);
+    const now = make('div', 'pres-pv-now'), side = make('div', 'pres-pv-side');
+    const nextHead = make('div', 'pres-pv-head'), next = make('div', 'pres-pv-next'), end = make('p', 'pres-pv-end', 'End of the deck');
+    nextHead.append(make('h2', 'pres-pv-label', 'Next'));
+    next.appendChild(end);
+    const notesHead = make('div', 'pres-pv-head'), count = make('span', 'pres-pv-count');
+    const smaller = button('A−', 'Smaller notes'), larger = button('A+', 'Larger notes'), sizes = make('div', 'pres-pv-sizes');
+    sizes.append(smaller, larger);
+    notesHead.append(make('h2', 'pres-pv-label', 'Notes'), count, sizes);
+    const notes = make('div', 'pres-pv-notes');
+    side.append(nextHead, next, notesHead, notes);
+    const slides = make('div', 'pres-pv-slides');
+    slides.appendChild(make('slot'));
+    shell.append(bar, now, side, slides);
+    shadow.append(link, shell);
+    document.body.appendChild(host);
+    root.classList.add('pres-on', 'pres-presenter');
+
+    const NOTE_PX = [18, 22, 26, 32, 40];
+    let notePx = clamp(prefs.get('notes', 2), 0, NOTE_PX.length - 1);
+    function sizeNotes(by) {
+      notePx = clamp(notePx + by, 0, NOTE_PX.length - 1);
+      notes.style.fontSize = NOTE_PX[notePx] + 'px';
+      smaller.disabled = notePx === 0;
+      larger.disabled = notePx === NOTE_PX.length - 1;
+      if (by) prefs.set('notes', notePx);
+    }
+    sizeNotes(0);
+    smaller.addEventListener('click', () => sizeNotes(-1));
+    larger.addEventListener('click', () => sizeNotes(1));
+
+    // Alone, the order is the file's with the review as the main window last showed it.
+    let list = deckView(deck, prefs.get('markers', true) !== false).shown, at = null;
+    const opener = () => (window.opener && !window.opener.closed ? window.opener : null);
+    // A slide placed over a stage: scaled to fit it, centred, at its own 1920 x 1080 inside.
+    function place(id, stage) {
+      if (!id) return;
+      const s = stage.getBoundingClientRect(), k = Math.min(s.width / W, s.height / H), style = F[id].el.style;
+      style.left = style.top = '0';
+      style.transformOrigin = '0 0';
+      style.transform = `translate(${s.left + (s.width - W * k) / 2}px, ${s.top + (s.height - H * k) / 2}px) scale(${k})`;
+    }
+    function show(id) {
+      if (!F[id]) return;
+      at = id;
+      const i = list.indexOf(id), after = i >= 0 ? list[i + 1] : null;
+      deck.ids.forEach(f => { F[f].el.classList.toggle('pres-current', f === id); F[f].el.classList.toggle('pres-next', f === after); });
+      end.hidden = !!after;
+      count.textContent = i >= 0 ? (i + 1) + ' / ' + list.length : '';
+      notes.innerHTML = F[id].notes || '<p class="pres-pv-none">No notes on this slide.</p>';
+      notes.scrollTop = 0;
+      place(id, now);
+      place(after, next);
+    }
+    function go(by) {
+      const i = list.indexOf(at), to = by === -Infinity ? list[0] : by === Infinity ? list[list.length - 1] : list[clamp(i + by, 0, list.length - 1)];
+      if (!to || to === at) return;
+      show(to);
+      const main = opener();
+      if (main) main.postMessage({ [MSG]: 'go', id: to }, '*');
+    }
+    const KEYS = { ArrowRight: 1, ArrowDown: 1, ' ': 1, PageDown: 1, ArrowLeft: -1, ArrowUp: -1, PageUp: -1, Home: -Infinity, End: Infinity };
+    window.addEventListener('keydown', e => {
+      if (e.ctrlKey || e.metaKey || e.altKey || !(e.key in KEYS)) return;
+      const t = e.composedPath()[0];
+      if (t instanceof Element && t.closest('button') && (e.key === ' ' || e.key === 'Enter')) return;
+      e.preventDefault();
+      go(KEYS[e.key]);
+    });
+    window.addEventListener('message', e => {
+      const d = e.data;
+      if (!window.opener || e.source !== window.opener || !d || typeof d !== 'object' || d[MSG] !== 'slide') return;
+      if (Array.isArray(d.list)) list = d.list.filter(id => F[id]);
+      show(d.id);
+    });
+
+    let started = Date.now();
+    reset.addEventListener('click', () => { started = Date.now(); tick(); });
+    const two = n => String(n).padStart(2, '0');
+    function tick() {
+      const s = Math.floor((Date.now() - started) / 1000), h = Math.floor(s / 3600);
+      clock.textContent = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      elapsed.textContent = (h ? h + ':' : '') + two(Math.floor(s / 60) % 60) + ':' + two(s % 60);
+      state.textContent = opener() ? 'In step with the window you present from' : 'Not connected: the keys move this window only. Open it with P while presenting.';
+      state.classList.toggle('pres-pv-alone', !opener());
+    }
+    function begin() {
+      if (!shell.hidden) return;
+      shell.hidden = false;
+      show(F[firstId] ? firstId : list[0] || deck.ids[0]);
+      tick();
+      setInterval(tick, 1000);
+      new ResizeObserver(() => show(at)).observe(now);
+      const main = opener();
+      if (main) main.postMessage({ [MSG]: 'ready' }, '*');
+    }
+    window.addEventListener('hashchange', () => { const id = decodeURIComponent(location.hash.replace(/^#presenter:/, '')); if (F[id]) show(id); });
+    link.addEventListener('load', begin);
+    link.addEventListener('error', begin);
+  }
+
+
+  // ==========================================================================
+  // 9. Start
   // ==========================================================================
   function start() {
     takePrints();
     window.presCanvas = { version: VERSION, check, review: reviewText, outline: outlineText };
     checked.run(false);
-    const ui = startCanvas();
+    let hash = location.hash;
+    try { hash = decodeURIComponent(hash); } catch { /* read as written */ }
+    const ui = hash.startsWith('#presenter:') ? startPresenter(hash.slice(11)) : startCanvas();
     if (ui) { renderTopBar(ui); renderStoryline(ui); renderInspector(ui); }
     // The check is printed once the page, its fonts and the canvas are in, and again whenever an image
     // in a slide or a font arrives late and changes it.
