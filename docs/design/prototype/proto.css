@@ -498,7 +498,7 @@
 [data-proto-frame].w-d .lk-t { gap: 12px; margin-top: 14px; }
 [data-proto-frame].w-d .lk-no { min-width: 34px; font: 400 30px/.8 var(--pixel); }
 [data-proto-frame].w-d .lk-tt { font-size: 15px; line-height: 1.4; font-weight: 500; }
-[data-proto-frame].w-d .lk-meta { padding: 8px 0 0 46px; }
+[data-proto-frame].w-d .lk-meta { padding: 16px 0 0 46px; }
 [data-proto-frame].w-d .lk-st { font-size: 12.5px; }
 [data-proto-frame].w-d .lk-st.draft { height: 22px; padding: 0 7px; border: 1px solid var(--white); }
 [data-proto-frame].w-d .lk-st.q { font-family: var(--text); font-weight: 500; }
@@ -577,7 +577,7 @@
 [data-proto-frame].w-e .lk-t { gap: 12px; margin-top: 16px; }
 [data-proto-frame].w-e .lk-no { min-width: 40px; font: 400 44px/.8 var(--display); color: var(--ox); }
 [data-proto-frame].w-e .lk-tt { font-size: 15.5px; line-height: 1.38; font-weight: 500; }
-[data-proto-frame].w-e .lk-meta { padding: 8px 0 0 52px; }
+[data-proto-frame].w-e .lk-meta { padding: 16px 0 0 52px; }
 [data-proto-frame].w-e .lk-st { font-size: 13px; font-weight: 600; }
 [data-proto-frame].w-e .lk-st.draft { color: var(--ox); }
 [data-proto-frame].w-e .lk-st.q { font-weight: 500; }
@@ -650,7 +650,7 @@
 [data-proto-frame].w-f .lk-t { gap: 12px; margin-top: 14px; }
 [data-proto-frame].w-f .lk-no { min-width: 34px; font: 500 28px/.9 var(--sans); letter-spacing: -.04em; }
 [data-proto-frame].w-f .lk-tt { font-size: 15px; line-height: 1.4; }
-[data-proto-frame].w-f .lk-meta { padding: 8px 0 0 46px; }
+[data-proto-frame].w-f .lk-meta { padding: 16px 0 0 46px; }
 /* State chips: a filled dot is done, a hollow dot is open; orange marks what needs the owner. */
 [data-proto-frame].w-f .lk-st { height: 26px; padding: 0 11px 0 9px; border-radius: 999px; font-size: 13px; font-weight: 500; background: rgb(255 255 255 / .06); color: var(--text-2); }
 [data-proto-frame].w-f .lk-st .i { display: none; }
