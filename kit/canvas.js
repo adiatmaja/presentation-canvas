@@ -2071,12 +2071,12 @@
       cutSwitch.append('Remove this slide');
       cutBox.addEventListener('change', () => reviewStore.set(id, cutBox.checked ? { remove: true, approved: false } : { remove: false }));
       const moveRow = add(review, 'div', 'pres-in-pin-move');
-      const steps = [['Move earlier', -1, 'M7.5 2.5 4 6l3.5 3.5'], ['Move later', 1, 'M4.5 2.5 8 6 4.5 9.5']].map(([label, by, d]) => {
+      const steps = [['Move slide earlier', -1, 'M7.5 2.5 4 6l3.5 3.5'], ['Move slide later', 1, 'M4.5 2.5 8 6 4.5 9.5']].map(([label, by, d]) => {
         const b = add(moveRow, 'button', 'pres-button pres-in-pin-step');
         b.type = 'button';
         b.innerHTML = `<svg viewBox="0 0 12 12" aria-hidden="true"><path d="${d}" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
         b.append(label);
-        b.setAttribute('aria-label', label + ': slide ' + id);
+        b.setAttribute('aria-label', label + ': ' + id);
         b.addEventListener('click', () => {
           const s = stepsOf(id), to = by < 0 ? s.earlier : s.later;
           if (!to) return;
@@ -2294,7 +2294,7 @@
         edited(p, '.pres-in-pin-cut input');
       });
       const row = add(body, 'div', 'pres-in-pin-move');
-      [['Move earlier', -1, 'M7.5 2.5 4 6l3.5 3.5'], ['Move later', 1, 'M4.5 2.5 8 6 4.5 9.5']].forEach(([label, step, d]) => {
+      [['Move element earlier', -1, 'M7.5 2.5 4 6l3.5 3.5'], ['Move element later', 1, 'M4.5 2.5 8 6 4.5 9.5']].forEach(([label, step, d]) => {
         const b = add(row, 'button', 'pres-button pres-in-pin-step');
         b.type = 'button';
         b.innerHTML = `<svg viewBox="0 0 12 12" aria-hidden="true"><path d="${d}" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
