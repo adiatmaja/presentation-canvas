@@ -8,7 +8,10 @@
    other down the page. The deck's stylesheet loads later and may weigh more, so every rule that
    sizes, seals, places or hides a slide is !important; its display stays the deck's (flex, grid). */
 :where([data-pres-slide]) { display: block; position: relative; margin: 24px auto; background: #fff; color: #111; }
-[data-pres-slide] { box-sizing: border-box !important; width: 1920px !important; height: 1080px !important; overflow: hidden !important; contain: layout !important; }
+[data-pres-slide] {
+  box-sizing: border-box !important; width: 1920px !important; height: 1080px !important; overflow: hidden !important; contain: layout !important;
+  min-width: 0 !important; min-height: 0 !important; max-width: none !important; max-height: none !important;   /* they would beat the width and height */
+}
 [data-pres-slide] > template { display: none; }
 
 /* The running canvas. Every rule below needs the pres-on class the script sets on <html>; when the

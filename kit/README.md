@@ -123,9 +123,9 @@ or the zoom. Write the slides' CSS under these rules:
 - **Size in the slide's own pixels.** The slide is always 1920 x 1080, so every size is a plain
   pixel of that box. Never use `vh`, `vw` or `@media`: the window is not the slide, and the canvas
   shows many slides at once.
-- **The kit sizes, places and hides the slide.** Its rules for the slide's width, height, overflow,
-  position while shown on the canvas and visibility win over yours. Do not set them. The slide's
-  `display` and everything inside the slide belong to your stylesheet.
+- **The kit sizes, places and hides the slide.** Its rules for the slide's width, height, their
+  minimum and maximum, overflow, position while shown on the canvas and visibility win over
+  yours. Do not set them. The slide's `display` and everything inside the slide belong to your stylesheet.
 - **Scope selectors under `[data-pres-slide]`**, for example `[data-pres-slide] .card { ... }`, so a
   rule cannot reach anything outside the slides.
 - **Text is 22 px or more.** The check warns about anything smaller.
@@ -159,6 +159,7 @@ The errors, with the wording the check uses:
 | `<element> reaches N px past the slide's <edge> edge` | Text or an element runs out of the slide |
 | `<element> is cut off by the <tag> around it` | A box with hidden overflow clips it |
 | `<element> holds more than its box shows, and the rest is cut off` | Its own text is longer than its box |
+| `the slide is W x H px, not 1920 x 1080: a rule in the deck sizes it` | A rule of the deck's stylesheet (such as `zoom` or an `!important` size) beat the kit's |
 | `<img> did not load: <src>` (or `did not load, as it has no src`) | An image that is missing |
 | `slide "<id>" has no title: mark the element that holds it with data-pres-title` | No title |
 | `slide "<id>" has N titles; mark only one element with data-pres-title` | Two titles |

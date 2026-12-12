@@ -156,7 +156,9 @@
   // shows a slide scaled, so a box is read from the slide's corner and divided by the scale in force.
   function measure(slideEl, add, families, places, titleEl) {
     const id = slideEl.id, s = slideEl.getBoundingClientRect(), W = slideEl.offsetWidth, H = slideEl.offsetHeight;
-    if (!W || !s.width) return;   // not rendered, so nothing can be measured
+    // Whatever sized it, a wrong box makes every measure below wrong: it is the fault.
+    if (W !== 1920 || H !== 1080) return add('error', id, 'the slide is ' + W + ' x ' + H + ' px, not 1920 x 1080: a rule in the deck sizes it');
+    if (!s.width) return;   // not rendered, so nothing can be measured
     const k = s.width / W, E = LIMITS.edgePx;
     const local = r => ({ l: (r.left - s.left) / k, t: (r.top - s.top) / k, r: (r.right - s.left) / k, b: (r.bottom - s.top) / k });
     const style = el => getComputedStyle(el);

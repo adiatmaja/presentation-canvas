@@ -1,7 +1,7 @@
 <!doctype html>
 <!--
   A deck that holds one of every fault the check knows, so the check can be seen to find each one.
-  Opened, presCanvas.check() lists 9 errors and 11 warnings: one per fault, and nothing else. Each
+  Opened, presCanvas.check() lists 10 errors and 11 warnings: one per fault, and nothing else. Each
   slide's id names its fault, its notes say what is wrong, and apart from that fault it is sound:
   its title stands where the others stand, its exhibit has a source line, and its text is 22 px or
   more. Two faults belong to the deck rather than a slide (a third typeface, a paragraph outside
@@ -75,6 +75,11 @@
   <section id="unknown-attribute" data-pres-slide data-pres-stauts="draft">
     <h2 data-pres-title>The back room is free from March</h2>
     <template data-pres-notes><p>The fault: data-pres-stauts is a misspelt attribute the contract does not know.</p></template>
+  </section>
+
+  <section id="wrong-size" data-pres-slide style="height: 900px !important">
+    <h2 data-pres-title>The tool shed is dry all winter</h2>
+    <template data-pres-notes><p>The fault: a rule in the deck sets the slide's height, so the slide is not 1920 x 1080.</p></template>
   </section>
 
 </div>
