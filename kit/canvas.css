@@ -5,9 +5,10 @@
 /* ========================================================================== */
 /* A slide is a fixed box of 1920 x 1080 px with its padding inside. The deck's own stylesheet styles
    what is in it and its ground, and never sizes the box. Without the script, the slides follow each
-   other down the page. */
+   other down the page. The deck's stylesheet loads later and may weigh more, so every rule that
+   sizes, seals, places or hides a slide is !important; its display stays the deck's (flex, grid). */
 :where([data-pres-slide]) { display: block; position: relative; margin: 24px auto; background: #fff; color: #111; }
-[data-pres-slide] { box-sizing: border-box; width: 1920px; height: 1080px; overflow: hidden; contain: layout; }
+[data-pres-slide] { box-sizing: border-box !important; width: 1920px !important; height: 1080px !important; overflow: hidden !important; contain: layout !important; }
 [data-pres-slide] > template { display: none; }
 
 /* The running canvas. Every rule below needs the pres-on class the script sets on <html>; when the
@@ -21,14 +22,14 @@ html.pres-on > body > :not(.pres-host) { display: none !important; }
 .pres-world.pres-smooth { transition: transform .35s cubic-bezier(.2, .7, .2, 1); }
 .pres-on [data-pres-section] { display: contents; }
 .pres-on [data-pres-section] > :not([data-pres-slide], [data-pres-section]) { display: none !important; }   /* outside every slide: the check reports it */
-html.pres-on [data-pres-slide] { position: absolute; margin: 0; }
-html.pres-on [data-pres-slide].pres-skipped { display: none; }   /* no id, or an id already taken: the check reports it */
+html.pres-on [data-pres-slide] { position: absolute !important; margin: 0 !important; }
+html.pres-on [data-pres-slide].pres-skipped { display: none !important; }   /* no id, or an id already taken: the check reports it */
 /* A slide the review removed, in Present every slide but the current one, and in the presenter window
-   every slide but the current and the next, is out of sight but
-   keeps its box, so the check still measures it; while the check reads, it is shown. */
+   every slide but the current and the next, is out of sight but keeps its box, so the check still
+   measures it. While the check reads, every slide is shown: that rule weighs more than any here. */
 html.pres-on [data-pres-slide].pres-gone, html.pres-presenting [data-pres-slide]:not(.pres-current),
-html.pres-presenter [data-pres-slide]:not(.pres-current, .pres-next) { visibility: hidden; }
-html.pres-reading [data-pres-slide] { visibility: visible !important; }
+html.pres-presenter [data-pres-slide]:not(.pres-current, .pres-next) { visibility: hidden !important; }
+html.pres-on.pres-reading [data-pres-slide][data-pres-slide] { visibility: visible !important; }
 @media (prefers-reduced-motion: reduce) { .pres-world.pres-smooth { transition: none; } }
 /* Save as PDF: the page is the slide, and every slide is printed at its own size in the file's order,
    whatever the canvas, Present, Read or the review shows. The kit's boxes give way (display: contents
@@ -37,7 +38,7 @@ html.pres-reading [data-pres-slide] { visibility: visible !important; }
   @page { size: 1920px 1080px; margin: 0; }
   html.pres-on, html.pres-on > body { height: auto !important; overflow: visible !important; }
   html.pres-on .pres-host, html.pres-on .pres-world { display: contents !important; }
-  html.pres-on [data-pres-slide] {
+  html.pres-on [data-pres-slide][data-pres-slide] {   /* weighs more than the hiding rules above */
     position: relative !important; left: auto !important; top: auto !important; margin: 0 !important; transform: none !important;
     visibility: visible !important; break-inside: avoid; -webkit-print-color-adjust: exact; print-color-adjust: exact;
   }
