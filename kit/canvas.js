@@ -1256,7 +1256,7 @@
     document.addEventListener('fullscreenchange', () => emit('fullscreen', document.fullscreenElement === host));
 
     // ---------- The presenter window, kept in step both ways through postMessage ----------
-    // A page opened from a file has the origin "null", so messages go to '*' and are taken only from that window.
+    // A page opened from a file has the origin "null", so messages go to '*' and are taken only from a window this one opened.
     let presenterWin = null;
     function tellPresenter() {
       if (presenterWin && !presenterWin.closed) presenterWin.postMessage({ [MSG]: 'slide', id: current, list: view.shown, blank: blanked }, '*');
