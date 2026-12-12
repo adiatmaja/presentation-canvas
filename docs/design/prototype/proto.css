@@ -218,6 +218,7 @@
 [data-proto-frame] .lk-faults .lk-whole > span:first-child { display: none; }
 [data-proto-frame] .lk-fg-h { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
 [data-proto-frame] .lk-fg-h .lk-no { min-width: 0; font-size: 20px; }
+[data-proto-frame] .lk-fg-h .lk-no:empty { display: none; }
 [data-proto-frame] .lk-fg-h .lk-tt { padding-top: 0; font-size: 15px; font-weight: 500; }
 [data-proto-frame] .lk-fl { display: grid; gap: 12px; margin-top: 16px; }
 [data-proto-frame] .lk-fl li { font-size: 14px; line-height: 1.45; }
