@@ -178,7 +178,7 @@ The warnings:
 | `the title has an em dash in it; write it as one sentence` | An em dash in a title |
 | `the slide has N exhibits; keep the one that proves the title` | More than one exhibit |
 | `the exhibit has no source line: mark it with data-pres-source` | An exhibit with no source line |
-| `N pieces of text are smaller than 22 px; the first is ...` | Text under 22 px |
+| `N pieces of text are smaller than 22 px; the first is ...` | Text under 22 px, generated text in `::before` and `::after` included |
 | `the slide has N words outside its title, exhibit and source; move the explanation into the notes` | More than 40 words of prose |
 | `the deck uses N typefaces (...); keep to 2` | More than two typefaces in the deck |
 | `the title stands at X, Y px; on the other slides with an exhibit it stands at X, Y px` | A title in a different place than on the other slides with an exhibit |

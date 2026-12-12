@@ -230,17 +230,24 @@
         add('error', id, describe(img) + ' did not load' + (img.getAttribute('src') ? ': ' + img.getAttribute('src') : ', as it has no src'));
     });
 
-    const small = [];
-    slideEl.querySelectorAll('*').forEach(el => {
-      if (/^(script|style|template)$/.test(el.localName) || !hasOwnText(el) || !isShown(el)) return;
-      const family = firstFamily(el);
-      if (family && !families.has(family.toLowerCase())) families.set(family.toLowerCase(), family);
-      if (el.closest('sup, sub')) return;
-      const px = textPx(el);
-      if (px < LIMITS.textPx - 0.05) small.push([el, px]);
+    const small = [], generated = /counters?\(|attr\(|"[^"]*\S[^"]*"/;
+    [slideEl, ...slideEl.querySelectorAll('*')].forEach(el => {
+      if (/^(script|style|template)$/.test(el.localName) || !isShown(el)) return;
+      const tiny = px => px < LIMITS.textPx - 0.05 && !el.closest('sup, sub');
+      if (el !== slideEl && hasOwnText(el)) {
+        const family = firstFamily(el), px = textPx(el);
+        if (family && !families.has(family.toLowerCase())) families.set(family.toLowerCase(), family);
+        if (tiny(px)) small.push([describe(el), px]);
+      }
+      // Generated text, a slide number or a bullet, is text too; an icon font in it is not a typeface of the deck.
+      ['before', 'after'].forEach(pseudo => {
+        const cs = getComputedStyle(el, '::' + pseudo), px = parseFloat(cs.fontSize);
+        if (cs.display !== 'none' && cs.visibility === 'visible' && generated.test(cs.content.replace(/url\([^)]*\)/g, '')) && tiny(px))
+          small.push(['the ::' + pseudo + ' of ' + describe(el), px]);
+      });
     });
     if (small.length) add('warning', id, (small.length === 1 ? '1 piece of text is' : small.length + ' pieces of text are') + ' smaller than '
-      + LIMITS.textPx + ' px; the first is ' + describe(small[0][0]) + ' at ' + +small[0][1].toFixed(1) + ' px');
+      + LIMITS.textPx + ' px; the first is ' + small[0][0] + ' at ' + +small[0][1].toFixed(1) + ' px');
 
     if (places && isShown(titleEl)) {
       const r = local(titleEl.getBoundingClientRect());
