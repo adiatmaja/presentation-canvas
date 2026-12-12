@@ -1679,6 +1679,7 @@
     const pdfButton = button('', 'pres-top-theme');
     pdfButton.setAttribute('aria-label', 'Save as PDF');
     pdfButton.appendChild(sign('pres-top-pdf', '<path d="M4 1.8h5.2L12.5 5v9.2H4z"/><path d="M9 1.8V5.2h3.4M8.2 7.4v4.4M6.3 9.9l1.9 1.9 1.9-1.9"/>'));
+    pdfButton.appendChild(make('span', 'pres-top-pdf-words', 'Save as PDF'));
     pdfButton.addEventListener('click', () => window.print());
     // Only Chromium-based browsers expose userAgentData, and only they save the page at the slide's size.
     const PDF_HINT = 'Save as PDF: every slide, one to a page, as the file has them' + (navigator.userAgentData ? '' : '. The page size is reliable in Chrome and Edge');

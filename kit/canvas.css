@@ -374,6 +374,9 @@ html.pres-on.pres-reading [data-pres-slide][data-pres-slide] { visibility: visib
    is the neighbours', so the pair ends flush with the tools when they stand on a line below. */
 .pres-top > .pres-top-main { margin-right: 10px; }
 .pres-top > .pres-top-tools { margin-left: 16px; }
+/* A narrow bar keeps the deck's name readable and Save as PDF as its sign alone. */
+@media (max-width: 1500px) { .pres-top-pdf-words { display: none; } }
+@media (min-width: 1501px) { .pres-top-theme:has(.pres-top-pdf-words) { width: auto; padding: 0 .85em 0 .6em; } }
 .pres-top-part { display: flex; align-items: center; gap: 8px; }
 .pres-top-part > .pres-switch + .pres-switch { margin-left: 8px; }
 .pres-top-title {
