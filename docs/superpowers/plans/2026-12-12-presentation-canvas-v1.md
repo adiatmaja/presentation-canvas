@@ -200,6 +200,6 @@ Decisions:
 | 1 | Task 1, Task 2 | `impl-opus-high`, `impl-opus-high` | `t1-kit`, `t2-demo` | nothing |
 | 2 | Task 3 | `impl-opus-medium` | `t3-present` | Tasks 1 and 2 merged |
 | 3 | Task 4 | `impl-sonnet-medium` | `t4-docs` | Task 3 merged |
-| 4 | Review | the session in a browser, a second opinion from `gemini-4-neon-medium`, one `review-first` over the whole diff | none | Task 4 merged |
+| 4 | Review | the session in a browser, then one independent review of the design and the whole diff on Fable (`planner-fable`, read-only). No agy: the owner's word for this build, 2026-12-12 ("dont use agy for this session. just use fable to review") | none | Task 4 merged |
 
 Integration, one branch at a time: rebase the task's branch on main; on the merged tree open `demo/index.html` and `demo/faults.html` from a file and read `presCanvas.check()` (none, and every fault); fast-forward main; reclaim the worktree with `python ~/.claude/bin/reclaim-worktree.py <path>`. After wave 1 the session opens the demo on the kit for the first time: a fault the demo lists there is fixed in whichever of the two is wrong before wave 2 starts. Wave 4 ends with `docs/demo.png` taken from the demo and the result shown to the owner; nothing is pushed or tagged.
