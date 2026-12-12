@@ -297,7 +297,9 @@ html.pres-on.pres-reading [data-pres-slide][data-pres-slide] { visibility: visib
 }
 .pres-name-text { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .pres-name .pres-status { width: calc(12px / var(--pres-k)); height: calc(12px / var(--pres-k)); min-width: 0; min-height: 0; color: inherit; }
-.pres-name.pres-hover, .pres-name.pres-selected { z-index: 6; max-width: none !important; padding-right: calc(6px / var(--pres-k)); color: var(--pres-mark); }
+/* Only the pointer spells a long title out over its neighbour's; the selected slide's is in the inspector. */
+.pres-name.pres-hover { z-index: 6; max-width: none !important; padding-right: calc(6px / var(--pres-k)); }
+.pres-name.pres-hover, .pres-name.pres-selected { color: var(--pres-mark); }
 .pres-name.pres-selected { font-weight: 650; }
 .pres-name-number { flex: none; color: var(--pres-ink); font-weight: 650; }
 .pres-name .pres-moved { width: calc(12px / var(--pres-k)); height: calc(12px / var(--pres-k)); min-width: 0; min-height: 0; }
