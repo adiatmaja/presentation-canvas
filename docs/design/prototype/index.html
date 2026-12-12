@@ -197,7 +197,7 @@
     </div>
   </section>
   <section id="share" data-proto-frame="desktop" data-proto-name="Deck, Share open" class="lk">
-    <template data-proto-note><p><b>What this screen is for.</b> Handing the deck to a person. Share opens a menu over the slides with the ways the deck leaves the owner's hands: Read (a page), its link, Save as PDF (a file) and Copy outline (text). Each says what the other person gets.</p><p>Copy review is not here: it goes to the agent, not to a person, and lives in the review tray. Share again, Escape or a click outside closes the menu.</p></template>
+    <template data-proto-note><p><b>What this screen is for.</b> Handing the deck to a person. Share opens a menu over the slides with the ways the deck leaves the owner's hands: Read (a page), its link, Save as PDF (a file) and Copy outline (text). Each says what the other person gets.</p><p>Copy review is not here: it goes to the agent, not to a person, and lives in the review tray. Share again closes the menu and leads back to the deck. In the product, Escape or a click outside closes it too.</p></template>
     <div class="lk-in">
     <header class="lk-bar">
       <p class="lk-name"><span class="lk-dn">A second branch for the Tool Library</span> <span class="lk-file">index.html</span></p>
@@ -517,7 +517,8 @@
       if (focusBtn) btn.focus();
     };
     if (isOpen()) menu.inert = false;
-    btn.addEventListener('click', e => isOpen() ? close(false) : open(e.detail === 0));
+    // A Share button that leads to another frame leaves this one; its menu is drawn open on that frame.
+    btn.addEventListener('click', e => { if (!goesAway(btn)) isOpen() ? close(false) : open(e.detail === 0); });
     root.addEventListener('keydown', e => {
       if (e.key === 'Escape' && isOpen()) { e.stopPropagation(); close(true); }
       if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
