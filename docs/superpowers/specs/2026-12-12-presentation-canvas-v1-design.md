@@ -1,0 +1,304 @@
+# presentation-canvas: design of the first version
+
+Status: proposed on 2026-12-12, waiting for the owner's approval. Nothing is built.
+
+## Intent
+
+The owner presents to clients and boards several times a year, and every deck so far was written by
+a coding agent as HTML. Three engines exist for it, in three projects, and none is a tool: one keeps
+its slides in a JavaScript array, one is a single hand-written page, one is tied to a client. Their
+histories show the same work repeated on every deck: a storyline cut from 22 slides to 12 after the
+verdict "too much text", headlines that overlapped, pins and screenshots placed again, copy rewritten
+after a second read, and the PDF exported again after each change.
+
+presentation-canvas is the sibling of prototype-canvas for that work, in place of PowerPoint.
+
+**The position**: the file the agent writes is the file you present. A deck is one HTML page; each
+slide is a real section; the canvas lays the storyline out, presents it, prints it to PDF, and
+reports where the deck breaks the rules of a good deck. Nothing is installed and nothing is
+generated.
+
+**What the canvas is for**: on a prototype board the arrows are the map. On a deck the map is the
+storyline: every slide at once, in its section, with the titles readable in order. The owner's own
+slide rule is "reading only the titles tells the story"; the canvas is where that is read, and where
+a slide is cut, moved or sent back.
+
+## Goals
+
+1. A deck is one HTML file plus the kit folder. It opens from a plain file, offline.
+2. **Agent-friendly**: an agent that has only the kit folder can write a deck, check it and correct
+   it. The rules travel with the kit, and the check reads the rendered page, so the agent learns of
+   a cut-off line or an oversized title without looking at the screen.
+3. The slide rules the owner already works by are checked by the deck itself, not remembered.
+4. The owner reviews on the canvas (a slide, or one element of it) and hands the result back to the
+   agent as text, in the same form prototype-canvas uses.
+5. The deck is presented from the same page: full screen, with a presenter window.
+6. The handover file is a PDF, one slide per page, made by the browser's print.
+7. Nothing has to be kept in step by hand: sections, titles, notes and slide numbers are read from
+   the markup.
+8. The canvas's own interface has the light and dark theme of prototype-canvas.
+
+## Non-goals for this version
+
+- Editing on the canvas (dragging, resizing, typing into a slide). The agent changes the file.
+- A `.pptx` export. See "Open for the owner".
+- Builds and transitions (an element that appears on a key press). A slide must survive as a still;
+  a reserved attribute can be added later without breaking a deck.
+- A slide size other than 1920 x 1080.
+- Themes or layouts for slides. The kit never styles a slide; the look comes from the project's
+  own stylesheet and design system.
+- Notes pages in the PDF, a recording, a remote control, following along on the audience's devices.
+- A command-line checker, a server, tools an agent calls over a protocol.
+
+## Anti-goals
+
+- A deck that needs anything installed, generated or fetched before it opens.
+- A second place (a slide list, a manifest, a JavaScript array) that repeats what the markup says.
+- The kit's interface restyled by a deck's stylesheet, or a slide restyled by the kit.
+- A check so noisy that its warnings are ignored: every rule is one the owner already applies.
+- Any project's name, slide, figure or screenshot in this repository.
+
+## Constraints
+
+- Plain HTML, CSS and JavaScript. No framework, build step, dependency or network request.
+- The smallest thing that meets the goals. No test for the interface; the evidence is the demo
+  deck, opened from a file at 1366 x 768 and 2560 x 1440, driven and looked at critically, and a
+  faults deck that must list one of every fault.
+- Everything committed is written for public readers.
+- The repository becomes public, and a live demo is switched on, only on the owner's word.
+
+## Approaches
+
+| Approach | What it is | Verdict |
+|---|---|---|
+| **A. Port prototype-canvas's engine into a sibling kit** | Copy the parts that are not about prototypes (the camera, the top bar and panels in their shadow root, the theme, the review with its pins and previews, the faults list, the copy-out). Replace the contract and everything about flow: no arrows, states, options or play paths; add the slide check, present, the presenter window and print | **Chosen.** The parts tuned on real boards are kept, and the contract can fit a deck instead of bending a prototype's |
+| B. Extract a shared core now, and build both kits on it | One engine file used by both kits | Rejected for now. This is the second use; the shared part is extracted at the third canvas, when two real kits show where the seam is. "Duplication is far cheaper than the wrong abstraction" (Metz); "two instances of similar code do not require refactoring" (the rule of three). Cost of waiting, as a fact: a fix to the review or the camera is made twice until then |
+| C. Add a deck mode to prototype-canvas | One kit, two kinds of board | Rejected: a released contract would grow by attributes half its boards never use, and its rules page would teach an agent both |
+| D. Adopt an open tool | open-slide, frontend-slides and others (`docs/research/similar-tools.md`) | Rejected: open-slide is React, Vite and npm with a dev server; the single-file skills have no check and no review |
+| E. Extend the owner's existing deck engine | Slides as entries of a JavaScript array, drawn by builders | Rejected: the array is the second place the anti-goals forbid, and its PPTX export loads two libraries from a network |
+
+What the family shares is the part that is costly to change later, the contract's shape: the same
+review text, the same fault list, the same three calls on `window`. The code under it can be merged
+later without breaking a deck or a board.
+
+## What a deck looks like
+
+```html
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>A second branch for the Tool Library</title>
+  <link rel="stylesheet" href="kit/canvas.css">
+  <link rel="stylesheet" href="deck.css">          <!-- the slides' own look -->
+  <script src="kit/canvas.js" defer></script>
+</head>
+<body>
+  <div data-pres-section="Why now">
+    <section id="waiting" data-pres-slide data-pres-status="approved">
+      <h2 data-pres-title>One member in three now waits more than a week for a drill</h2>
+      <figure data-pres-exhibit><!-- a chart, a table, a diagram or a screen --></figure>
+      <p data-pres-source>Source: loan register, January to October</p>
+      <template data-pres-notes>Say where the count comes from before the chart.</template>
+    </section>
+  </div>
+</body>
+</html>
+```
+
+The page still reads as a plain document if the script does not run: the slides follow each other
+down the page, which is also the reading view for someone who was sent the link.
+
+## The contract
+
+These names are the public interface. Renaming one is a breaking change with a new version and a
+line in `CHANGELOG.md`. Anything else that starts with `data-pres-` is reported as a typing mistake.
+
+**Outside the slides**
+
+| Markup | Meaning |
+|---|---|
+| `<title>` | The deck's name in the top bar |
+| `<html lang>` | The deck's language; the check reads it for the word "and" |
+| `<div data-pres-section="Name">` | A section: a row of the canvas and a group in the storyline. Every slide sits inside one |
+
+**On a slide**
+
+| Attribute | Meaning |
+|---|---|
+| `data-pres-slide` | Marks the slide: a fixed 1920 x 1080 box that the kit scales |
+| `id` | The slide's id: unique, used in links and in reviews |
+| `data-pres-status="draft"` or `"approved"` | Where the slide stands. Missing means `draft` |
+| `<template data-pres-notes>` as a child | The speaker notes: shown when the slide is selected and in the presenter window. Text, lists and links |
+
+**Inside a slide**
+
+| Attribute | Meaning |
+|---|---|
+| `data-pres-title` | The element that holds the slide's title. Every slide has exactly one; it is the slide's name on the canvas and its line in the storyline |
+| `data-pres-exhibit` | The exhibit: the one chart, table, diagram or screen that proves the title |
+| `data-pres-source` | The source line of the exhibit |
+| `data-pres-question="..."` | An open question, for example a figure the agent could not confirm: a marker on the element and a line in the notes. Also allowed on the slide |
+
+**Written by the kit**: `data-pres-theme="light"` or `"dark"` on `<html>`, the theme of the canvas's
+own interface. The kit sets nothing inside a slide except the previews of a review.
+
+**In the page's script**: `window.presCanvas` has `version`, `check()` (the list of faults, each
+with its level, slide id and message), `review()` (the review as text) and `outline()` (the outline
+as text). Nothing else is public.
+
+**Rules for the slides' own stylesheet**, stated in the kit's rules: a slide is always 1920 x 1080,
+so sizes are plain pixels of that canvas; never `vh`, `vw` or `@media`. Selectors are scoped under
+`[data-pres-slide]`. Slide numbers come from a CSS counter, never typed by hand. Fonts are files
+beside the deck. The print rules belong to the kit.
+
+What prototype-canvas has and this drops, because a deck has no flow: destinations and arrows,
+states, options and waiting buttons, tabs, play paths, side screens, the `built` status and the
+build spec.
+
+## The canvas
+
+Built by the kit around the deck's slides; the deck page holds none of it. Its look, controls and
+motion are prototype-canvas's, so the two tools read as one family.
+
+- **Top bar**: the deck's name, Canvas and Present, the markers switch, the theme switch, zoom with
+  "fit", the check badge, "Copy review", and "Save as PDF".
+- **Left panel, the storyline**: the sections and, under each, the numbered titles of its slides
+  with their status marks. Read top to bottom it is the deck's argument. Clicking a title goes to
+  the slide.
+- **The board**: each section is a row of slides in document order, wrapping after six. Each slide
+  carries its number and title above it. Pan, zoom, fit and the keys are prototype-canvas's.
+- **Right panel**, for the selected slide: its title with the word count, section and status; its
+  faults; its notes; its source line; open questions; the comments on single elements; then the
+  review box. With no slide selected: the deck's name, its slides by status, "Copy outline".
+- **Present**: one slide scaled to the window. Arrow keys, Space, Home and End move; `F` is full
+  screen; `P` opens the presenter window (the current slide, the next slide, the notes, a clock and
+  the time elapsed), kept in step with the main window; Escape returns to the canvas.
+- **Save as PDF**: opens the browser's print with the page set to the slide's size, one slide per
+  page, the canvas's interface left out. Reliable in Chrome and Edge only
+  (`docs/research/contract-and-export.md`); the kit says so beside the button in other browsers.
+- **Links**: `deck.html#slide-id` opens the canvas with that slide selected;
+  `deck.html#present:slide-id` opens Present on it.
+
+## The check
+
+The deck checks itself each time it opens, on the rendered page. The badge shows the count; the same
+list is what `presCanvas.check()` returns and what the console prints. Each rule below is one of the
+owner's slide rules or a fault the decks' histories show.
+
+Errors (a deck is not done while it lists one):
+
+- content that is cut off or reaches past the slide's edge
+- an image that did not load
+- a slide with no title, or with two
+- two slides with one id; a slide with no id; a slide outside every section
+- a status that is not in the contract; an attribute that starts with `data-pres-` and is not in
+  the contract
+
+Warnings (correct it, or be sure it is meant):
+
+- a title longer than 15 words; a title with "and" in it (two messages); a title with an em dash
+- more than one exhibit on a slide; an exhibit with no source line
+- text smaller than 22 px on the slide
+- more than 40 words on a slide outside its title, exhibit and source (the explanation belongs in
+  the notes)
+- more than two typefaces in the deck
+- a title that stands at a different place than on the other slides
+- an `approved` slide that still holds an open question
+- content in the page that is outside every slide (it is not shown)
+
+`demo/faults.html` is a deck that holds one of every fault; opened, it must list each one, and the
+demo deck must list none.
+
+## The review
+
+As in prototype-canvas, with the same text, so an agent learns one form. For the selected slide: a
+comment box, "Approve this slide", and "Comment on an element" (a comment, a new text, remove, or
+move among its siblings, each previewed while Markers is on). New here: a slide itself can be marked
+`remove`, or `move before` or `move after` another slide, and the canvas and the storyline show the
+deck in that order while Markers is on. That is how a deck is cut from 22 slides to 12 before the
+agent touches the file.
+
+```text
+Review of "A second branch for the Tool Library" (deck.html)
+- waiting "One member in three now waits more than a week for a drill": approved
+- cost "The second branch costs less than one year of late fees": change. Lead with the fee figure.
+  - p "Source: treasurer's estimate" at `#cost > p:nth-of-type(2)`
+    new text: Source: treasurer's ledger, 2025
+- team "Who we are": change
+  remove
+- ask "We ask the committee for the room and two Saturdays": change
+  move before: cost "The second branch costs less than one year of late fees"
+```
+
+The agent applies it under the rules prototype-canvas already states: only what the review names,
+never an approval the review did not give, nothing changed when a selector and its quote do not
+find the element, the check run again at the end. A note written before its slide changed is held
+back until the owner confirms it. What is typed stays in the browser until it is copied.
+
+## The outline
+
+"Copy outline", or `presCanvas.outline()`: the deck as Markdown, in slide order, each slide with its
+section, id, title, status, the text on it, its source line and its notes. It is what is handed to a
+second reader for the copy (the owner's decks get one before they ship) and what the speaker reads
+from. It says only what the file says. Its headings are part of the contract:
+`# Outline: "<deck>" (<file>)`, one `## <section>`, one `### <number>. <id> "<title>"` per slide.
+
+## What the repository holds
+
+The same shape as prototype-canvas.
+
+| Path | Holds |
+|---|---|
+| `kit/canvas.js`, `kit/canvas.css` | The canvas. The first line of each carries the version |
+| `kit/README.md` | The rules: every attribute, a worked example, the stylesheet rules, how to read the check, what to do with a pasted review. Written for an agent first |
+| `kit/starter.html` | A blank deck with one section and two slides, to copy |
+| `demo/` | The demo deck and its stylesheet, and `faults.html` |
+| `README.md`, `CHANGELOG.md`, `LICENSE` | As in prototype-canvas; MIT |
+| `docs/research/`, `docs/superpowers/` | The research behind each decision; this design and the plan |
+
+A project takes it by copying the `kit/` folder at a tag. A project that uses both canvases gives
+each kit its own folder name. Versions follow Semantic Versioning from `0.1.0`; `1.0.0` after one
+real deck of the owner's has moved to the kit.
+
+## The demo deck
+
+The invented neighbourhood tool library of prototype-canvas's demo, asking its committee for a
+second branch: about ten slides in three sections, with a chart, a table, a diagram and a drawn
+screen as exhibits, all three statuses of a review in play, one open question, and notes on every
+slide. Its look draws on the owner's design reference (the slides guide and the guide on avoiding
+generic design); the values are copied into `demo/deck.css`, nothing is linked.
+
+## Calls made here; the owner has not decided these
+
+| Call | Reason |
+|---|---|
+| Prefix `data-pres-`, script object `presCanvas` | The fewest public uses of the candidates; `data-deck-` is in wide use (`docs/research/contract-and-export.md`) |
+| Two statuses, `draft` and `approved` | A slide has no "built" stage |
+| A slide can be removed or moved in the review | It is the deck's counterpart of the prototype's arrows: the canvas earns its place by letting the storyline be reshaped before the file is touched |
+| The outline replaces the build spec | A deck is handed to a reader and a speaker, not to a builder |
+| Sections are required | They are the rows of the canvas and the chapters of the storyline |
+| 40 words and 22 px as the limits | 22 px is the owner's own floor; 40 words is a starting figure, to be tried on the demo and on one real deck before `1.0.0` |
+| No builds, one slide size, no notes pages in the PDF | Each can be added later without breaking a deck |
+
+## Open for the owner
+
+1. **Is a PDF enough to hand over, or do recipients need a `.pptx` they can edit?** This design says
+   PDF only. An editable `.pptx` needs a library and a Node step or a served page, which breaks "a
+   deck opens from a file with nothing installed", and it makes a second copy of the deck that
+   drifts from the HTML the moment someone edits it. If it is needed, it becomes a separate export
+   script outside the kit, after this version.
+
+## Left to the builder
+
+- Which parts of prototype-canvas's `canvas.js` are copied, and every name not in the contract.
+- How the presenter window is kept in step for a page opened from a file.
+- How "cut off" and "a different place" are measured, and the wording of each fault.
+- The exact look of the storyline panel, within prototype-canvas's two themes.
+- The demo's slides and copy.
+
+## After approval
+
+The owner's rule is that an interface is prototyped before it is built. So first a small board,
+made with prototype-canvas itself, of this tool's four screens (the canvas, a slide selected,
+Present, the presenter window); then the plan; then the build.
