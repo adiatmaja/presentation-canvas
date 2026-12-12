@@ -155,6 +155,7 @@ line in `CHANGELOG.md`. Anything else that starts with `data-pres-` is reported 
 | `data-pres-exhibit` | The exhibit: the one chart, table, diagram or screen that proves the title |
 | `data-pres-source` | The source line of the exhibit |
 | `data-pres-question="..."` | An open question, for example a figure the agent could not confirm: a marker on the element and a line in the notes. Also allowed on the slide |
+| `data-pres-bleed` | A bleed: the element is cut on purpose (a photo cropped by its frame, a large numeral running off the slide), so the check does not list it as cut off. It takes no value and changes nothing on screen |
 
 **Written by the kit**: `data-pres-theme="light"` or `"dark"` on `<html>`, the theme of the canvas's
 own interface. The kit sets nothing inside a slide except the previews of a review.
