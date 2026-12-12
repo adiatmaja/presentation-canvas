@@ -310,6 +310,7 @@
 @font-face { font-family: "Inter"; src: url("fonts/Inter.woff2") format("woff2"); font-weight: 400 600; font-display: block; }
 @font-face { font-family: "Anton"; src: url("fonts/Anton-Regular.woff2") format("woff2"); font-weight: 400; font-display: block; }
 @font-face { font-family: "Archivo"; src: url("fonts/Archivo.woff2") format("woff2"); font-weight: 400 600; font-display: block; }
+@font-face { font-family: "Albert Sans"; src: url("fonts/AlbertSans.woff2") format("woff2"); font-weight: 400 600; font-display: block; }
 /* Registered so a tab bar's two edges, and a tooltip's place and width, can travel separately. */
 @property --tb-l { syntax: "<length>"; inherits: true; initial-value: 0px; }
 @property --tb-r { syntax: "<length>"; inherits: true; initial-value: 0px; }
@@ -592,3 +593,84 @@
 [data-proto-frame].w-e .lk-key { width: var(--h); height: var(--h); }
 [data-proto-frame].w-e .lk-key.on { background: var(--black); color: var(--paper); }
 
+/* ---------- Look F: dusk dot screen. pages/ember, pages/glow, palette A02 tangerine-soot ---------- */
+[data-proto-frame].w-f {
+  --soot: #120806;                      /* A02 stop 5, its paper */
+  --text: #f4f0ea;                      /* ember; 17.4:1 on soot */
+  --text-2: #bdb5ab;                    /* ember; 9.8:1 on soot */
+  --ember: #ff9b3d;                     /* A02 stop 2; 9.4:1 on soot */
+  --ok: #86dba6;                        /* ember's one done state; 11.9:1 on soot */
+  --raised: #2a1a12;                    /* every control's fill; text on it 14.7:1 */
+  --raised-2: #4a2e1d;                  /* the chosen tab */
+  --h: 36px; --cut: var(--ember); --cut-w: 2px; --tb-in: 4px; --tg-surface: var(--raised);
+  --page: var(--soot); --ground: var(--soot); --ink: var(--text); --tint: rgb(255 155 61 / .35);
+  --sans: "Albert Sans", sans-serif;
+  font: 400 15px/1.45 var(--sans); color: var(--text);
+}
+[data-proto-frame].w-f .lk-in { background: var(--soot); }
+/* The one glass panel: the bar floats over the dusk. */
+[data-proto-frame].w-f .lk-bar {
+  top: 16px; left: 24px; right: 24px; height: 64px; padding: 0 14px 0 24px; border-radius: 32px;
+  background: rgb(18 8 6 / .8); border: 1px solid rgb(255 255 255 / .1);
+  -webkit-backdrop-filter: blur(14px) saturate(1.2); backdrop-filter: blur(14px) saturate(1.2);
+  box-shadow: 0 18px 40px -18px rgb(0 0 0 / .7);
+}
+[data-proto-frame].w-f .lk-dn { font: 600 18px/1.2 var(--sans); letter-spacing: -.01em; }
+[data-proto-frame].w-f .lk-file { font-size: 13px; color: var(--text-2); }
+[data-proto-frame].w-f :is(.lk-btn, .lk-tab, .lk-key) { font: 500 14px/1 var(--sans); }
+[data-proto-frame].w-f :is(.lk-btn, .lk-tb, .lk-key) { border-radius: 999px; }
+[data-proto-frame].w-f :is(.lk-btn, .lk-tb) { background: var(--raised); }
+[data-proto-frame].w-f .lk-btn { padding: 0 16px; transition: background-color 200ms linear; }
+[data-proto-frame].w-f .lk-btn:hover { background: var(--raised-2); }
+[data-proto-frame].w-f .lk-btn .i { color: var(--text-2); }
+[data-proto-frame].w-f .lk-btn.lk-primary { background: var(--text); color: #14100d; }
+[data-proto-frame].w-f .lk-btn.lk-primary .i { color: inherit; }
+[data-proto-frame].w-f .lk-btn.lk-primary:hover { background: #ffffff; }
+[data-proto-frame].w-f .lk-count { color: var(--ember); font-weight: 600; }
+[data-proto-frame].w-f .lk-tb-pill { background: var(--raised-2); border-radius: 999px; }
+[data-proto-frame].w-f .lk-tab { color: var(--text-2); }
+[data-proto-frame].w-f .lk-tab:hover, [data-proto-frame].w-f .lk-tab[aria-selected="true"] { color: var(--text); }
+[data-proto-frame].w-f :focus-visible { outline: 2px solid var(--ember); outline-offset: 3px; }
+[data-proto-frame].w-f .lk-tb .lk-tab:focus-visible { outline-offset: -4px; border-radius: 999px; }
+
+[data-proto-frame].w-f .lk-deck { padding: 96px 24px 72px; }
+/* The dusk sits in the scroll, so the slides pass under the glass bar. */
+[data-proto-frame].w-f .lk-dots { position: absolute; display: block; pointer-events: none; }
+[data-proto-frame].w-f .lk-sky { top: 0; left: 0; width: 100%; height: 176px; }
+[data-proto-frame].w-f .lk-head { position: relative; height: 70px; padding: 0 4px; }
+[data-proto-frame].w-f .lk-sum { font-size: 15px; font-weight: 500; }
+[data-proto-frame].w-f .lk-sec { margin-top: 26px; }
+[data-proto-frame].w-f .lk-sec-h { position: relative; display: flex; align-items: baseline; gap: 14px; height: 64px; padding: 20px 20px 0; margin-bottom: 20px; border-radius: 18px; overflow: hidden; background: #1a0b07; }
+[data-proto-frame].w-f .lk-sec-h .lk-dots { inset: 0; width: 100%; height: 100%; }
+[data-proto-frame].w-f .lk-sec-h :is(h3, p) { position: relative; }
+[data-proto-frame].w-f .lk-sec-h h3 { font: 500 24px/1 var(--sans); letter-spacing: -.03em; }
+[data-proto-frame].w-f .lk-sec-h p { font-size: 14px; color: var(--text-2); }
+[data-proto-frame].w-f .lk-grid { gap: 30px 24px; padding: 0 4px; }
+[data-proto-frame].w-f .lk-pic img { border-radius: 6px; }
+[data-proto-frame].w-f .lk-t { gap: 12px; margin-top: 14px; }
+[data-proto-frame].w-f .lk-no { min-width: 34px; font: 500 28px/.9 var(--sans); letter-spacing: -.04em; }
+[data-proto-frame].w-f .lk-tt { font-size: 15px; line-height: 1.4; }
+[data-proto-frame].w-f .lk-meta { padding: 8px 0 0 46px; }
+/* State chips: a filled dot is done, a hollow dot is open; orange marks what needs the owner. */
+[data-proto-frame].w-f .lk-st { height: 26px; padding: 0 11px 0 9px; border-radius: 999px; font-size: 13px; font-weight: 500; background: rgb(255 255 255 / .06); color: var(--text-2); }
+[data-proto-frame].w-f .lk-st .i { display: none; }
+[data-proto-frame].w-f .lk-st::before { content: ""; width: 7px; height: 7px; border-radius: 50%; border: 1.5px solid currentColor; }
+[data-proto-frame].w-f .lk-st.ok { background: rgb(134 219 166 / .12); color: var(--ok); }
+[data-proto-frame].w-f .lk-st.ok::before { background: currentColor; }
+[data-proto-frame].w-f .lk-st.q { background: rgb(255 155 61 / .12); color: var(--ember); }
+[data-proto-frame].w-f .lk-st.q::before { display: none; }
+[data-proto-frame].w-f .lk-st.q .i { display: block; }
+[data-proto-frame].w-f .lk-ib { color: var(--text-2); border-radius: 50%; transition: color 120ms linear; }
+[data-proto-frame].w-f .lk-ib:hover, [data-proto-frame].w-f .lk-ib:focus-visible { color: var(--text); }
+[data-proto-frame].w-f .lk-tools:not(.lk-tg) .lk-ib { background: var(--raised); }
+[data-proto-frame].w-f .lk-grip { cursor: grab; }
+[data-proto-frame].w-f .lk-tg-tip { color: var(--text); }
+[data-proto-frame].w-f .lk-cut { height: 26px; padding: 0 11px; border-radius: 999px; background: rgb(255 155 61 / .12); color: var(--ember); font-size: 13px; font-weight: 600; }
+[data-proto-frame].w-f .is-cut .lk-pic img { opacity: .35; }
+[data-proto-frame].w-f .is-cut .lk-tt { color: var(--text-2); }
+
+[data-proto-frame].w-f .lk-looks { right: 28px; bottom: 24px; gap: 4px; padding: 5px 5px 5px 16px; border-radius: 999px; background: var(--raised); border: 1px solid rgb(255 255 255 / .1); font: 500 14px/1 var(--sans); color: var(--text-2); }
+[data-proto-frame].w-f .lk-looks > span:first-child { margin-right: 8px; }
+[data-proto-frame].w-f .lk-key { width: var(--h); height: var(--h); color: var(--text-2); }
+[data-proto-frame].w-f .lk-key:hover { color: var(--text); }
+[data-proto-frame].w-f .lk-key.on { background: var(--raised-2); color: var(--text); }
