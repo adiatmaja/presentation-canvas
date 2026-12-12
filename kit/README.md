@@ -318,6 +318,9 @@ In Present, one slide fills the window. Keys:
 | `P` | Open the presenter window: the current slide, the next slide, the notes, a clock and the time elapsed, kept in step with the main window |
 | Escape | Back to the canvas |
 
+The same keys work in the presenter window and move both windows, except `F` and `P`; there `B`
+blanks the main window and the presenter window says so.
+
 Save as PDF opens the browser's print, with the page set to the slide's size and one slide to a
 page, the canvas's interface left out. The PDF is the file as written: a review's removals, moves
 and new texts are not in it. The page size is reliable in Chrome and Edge only.

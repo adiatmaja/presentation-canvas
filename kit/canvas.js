@@ -1229,7 +1229,7 @@
       readout.hidden = !typed;
       readout.textContent = 'Go to slide ' + typed;
     }
-    function setBlank(on) { blanked = on; blank.hidden = !on; }
+    function setBlank(on) { blanked = on; blank.hidden = !on; tellPresenter(); }
     function jumpTyped() {
       const list = view.shown, id = list[clamp(+typed, 1, list.length) - 1];
       setTyped('');
@@ -1256,7 +1256,7 @@
     // A page opened from a file has the origin "null", so messages go to '*' and are taken only from that window.
     let presenterWin = null;
     function tellPresenter() {
-      if (presenterWin && !presenterWin.closed && current) presenterWin.postMessage({ [MSG]: 'slide', id: current, list: view.shown }, '*');
+      if (presenterWin && !presenterWin.closed) presenterWin.postMessage({ [MSG]: 'slide', id: current, list: view.shown, blank: blanked }, '*');
     }
     function openPresenter() {
       if (presenterWin && !presenterWin.closed) { presenterWin.focus(); tellPresenter(); return; }
@@ -1267,6 +1267,7 @@
       const d = e.data;
       if (!presenterWin || e.source !== presenterWin || !d || typeof d !== 'object') return;
       if (d[MSG] === 'ready') tellPresenter();
+      else if (d[MSG] === 'blank' && mode === 'present') setBlank(!!d.on);
       else if (d[MSG] === 'go' && F[d.id] && onBoard(d.id)) {
         if (mode !== 'present') present(d.id); else if (d.id !== current) showSlide(d.id, true);
       }
@@ -2486,7 +2487,10 @@
     side.append(nextHead, next, notesHead, notes);
     const slides = make('div', 'pres-pv-slides');
     slides.appendChild(make('slot'));
-    shell.append(bar, now, side, slides);
+    const readout = make('div', 'pres-typed');
+    readout.hidden = true;
+    readout.setAttribute('role', 'status');
+    shell.append(bar, now, side, slides, readout);
     shadow.append(link, shell);
     document.body.appendChild(host);
     root.classList.add('pres-on', 'pres-presenter');
@@ -2507,6 +2511,8 @@
     // Alone, the order is the file's with the review as the main window last showed it.
     let list = deckView(deck, prefs.get('markers', true) !== false).shown, at = null;
     const opener = () => (window.opener && !window.opener.closed ? window.opener : null);
+    const tell = (type, more) => { const main = opener(); if (main) main.postMessage({ [MSG]: type, ...more }, '*'); };
+    let blankMain = false, typed = '';   // blankMain: the main window's B, as it last said
     // A slide placed over a stage: scaled to fit it, centred, at its own 1920 x 1080 inside.
     function place(id, stage) {
       if (!id) return;
@@ -2527,26 +2533,44 @@
       place(id, now);
       place(after, next);
     }
-    function go(by) {
-      const i = list.indexOf(at), to = by === -Infinity ? list[0] : by === Infinity ? list[list.length - 1] : list[clamp(i + by, 0, list.length - 1)];
+    function goTo(to) {
       if (!to || to === at) return;
       show(to);
-      const main = opener();
-      if (main) main.postMessage({ [MSG]: 'go', id: to }, '*');
+      tell('go', { id: to });
     }
+    const go = by => goTo(by === -Infinity ? list[0] : by === Infinity ? list[list.length - 1] : list[clamp(list.indexOf(at) + by, 0, list.length - 1)]);
+    function setTyped(digits) {
+      typed = digits;
+      readout.hidden = !typed;
+      readout.textContent = 'Go to slide ' + typed;
+    }
+    // The main window's keys, from here: they move both windows; B blanks the main one. F and P stay there.
     const KEYS = { ArrowRight: 1, ArrowDown: 1, ' ': 1, PageDown: 1, ArrowLeft: -1, ArrowUp: -1, PageUp: -1, Home: -Infinity, End: Infinity };
     window.addEventListener('keydown', e => {
-      if (e.ctrlKey || e.metaKey || e.altKey || !(e.key in KEYS)) return;
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
       const t = e.composedPath()[0];
       if (t instanceof Element && t.closest('button') && (e.key === ' ' || e.key === 'Enter')) return;
+      const key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+      if (blankMain && opener()) tell('blank', { on: false });   // any key brings the slide back, and does only that
+      else if (/^\d$/.test(key)) setTyped((typed + key).slice(-3));
+      else if (typed && key === 'Backspace') setTyped(typed.slice(0, -1));
+      else if (typed && key === 'Enter') { const to = list[clamp(+typed, 1, list.length) - 1]; setTyped(''); goTo(to); }
+      else if (typed && key === 'Escape') setTyped('');
+      else if (key in KEYS) { setTyped(''); go(KEYS[key]); }
+      else if (key === 'b' && opener()) tell('blank', { on: true });
+      else return;
       e.preventDefault();
-      go(KEYS[e.key]);
     });
     window.addEventListener('message', e => {
       const d = e.data;
-      if (!window.opener || e.source !== window.opener || !d || typeof d !== 'object' || d[MSG] !== 'slide') return;
-      if (Array.isArray(d.list)) list = d.list.filter(id => F[id]);
-      show(d.id);
+      if (!window.opener || e.source !== window.opener || !d || typeof d !== 'object' || typeof d[MSG] !== 'string') return;
+      if (d[MSG] === 'slide') {
+        const was = list.join('\n');
+        if (Array.isArray(d.list)) list = d.list.filter(id => F[id]);
+        blankMain = d.blank === true;
+        if (d.id !== at || list.join('\n') !== was) show(d.id);   // the same slide again keeps the notes where they were scrolled
+      }
+      tick();
     });
 
     let started = Date.now();
@@ -2556,8 +2580,9 @@
       const s = Math.floor((Date.now() - started) / 1000), h = Math.floor(s / 3600);
       clock.textContent = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
       elapsed.textContent = (h ? h + ':' : '') + two(Math.floor(s / 60) % 60) + ':' + two(s % 60);
-      state.textContent = opener() ? 'In step with the window you present from' : 'Not connected: the keys move this window only. Open it with P while presenting.';
-      state.classList.toggle('pres-pv-alone', !opener());
+      state.textContent = !opener() ? 'Not connected: the keys move this window only. Open it with P while presenting.'
+        : blankMain ? 'The window you present from is blank. Any key brings the slide back.' : 'In step with the window you present from';
+      state.classList.toggle('pres-pv-alone', !opener() || blankMain);   // both need the speaker's eye
     }
     function begin() {
       if (!shell.hidden) return;

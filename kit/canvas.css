@@ -711,6 +711,8 @@ html.pres-on.pres-reading [data-pres-slide][data-pres-slide] { visibility: visib
 .pres-pv-notes :where(ul, ol) { padding-left: 1.2em; }
 .pres-pv-none { color: var(--pres-ink-3); }
 .pres-pv-slides { position: absolute; inset: 0; z-index: 1; display: block; pointer-events: none; }
+/* The digits typed for a jump: in the middle of the bar, clear of the state line and the clock. */
+.pres-pv > .pres-typed { top: 10px; right: auto; left: 50%; transform: translateX(-50%); }
 
 
 /* ========================================================================== */
