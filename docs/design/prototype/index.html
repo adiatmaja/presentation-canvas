@@ -56,7 +56,7 @@
 </nav>
 
 <div data-proto-section="Deck">
-  <section id="deck" data-proto-frame="desktop" data-proto-name="Deck, Slides" class="lk w-f">
+  <section id="deck" data-proto-frame="desktop" data-proto-name="Deck, Slides" class="lk">
     <template data-proto-note><p><b>What this screen is for.</b> Seeing the whole deck at once, slide by slide, with the review applied. The moon or sun in the bar flips the board between dark and light.</p></template>
     <div class="lk-in">
     <header class="lk-bar">
@@ -68,6 +68,7 @@
         <button type="button" class="lk-btn lk-primary" data-proto-to="present" data-proto-kind="back"><svg class="i" aria-hidden="true"><use href="#i-play"/></svg><span>Present</span></button>
       </div>
     </header>
+    <div class="lk-body">
     <main class="lk-deck" data-proto-scroll>
       <div class="lk-head">
         <p class="lk-sum">10 slides, 6 approved, 4 draft</p>
@@ -140,6 +141,7 @@
         </ol>
       </section>
     </main>
+    </div>
     <span class="lk-tip" aria-hidden="true"></span>
     </div>
   </section>
@@ -722,7 +724,7 @@
 
 <script>
 // The moving controls: switches, Share's menu, the theme button and the tooltips
-// (design-reference components tab-bar and tooltip-group). The board works without it.
+// (design-reference components tab-bar, tooltip-group, account-menu). The board works without it.
 (() => {
   const still = matchMedia('(prefers-reduced-motion: reduce)');
   // The board scales frames; positions are worked out in the frame's own px.
@@ -730,10 +732,12 @@
     const a = el.getBoundingClientRect(), b = inside.getBoundingClientRect(), k = b.width / inside.offsetWidth || 1;
     return { x: (a.left - b.left) / k, y: (a.top - b.top) / k, w: a.width / k, h: a.height / k };
   };
+  const goesAway = t => /^[^@\s]/.test(t.getAttribute('data-proto-to') || '');
 
   // Switch: the chosen block's two edges travel at different speeds, the one facing the new item first.
+  // A tab that leads to another frame does not move the pill: the kit leaves this frame instead.
   document.querySelectorAll('.lk-tb').forEach(bar => {
-    const tabs = [...bar.querySelectorAll('.lk-tab')];
+    const tabs = [...bar.querySelectorAll('.lk-tab')], frame = bar.closest('[data-proto-frame]');
     let current = tabs.findIndex(t => t.getAttribute('aria-selected') === 'true');
     const place = (i, animate) => {
       if (!animate) bar.classList.add('is-placing');
@@ -748,12 +752,17 @@
       tabs.forEach((t, k) => { t.setAttribute('aria-selected', String(k === i)); t.tabIndex = k === i ? 0 : -1; });
       if (focus) tabs[i].focus();
     };
-    tabs.forEach((t, i) => t.addEventListener('click', () => select(i, false)));
+    tabs.forEach((t, i) => t.addEventListener('click', () => { if (!goesAway(t)) select(i, false); }));
     bar.addEventListener('keydown', e => {
       const n = tabs.length;
       const to = { ArrowRight: (current + 1) % n, ArrowLeft: (current - 1 + n) % n, Home: 0, End: n - 1 }[e.key];
-      if (to !== undefined) { e.preventDefault(); select(to, true); }
+      if (to !== undefined) { e.preventDefault(); goesAway(tabs[to]) ? tabs[to].focus() : select(to, true); }
     });
+    // A tab that changes the frame's state follows that state, however it was reached.
+    new MutationObserver(() => {
+      const i = tabs.findIndex(t => t.getAttribute('data-proto-to') === '@' + frame.getAttribute('data-proto-state'));
+      if (i !== -1 && i !== current) select(i, false);
+    }).observe(frame, { attributes: true, attributeFilter: ['data-proto-state'] });
     // A frame hidden by the board (Play shows one at a time) has no layout; place again when it returns.
     new ResizeObserver(() => place(current, false)).observe(bar);
     document.fonts.ready.then(() => place(current, false));
@@ -773,6 +782,7 @@
       root.classList.remove('is-open'); menu.inert = true; btn.setAttribute('aria-expanded', 'false');
       if (focusBtn) btn.focus();
     };
+    if (isOpen()) menu.inert = false;
     btn.addEventListener('click', e => isOpen() ? close(false) : open(e.detail === 0));
     root.addEventListener('keydown', e => {
       if (e.key === 'Escape' && isOpen()) { e.stopPropagation(); close(true); }
@@ -787,24 +797,23 @@
     document.addEventListener('pointerdown', e => { if (!root.contains(e.target)) close(false); });
   });
 
-  // Theme: each frame opens dark and flips on its own; the glyph shows the theme it leads to.
-  document.querySelectorAll('.lk-theme').forEach(btn => {
-    const frame = btn.closest('[data-proto-frame]');
-    const sync = () => {
-      const light = frame.classList.contains('is-light');
-      const words = light ? 'Dark theme' : 'Light theme';
+  // Theme: one for the whole board, dark until a theme button is pressed; it lasts while the page is open.
+  const themeButtons = [...document.querySelectorAll('.lk-theme')];
+  const syncTheme = () => {
+    const words = document.body.classList.contains('lk-light') ? 'Dark theme' : 'Light theme';
+    themeButtons.forEach(btn => {
       btn.setAttribute('aria-label', words); btn.dataset.tip = words;
       btn.dispatchEvent(new CustomEvent('lk-tip-text', { bubbles: true }));
-    };
-    btn.addEventListener('click', () => { frame.classList.toggle('is-light'); sync(); });
-    sync();
-  });
+    });
+  };
+  themeButtons.forEach(btn => btn.addEventListener('click', () => { document.body.classList.toggle('lk-light'); syncTheme(); }));
+  syncTheme();
 
-  // One tooltip per frame for every [data-tip] outside F's tooltip groups: above its target, below
-  // it in the bar, and sliding to a neighbour when the pointer moves on within the hop time.
+  // One tooltip per frame for every [data-tip] outside a tooltip group: above its target, below
+  // it near the top, and sliding to a neighbour when the pointer moves on within the hop time.
   document.querySelectorAll('[data-proto-frame].lk').forEach(frame => {
     const inner = frame.querySelector('.lk-in'), tip = frame.querySelector('.lk-tip');
-    if (!tip) return;
+    if (!inner || !tip) return;
     let current = null, leave = 0;
     const show = el => {
       clearTimeout(leave);
@@ -831,23 +840,23 @@
       el.addEventListener('lk-tip-text', () => { if (current === el) show(el); });
     });
     frame.addEventListener('keydown', e => { if (e.key === 'Escape' && current) hide(); });
-    frame.querySelector('.lk-deck').addEventListener('scroll', hide, { passive: true });
+    frame.querySelectorAll('.lk-deck, .lk-tray-b, .lk-read').forEach(s => s.addEventListener('scroll', hide, { passive: true }));
   });
 
-  // F's tooltip group: one tooltip per group rises out of a button and hops to its neighbour.
+  // Tooltip group: one tooltip per group rises out of a button and hops to its neighbour.
   document.querySelectorAll('.lk-tg').forEach(root => {
     const btns = [...root.querySelectorAll('.lk-ib')], tip = root.querySelector('.lk-tg-tip');
     const ruler = document.createElement('span');
     ruler.className = 'lk-tg-measure'; ruler.setAttribute('aria-hidden', 'true'); root.append(ruler);
-    const view = root.closest('.lk-deck') || root.closest('.lk-in');
+    const view = root.closest('.lk-deck, .lk-tray, .lk-read') || root.closest('.lk-in');
     let current = -1, swap = 0;
     const text = i => btns[i].dataset.tip;
     const place = i => {
       ruler.textContent = text(i);
       const w = Math.ceil(ruler.offsetWidth) + 28;
-      // Kept inside the visible deck, so the last column's tooltip is not cut by the frame's edge.
+      // Kept inside the visible area, so a tooltip at the right edge is not cut by it.
       const g = box(root, view), room = view.clientWidth - 8 - g.x;
-      const x = Math.min(btns[i].offsetLeft + btns[i].offsetWidth / 2 - w / 2, room - w);
+      const x = Math.max(8 - g.x, Math.min(btns[i].offsetLeft + btns[i].offsetWidth / 2 - w / 2, room - w));
       root.style.setProperty('--tg-w', w + 'px');
       root.style.setProperty('--tg-x', x + 'px');
     };
