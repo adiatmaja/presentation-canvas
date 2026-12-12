@@ -237,6 +237,7 @@ html.pres-on.pres-reading [data-pres-slide][data-pres-slide] { visibility: visib
 .pres-popover > .pres-quiet { display: block; padding: .4em 1em; }   /* a one-line note */
 .pres-quiet { color: var(--pres-ink-3); font-weight: 400; }
 .pres-status { flex: none; width: 1em; height: 1em; min-width: 12px; min-height: 12px; color: var(--pres-ink-2); }
+.pres-status.pres-status-mine, .pres-name .pres-status.pres-status-mine { color: var(--pres-mark); }   /* approved in this review */
 /* A comment or approval written before its slide changed: in the branch colour, which holds 3 on
    the ground, a hovered row and the selected-row tint (5.42 / 4.75 / 4.56; dark 5.26 / 4.54 / 4.46). */
 .pres-changed { flex: none; width: 1em; height: 1em; min-width: 12px; min-height: 12px; color: var(--pres-branch); }
@@ -503,6 +504,9 @@ html.pres-on.pres-reading [data-pres-slide][data-pres-slide] { visibility: visib
 .pres-right .pres-in-facts { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: .3em 1.25em; margin-top: 1em; margin-bottom: 0; }
 .pres-right .pres-in-facts > dt { display: block; margin: 0; }
 .pres-right .pres-in-facts > dd { display: flex; flex-wrap: wrap; align-items: center; gap: 0 .5em; min-width: 0; margin: 0; overflow-wrap: break-word; }
+.pres-right .pres-in-facts > dd:has(.pres-in-status) { flex-wrap: nowrap; align-items: flex-start; }
+.pres-right .pres-in-facts .pres-in-status { min-width: 0; }
+.pres-right .pres-in-facts > dd > .pres-status { margin-top: .22em; }
 
 /* The notes are the deck author's own HTML: it wraps, and nothing in it is wider than the panel. */
 .pres-right .pres-in-note { display: block; margin-top: 1.25em; overflow-wrap: break-word; }

@@ -652,16 +652,25 @@
   }
 
   // The status of a slide as a mark that never relies on colour: an open ring (draft), a ring with
-  // a tick (approved).
-  function statusMark(status) {
+  // a tick (approved in the file), a filled disc with a tick (approved in this review only).
+  function statusMark(status, mine) {
     const svg = document.createElementNS(SVG, 'svg');
-    svg.setAttribute('class', 'pres-status');
+    svg.setAttribute('class', 'pres-status' + (mine ? ' pres-status-mine' : ''));
     svg.setAttribute('viewBox', '0 0 12 12');
     svg.setAttribute('aria-hidden', 'true');
+    if (mine) {
+      svg.innerHTML = '<circle cx="6" cy="6" r="5.4" fill="currentColor"/><path d="M3.6 6.2 5.3 7.9 8.5 4.3" fill="none" style="stroke: var(--pres-on-mark)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>';
+      return svg;
+    }
     svg.innerHTML = '<circle cx="6" cy="6" r="4.75" fill="none" stroke="currentColor" stroke-width="1.25"/>' + (status === 'approved'
       ? '<path d="M3.6 6.2 5.3 7.9 8.5 4.3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>' : '');
     return svg;
   }
+  // Approved in the review and not yet in the file: the agent writes it when it applies the review.
+  const approvedHere = (f, id) => {
+    const entry = reviewStore.get(id);
+    return f.status !== 'approved' && entry.approved && entry.remove !== true && !reviewStore.old(id);
+  };
   // A slide the review moved: two arrows trading places. With words it is read out; without, hidden.
   function movedMark(words) {
     const svg = document.createElementNS(SVG, 'svg');
@@ -853,9 +862,17 @@
       if (attr(f.el, 'question')) name.appendChild(make('span', 'pres-ask', '?'));
       name.appendChild(moved);
       idOf.set(name, id);
-      parts[id] = { box, name, number, moved };
+      parts[id] = { box, name, number, moved, mine: false };
       over.append(box, name);
     });
+    function syncApproved() {
+      ids.forEach(id => {
+        const o = parts[id], mine = approvedHere(F[id], id);
+        if (o.mine !== mine) { o.mine = mine; o.name.firstChild.replaceWith(statusMark(F[id].status, mine)); }
+      });
+    }
+    syncApproved();
+    reviewStore.onChange(syncApproved);
 
     // ---------- Sections and where each slide stands ----------
     // A section is a block of rows, six slides to a row, in the order shown: with Markers on it is the
@@ -1885,9 +1902,10 @@
           if (mine.length) marks.appendChild(faultMark(mine));
           if (moved) marks.appendChild(movedMark('Moved in your review'));
           if (old) marks.appendChild(changedMark('Changed since your review'));
-          marks.appendChild(statusMark(f.status));
+          const byYou = approvedHere(f, id);
+          marks.appendChild(statusMark(f.status, byYou));
           row.append(make('span', 'pres-left-number', view.numbers.get(id) || ''), make('span', 'pres-left-name', f.title || id), marks);
-          row.title = (f.title || id) + ' (' + [f.status, gone && 'removed in your review', moved && 'moved in your review',
+          row.title = (f.title || id) + ' (' + [f.status, byYou && 'approved in your review', gone && 'removed in your review', moved && 'moved in your review',
             old && 'changed since your review', mine.length && (mine.length === 1 ? '1 fault' : mine.length + ' faults')].filter(Boolean).join('; ') + ')';
           row.addEventListener('click', () => ui.focus(id));
           list.appendChild(row);
@@ -1905,7 +1923,8 @@
     };
     legend.append(
       line(statusMark('draft'), 'Draft', 'not agreed yet'),
-      line(statusMark('approved'), 'Approved', 'agreed in a review'),
+      line(statusMark('approved'), 'Approved', 'agreed, and so marked in the file'),
+      line(statusMark('draft', true), 'Approved by you', 'in this review; the file says so once the agent applies it'),
       line(faultMark(null), 'Faults', 'what the check lists on the slide'),
       line(movedMark(), 'Moved', 'placed elsewhere by your review'));
 
@@ -2010,7 +2029,7 @@
       const fact = (name, ...value) => { add(facts, 'dt', 'pres-quiet', name); const dd = add(facts, 'dd'); dd.append(...value); return dd; };
       const placeFact = fact('Slide');
       fact('Section', f.section);
-      fact('Status', statusMark(f.status), STATUS_WORDS[f.status]);
+      const statusFact = fact('Status');
       const words = f.title ? f.title.split(' ').length : 0;
       fact('Title', words + (words === 1 ? ' word' : ' words'));
       const faultsBlock = add(panel, 'section', 'pres-in-block');
@@ -2093,8 +2112,8 @@
       tick.type = 'checkbox';
       tick.checked = entry.approved;
       tick.addEventListener('change', () => reviewStore.set(id, { approved: tick.checked }));
-      approve.append('Approve this slide');
-      live = { id, box, tick, approve, cutBox, steps, where, placeFact, faultsBlock, held, pinBlock, pickButton, pickNote, pins: entry.pins, quiet: false };
+      approve.append(f.status === 'approved' ? 'Approved in the file' : 'Approve this slide');
+      live = { id, box, tick, approve, cutBox, steps, where, placeFact, statusFact, faultsBlock, held, pinBlock, pickButton, pickNote, pins: entry.pins, quiet: false };
       live.sig = pinSig(id);
       pickButton.addEventListener('click', () => {
         if (ui.picking() === id) { ui.unpick(); syncPick(); return; }
@@ -2144,9 +2163,12 @@
       live.cutBox.disabled = old;
       live.steps[0].disabled = old || removed || !s.earlier;
       live.steps[1].disabled = old || removed || !s.later;
-      live.tick.checked = entry.approved && !removed;
-      live.tick.disabled = removed;   // a slide that is to go cannot be approved
-      live.approve.classList.toggle('pres-in-off', removed);
+      // A slide the file already approves has nothing to approve: the switch stays on and still.
+      const inFile = F[id].status === 'approved', mine = approvedHere(F[id], id);
+      live.tick.checked = inFile || (entry.approved && !removed);
+      live.tick.disabled = inFile || removed;   // a slide that is to go cannot be approved
+      live.approve.classList.toggle('pres-in-off', inFile || removed);
+      live.statusFact.replaceChildren(statusMark(F[id].status, mine), make('span', 'pres-in-status', mine ? 'Approved by you; ' + STATUS_WORDS[F[id].status] + ' in the file' : STATUS_WORDS[F[id].status]));
       const said = removed ? 'Removed from the deck' : to ? 'Now ' + to.side + ' “' + cut(F[to.id].title || to.id) + '”' : 'Not moved';
       live.where.textContent = said + ((removed || to) && !ui.markers() ? '. Markers is off, so the board shows the file.' : '');
       live.where.title = live.where.textContent;
