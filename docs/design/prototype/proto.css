@@ -427,23 +427,23 @@
 /* ---------- F. Soft pills: design-reference components tab-bar and tooltip-group ---------- */
 [data-proto-frame].w-f {
   --face: "Albert Sans", sans-serif; --h: 36px; --tb-in: 4px;
-  --acc: #FF9B3D; --on-acc: #14161C; --acc-ink: #FF9B3D; --cut: var(--acc); --tint: rgb(255 155 61 / .35);
+  --acc: #FF9B3D; --acc-ink: #FF9B3D; --cut: var(--acc); --tint: rgb(255 155 61 / .35);
   --pri: #ECEDF1; --pri-h: #FFFFFF; --on-pri: #14161C;
   --menu: #24262D; --menu-ink-2: var(--ink-2); --menu-h: #30333B;
   --ok-bg: rgb(134 219 166 / .13); --draft-bg: rgb(236 237 241 / .07); --acc-bg: rgb(255 155 61 / .14);
   --goo-shadow: drop-shadow(0 0 0 transparent);
 }
-[data-proto-frame].w-f .lk-bar { --fill: #2A2C33; --fill-h: #353841; }
-[data-proto-frame].w-f .lk-deck { --fill: #1F2126; --fill-h: #2A2C33; }
+[data-proto-frame].w-f .lk-bar { --fill: #2A2C33; --fill-h: #353841; --pill: #4A4D58; }
+[data-proto-frame].w-f .lk-deck { --fill: #1F2126; --fill-h: #2A2C33; --pill: #3D404A; }
 [data-proto-frame].w-f.is-light {
-  --acc: #B4570A; --on-acc: #FFFFFF; --acc-ink: #9A4500; --tint: rgb(180 87 10 / .22);
+  --acc: #B4570A; --acc-ink: #9A4500; --tint: rgb(180 87 10 / .22);
   --pri: #14161C; --pri-h: #2B2E38; --on-pri: #FFFFFF;
   --menu: #FFFFFF; --menu-h: #EEF0F4;
   --ok-bg: rgb(23 105 59 / .1); --draft-bg: rgb(20 22 28 / .06); --acc-bg: rgb(180 87 10 / .1);
   --goo-shadow: drop-shadow(0 1px 1.5px rgb(20 22 28 / .2));
 }
-[data-proto-frame].w-f.is-light .lk-bar { --fill: #EDEFF3; --fill-h: #E2E5EB; }
-[data-proto-frame].w-f.is-light .lk-deck { --fill: #FFFFFF; --fill-h: #E4E7EC; }
+[data-proto-frame].w-f.is-light .lk-bar { --fill: #EDEFF3; --fill-h: #E2E5EB; --pill: #D3D7DF; }
+[data-proto-frame].w-f.is-light .lk-deck { --fill: #FFFFFF; --fill-h: #E4E7EC; --pill: #DADEE5; }
 
 [data-proto-frame].w-f :focus-visible { outline: 2px solid var(--acc); outline-offset: 3px; }
 [data-proto-frame].w-f .lk-dn { font-size: 18px; letter-spacing: -.01em; }
@@ -455,15 +455,15 @@
 [data-proto-frame].w-f .lk-btn.lk-primary .i { color: inherit; }
 [data-proto-frame].w-f .lk-btn.lk-primary:hover { background: var(--pri-h); }
 [data-proto-frame].w-f .lk-count { color: var(--acc-ink); font-weight: 600; }
-[data-proto-frame].w-f .lk-tb-pill { background: var(--acc); border-radius: 999px; }
+[data-proto-frame].w-f .lk-tb-pill { background: var(--pill); border-radius: 999px; }
 [data-proto-frame].w-f .lk-tab { color: var(--ink-2); }
 [data-proto-frame].w-f .lk-tab:hover { color: var(--ink); }
-[data-proto-frame].w-f .lk-tab[aria-selected="true"] { color: var(--on-acc); }
+[data-proto-frame].w-f .lk-tab[aria-selected="true"] { color: var(--ink); }
 [data-proto-frame].w-f .lk-tb .lk-tab:focus-visible { outline-offset: -2px; border-radius: 999px; }
 [data-proto-frame].w-f .lk-keys { height: var(--h); padding: 0 4px; gap: 2px; }
 [data-proto-frame].w-f .lk-key { width: 28px; height: 28px; border-radius: 50%; color: var(--ink-2); transition: color 160ms linear, background-color 160ms linear; }
 [data-proto-frame].w-f .lk-key:hover { color: var(--ink); background: var(--fill-h); }
-[data-proto-frame].w-f .lk-key.on { background: var(--acc); color: var(--on-acc); }
+[data-proto-frame].w-f .lk-key.on { background: var(--pill); color: var(--ink); }
 
 [data-proto-frame].w-f .lk-sec-h h3 { font-size: 24px; font-weight: 500; letter-spacing: -.03em; }
 [data-proto-frame].w-f .lk-no { padding-top: 3px; font-size: 28px; font-weight: 500; line-height: .9; letter-spacing: -.04em; }
