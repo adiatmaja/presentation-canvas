@@ -487,11 +487,13 @@
     const by = list => { const j = list.indexOf(id); return list[j + 1] ? { side: 'before', id: list[j + 1] } : list[j - 1] ? { side: 'after', id: list[j - 1] } : null; };
     return by(order.slice(a, b + 1).filter(keep)) || by(order.filter(keep));
   }
-  // Where a placed slide now stands, or null when it stands where the file has it.
+  // Where a placed slide now stands, or null when it stands where the file has it. A slide alone in
+  // its section is named by its deck neighbour, so a change of section counts on its own.
   function slideMovedTo(id, kids, order, removed) {
     if (removed.has(id)) return null;
+    const sectionIn = list => { for (let i = list.indexOf(id); i >= 0; i--) if (typeof list[i] !== 'string') return list[i].section; return -1; };
     const now = slideBy(id, order, removed), was = slideBy(id, kids, removed);
-    return now && !(was && was.side === now.side && was.id === now.id) ? now : null;
+    return now && (sectionIn(order) !== sectionIn(kids) || !(was && was.side === now.side && was.id === now.id)) ? now : null;
   }
 
   // The mark of an old entry, in the left panel and the inspector: a speech bubble holding "!", so
