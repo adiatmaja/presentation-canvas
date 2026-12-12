@@ -338,7 +338,6 @@ html.pres-reading [data-pres-slide] { visibility: visible !important; }
 /* Read out, not shown: the element a pick would take. */
 .pres-said { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .pres-tiny .pres-name-text, .pres-tiny .pres-name .pres-ask { display: none; }
-.pres-tiny .pres-section-name { transform: translateY(calc(-100% - 28px / var(--pres-k))); }   /* clear of the row of numbers and marks */
 
 
 /* ========================================================================== */

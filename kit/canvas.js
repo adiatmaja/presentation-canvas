@@ -1013,9 +1013,9 @@
       [world, under, over].forEach(el => { el.classList.toggle('pres-smooth', !!smooth); el.style.transform = t; });
       // The kit's own layers only: a property set above the slot would restyle every slide on each zoom.
       under.style.setProperty('--pres-k', cam.k);
-      over.style.setProperty('--pres-k', cam.k);
       // Zoomed far out, the titles above the slides can no longer be read and step back; the numbers
-      // and status marks stay.
+      // and status marks stay and shrink with the board, or a row's numbers would cover the row above.
+      over.style.setProperty('--pres-k', Math.max(cam.k, 0.1));
       over.classList.toggle('pres-tiny', cam.k < 0.08);
       if (cam.k !== shownZoom) { shownZoom = cam.k; emit('zoom', cam.k); }
     }
@@ -1043,16 +1043,15 @@
       cam = { k, x: px - (px - cam.x) * k / cam.k, y: py - (py - cam.y) * k / cam.k };
       apply();
     }
-    // The whole deck when its titles can be read there (a tenth of the size or more); else the first
-    // section, and never smaller than a tenth.
+    // The whole deck when its titles can be read there; else the first section, whole: a slide
+    // hidden behind a panel reads as a missing slide, a title that stepped back does not.
     function firstView() {
       fitBox(allBox(), 60, false);
-      if (cam.k >= 0.1 || !sheets.length) return;
+      if (cam.k >= 0.08 || !sheets.length) return;
       const b = sheets[0];
       fitBox({ ...b, y: b.y - 60, h: b.h + 60 }, 40, false);
-      if (cam.k >= 0.1) return;
-      const a = clearArea();
-      cam = { k: 0.1, x: a.x + 40 - b.x * 0.1, y: a.y + 72 - b.y * 0.1 };
+      // From the top, so the next sections follow on below instead of an empty band above.
+      cam.y = clearArea().y + 72 - b.y * cam.k;
       apply();
     }
 
