@@ -375,7 +375,7 @@ html.pres-on.pres-reading [data-pres-slide][data-pres-slide] { visibility: visib
    modes stand in the middle; tools wider than their half take what they need from the name's side,
    and the name takes the ellipsis. Every value the bar shows sits in a slot of fixed width, so from
    1280 px up the bar is one row and no control moves when a value changes. Narrower, the tools move
-   to a second line whole. */
+   below the name and the modes, and wrap there under about 760 px. */
 .pres-top { flex-wrap: wrap; gap: 8px 14px; padding: 8px 10px 8px 16px; }
 .pres-top-main { flex: 1 1 0; display: flex; align-items: center; gap: 14px; min-width: calc(11em + 14px); }
 .pres-top-tools {
