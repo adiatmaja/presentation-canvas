@@ -33,8 +33,10 @@ html.pres-on [data-pres-slide].pres-skipped { display: none !important; }   /* n
 html.pres-on [data-pres-slide].pres-gone, html.pres-presenting [data-pres-slide]:not(.pres-current),
 html.pres-presenter [data-pres-slide]:not(.pres-current, .pres-next) { visibility: hidden !important; }
 html.pres-on.pres-reading [data-pres-slide][data-pres-slide] { visibility: visible !important; }
-/* ...and measured at full size: at a far zoom, text is laid out a pixel or two from its full-size place. */
+/* ...and measured at full size: at a far zoom, text is laid out a pixel or two from its full-size place.
+   Chromium keeps svg text laid out for the zoom until a style of the text itself changes. */
 html.pres-on.pres-reading .pres-world { transform: none !important; transition: none !important; }
+html.pres-on.pres-reading [data-pres-slide] svg text { text-rendering: geometricPrecision !important; }
 @media (prefers-reduced-motion: reduce) { .pres-world.pres-smooth { transition: none; } }
 /* Save as PDF: the page is the slide, and every slide is printed at its own size in the file's order,
    whatever the canvas, Present, Read or the review shows. The kit's boxes give way (display: contents
