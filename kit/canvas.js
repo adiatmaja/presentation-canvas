@@ -1212,9 +1212,17 @@
     // ---------- Present: a slide number typed, the screen blanked, full screen ----------
     let typed = '', blanked = false;
     const blank = make('div', 'pres-blank'), readout = make('div', 'pres-typed'), notice = make('div', 'pres-notice');
+    const noticeWords = make('span'), noticeClose = make('button', 'pres-button pres-plain pres-top-step');
     blank.hidden = readout.hidden = notice.hidden = true;
     readout.setAttribute('role', 'status');
-    notice.setAttribute('role', 'status');
+    noticeWords.setAttribute('role', 'status');
+    noticeClose.type = 'button';
+    noticeClose.setAttribute('aria-label', 'Dismiss');
+    noticeClose.title = 'Dismiss';
+    noticeClose.innerHTML = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7"/></svg>';
+    noticeClose.addEventListener('pointerdown', e => e.preventDefault());   // the focus stays where it was, so the keys still move the slide
+    noticeClose.addEventListener('click', () => { clearTimeout(noticeTimer); notice.hidden = true; });
+    notice.append(noticeWords, noticeClose);
     blank.addEventListener('pointerdown', () => setBlank(false));
     viewport.appendChild(blank);
     shell.append(readout, notice);
@@ -1230,11 +1238,13 @@
       if (id) showSlide(id);
     }
     let noticeTimer = 0;
+    // The top bar moves the notice into Present's strip and keeps the strip shown while it is.
     function say(words) {
-      notice.textContent = words;
+      noticeWords.textContent = words;
       notice.hidden = false;
       clearTimeout(noticeTimer);
       noticeTimer = setTimeout(() => { notice.hidden = true; }, 6000);
+      emit('notice', words);
     }
     // The host holds the strip, the readout and the notice, so they come into full screen with the slide.
     function fullScreen() {
@@ -1843,8 +1853,10 @@
     ui.top.parentNode.appendChild(strip);
     const shellEl = ui.top.parentNode;
     let idle = 0;
+    const notice = ui.root.querySelector('.pres-notice');
+    strip.prepend(notice);
     const rest = () => {
-      if (strip.matches(':hover') || strip.contains(ui.root.activeElement)) { idle = setTimeout(rest, 2000); return; }
+      if (strip.matches(':hover') || strip.contains(ui.root.activeElement) || !notice.hidden) { idle = setTimeout(rest, 2000); return; }
       shellEl.classList.remove('pres-awake');
       tip.hidden = true;
     };
@@ -1855,6 +1867,7 @@
       idle = setTimeout(rest, 2000);
     };
     window.addEventListener('pointermove', wake);
+    ui.on('notice', wake);
     strip.addEventListener('focusin', wake);
     function syncStrip() {
       const list = ui.view().shown;

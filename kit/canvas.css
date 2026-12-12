@@ -668,11 +668,15 @@ html.pres-on.pres-reading [data-pres-slide][data-pres-slide] { visibility: visib
 .pres-presenting.pres-awake > .pres-strip { opacity: 1; visibility: visible; transform: translate(-50%, 0); transition: opacity .12s ease-out, transform .12s ease-out; }
 .pres-strip-count { min-width: 4.8em; color: var(--pres-ink-2); text-align: center; }
 .pres-strip > .pres-button:last-child { margin-left: 8px; }
-/* The digits typed for a jump, and a line the main window must say: chips at the top of the window. */
-.pres-typed, .pres-notice { top: 24px; padding: .5em .9em; border-radius: 7px; font-weight: 500; }
-.pres-typed { right: 24px; }
-.pres-notice { left: 50%; max-width: min(36em, calc(100% - 48px)); transform: translateX(-50%); }
-.pres-shell > .pres-typed:not([hidden]), .pres-shell > .pres-notice:not([hidden]) { display: block; }
+/* The digits typed for a jump: a chip at the top right of the window. */
+.pres-typed { top: 24px; right: 24px; padding: .5em .9em; border-radius: 7px; font-weight: 500; }
+.pres-shell > .pres-typed:not([hidden]) { display: block; }
+/* A line the main window must say stands on the strip, at the slide's foot, until dismissed or six seconds pass. */
+.pres-notice {
+  left: 50%; bottom: calc(100% + 8px); align-items: center; gap: .6em; width: max-content; max-width: min(36em, calc(100vw - 48px));
+  padding: .35em .35em .35em .9em; border-radius: 10px; transform: translateX(-50%); font-weight: 500;
+}
+.pres-strip > .pres-notice:not([hidden]) { display: flex; }
 
 
 /* ========================================================================== */
