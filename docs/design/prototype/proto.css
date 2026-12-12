@@ -505,17 +505,20 @@
 [data-proto-frame] .lk-intro { margin-bottom: 16px; font-size: 14px; color: var(--ink-2); }
 [data-proto-frame] .lk-faults .lk-row { grid-template-columns: 96px minmax(0, 1fr) 36px; column-gap: 16px; }
 [data-proto-frame] .lk-faults .lk-pic { width: 96px; }
+[data-proto-frame] .lk-faults .lk-whole > div { grid-column: 1 / 3; }
+[data-proto-frame] .lk-faults .lk-whole > span:first-child { display: none; }
 [data-proto-frame] .lk-fg-h { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
 [data-proto-frame] .lk-fg-h .lk-no { min-width: 0; font-size: 20px; }
 [data-proto-frame] .lk-fg-h .lk-tt { padding-top: 0; font-size: 15px; font-weight: 500; }
 [data-proto-frame] .lk-fl { display: grid; gap: 12px; margin-top: 12px; }
-[data-proto-frame] .lk-fl li { display: grid; grid-template-columns: 84px minmax(0, 1fr); column-gap: 12px; align-items: baseline; font-size: 14px; }
-[data-proto-frame] .lk-fl .lk-lv { align-self: start; padding-top: 1px; }
+[data-proto-frame] .lk-fl li { font-size: 14px; line-height: 1.45; }
+[data-proto-frame] .lk-fl .lk-lv { margin-right: 8px; vertical-align: -2px; }
 [data-proto-frame] .lk-fl code { font: inherit; color: var(--ink-2); }
 
 /* ---------- Menu: lies over the screen from its button, so it opens without moving anything.
    Open 250 ms, close 170 ms (components/account-menu). ---------- */
 [data-proto-frame] .lk-share { position: relative; display: inline-flex; }
+[data-proto-frame] .lk-share.is-open .lk-share-btn { background: var(--pill); box-shadow: inset 0 0 0 1px var(--edge); }
 [data-proto-frame] .lk-menu {
   position: absolute; z-index: 4; top: calc(100% + 12px); right: 0; width: 340px; display: grid; padding: 6px; border-radius: 22px;
   box-shadow: var(--shade); visibility: hidden; opacity: 0; transform: translateY(-6px); transform-origin: 100% 0;
@@ -530,13 +533,12 @@
 
 /* ---------- Slide: the slide large, two fixed rows of tools under it, the filmstrip, the side column ---------- */
 [data-proto-frame] .lk-work { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; padding: 24px 32px; overflow: hidden; }
-[data-proto-frame] .lk-work > * { width: min(100%, calc((100cqh - 64px - 48px - 96px - 24px - 64px - 24px) * 16 / 9)); }
-[data-proto-frame] .lk-stage { position: relative; flex: none; }
+[data-proto-frame] .lk-work > * { width: min(100%, calc((100cqh - 308px) * 16 / 9)); }
+[data-proto-frame] .lk-stage { position: relative; flex: none; container-type: inline-size; }
 [data-proto-frame] .lk-stage img { width: 100%; height: auto; }
 /* Two rows of the same height whatever they hold, so picking an element moves nothing. */
 [data-proto-frame] .lk-tools2 { display: grid; grid-template-rows: var(--h) var(--h); row-gap: 12px; margin-top: 24px; flex: none; }
 [data-proto-frame] .lk-tl { display: flex; align-items: center; gap: 12px; min-width: 0; }
-[data-proto-frame] .lk-tl .lk-step { margin-left: auto; }
 [data-proto-frame] .lk-tl .lk-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 [data-proto-frame] .lk-film { display: flex; gap: 24px; margin-top: 24px; flex: none; }
 [data-proto-frame] .lk-film ol { display: flex; gap: 8px; }
@@ -553,15 +555,17 @@
 }
 [data-proto-frame] .lk-qmark .i { width: 18px; height: 18px; }
 [data-proto-frame] .lk-picked { position: absolute; border-radius: 4px; box-shadow: 0 0 0 2px var(--acc); pointer-events: none; }
+/* While the element is still picked, its ring alone marks it; the dashed edge marks a note already added. */
+[data-proto-frame] .lk-picked + .lk-preview { outline: none; }
 [data-proto-frame] .lk-preview {
   position: absolute; display: flex; align-items: center; padding: 0 .3em; border-radius: 3px; outline: 2px dashed var(--acc); outline-offset: 2px;
-  background: #F2F0EA; color: #4D5157; font: 400 1.05cqw/1 var(--face); white-space: nowrap; overflow: hidden;
+  background: #F3F1EC; color: #4D5157; font: 400 1.146cqw/1 var(--face); white-space: nowrap;
 }
 /* The side column: what the speaker will say and what the check found, next to the slide. */
 [data-proto-frame] .lk-side .lk-tray-b { padding-top: 4px; }
 [data-proto-frame] .lk-side-h { display: flex; align-items: flex-start; gap: 16px; padding: 24px 24px 20px; flex: none; }
 [data-proto-frame] .lk-side-h .lk-no { font-size: 44px; min-width: 0; padding-top: 2px; }
-[data-proto-frame] .lk-side-h p { display: grid; gap: 8px; }
+[data-proto-frame] .lk-side-h p { display: grid; gap: 8px; flex: 1; min-width: 0; }
 [data-proto-frame] .lk-side-h .lk-sts { display: flex; flex-wrap: wrap; gap: 8px; grid-auto-rows: auto; }
 [data-proto-frame] .lk-part { padding: 20px 0; border-top: 1px solid var(--rule); }
 [data-proto-frame] .lk-part h3 { display: flex; align-items: center; gap: 8px; margin-bottom: 16px; font-size: 14px; font-weight: 600; color: var(--ink-2); }
@@ -577,7 +581,7 @@
 [data-proto-frame] .lk-show > img { width: 100%; height: 100%; object-fit: contain; }
 /* The strip lies over the slide's foot, clear of the source line (left) and the slide number (right). */
 [data-proto-frame] .lk-strip {
-  position: absolute; left: 50%; bottom: 24px; transform: translateX(-50%); display: flex; align-items: center; gap: 12px;
+  position: absolute; right: 8%; bottom: 24px; display: flex; align-items: center; gap: 12px;
   padding: 6px; border-radius: 999px; box-shadow: var(--shade);
 }
 [data-proto-frame] .lk-strip .lk-sep { width: 1px; height: 24px; background: var(--rule); }
@@ -601,7 +605,7 @@
 
 /* ---------- Read: the deck as one page ---------- */
 [data-proto-frame] .lk-read { position: absolute; top: 64px; left: 0; right: 0; bottom: 0; overflow: auto; padding: 8px 32px 72px; }
-[data-proto-frame] .lk-read .lk-sec { width: min(100%, 1100px); margin: 32px auto 0; }
+[data-proto-frame] .lk-read .lk-sec { width: min(100%, 1024px); margin: 32px auto 0; }
 [data-proto-frame] .lk-read ol { display: grid; gap: 32px; }
 [data-proto-frame] .lk-read li { display: grid; grid-template-columns: 48px minmax(0, 1fr); column-gap: 16px; }
 [data-proto-frame] .lk-read img { width: 100%; height: auto; }
