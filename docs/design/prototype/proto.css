@@ -709,7 +709,7 @@
 [data-proto-frame].w-j .lk-tab + .lk-tab { border-left: 2px solid var(--line); }
 [data-proto-frame].w-j .lk-tab:hover { background: var(--hover); }
 [data-proto-frame].w-j .lk-tab[aria-selected="true"] { color: var(--on-block); background: none; transition: color 0s; }
-[data-proto-frame].w-j .lk-tb .lk-tab:focus-visible { outline-offset: -6px; outline-color: var(--acc); }
+[data-proto-frame].w-j .lk-tb .lk-tab:focus-visible { outline-offset: -6px; outline-color: currentColor; }
 [data-proto-frame].w-j .lk-keys { height: var(--h); }
 [data-proto-frame].w-j .lk-key { width: 32px; height: 100%; }
 [data-proto-frame].w-j .lk-key + .lk-key { border-left: 2px solid var(--line); }
