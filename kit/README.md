@@ -319,7 +319,9 @@ In Present, one slide fills the window. Keys:
 | Escape | Back to the canvas |
 
 The same keys work in the presenter window and move both windows, except `F` and `P`; there `B`
-blanks the main window and the presenter window says so.
+blanks the main window and the presenter window says so. Either window can be reloaded: the two
+find each other again. While the presenter window cannot reach the main window, it says it is not
+connected, and its keys move only itself.
 
 Save as PDF opens the browser's print, with the page set to the slide's size and one slide to a
 page, the canvas's interface left out. The PDF is the file as written: a review's removals, moves

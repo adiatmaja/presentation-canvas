@@ -1265,8 +1265,11 @@
     }
     window.addEventListener('message', e => {
       const d = e.data;
-      if (!presenterWin || e.source !== presenterWin || !d || typeof d !== 'object') return;
+      if (!e.source || e.source === window || !d || typeof d !== 'object' || typeof d[MSG] !== 'string') return;
+      // A presenter window opened before this page reloaded still writes to it: take it back.
+      if (e.source !== presenterWin) { try { if (e.source.opener !== window) return; } catch { return; } presenterWin = e.source; tellPresenter(); }
       if (d[MSG] === 'ready') tellPresenter();
+      else if (d[MSG] === 'hello') presenterWin.postMessage({ [MSG]: 'here' }, '*');
       else if (d[MSG] === 'blank' && mode === 'present') setBlank(!!d.on);
       else if (d[MSG] === 'go' && F[d.id] && onBoard(d.id)) {
         if (mode !== 'present') present(d.id); else if (d.id !== current) showSlide(d.id, true);
@@ -2512,7 +2515,10 @@
     let list = deckView(deck, prefs.get('markers', true) !== false).shown, at = null;
     const opener = () => (window.opener && !window.opener.closed ? window.opener : null);
     const tell = (type, more) => { const main = opener(); if (main) main.postMessage({ [MSG]: type, ...more }, '*'); };
-    let blankMain = false, typed = '';   // blankMain: the main window's B, as it last said
+    // In step only while the main window answers: it may have reloaded or left the deck. Opened by it, it
+    // is given a moment to answer the first time; blankMain is the main window's B, as it last said.
+    let heard = opener() ? Date.now() : 0, blankMain = false, typed = '';
+    const linked = () => !!opener() && Date.now() - heard < 2500;
     // A slide placed over a stage: scaled to fit it, centred, at its own 1920 x 1080 inside.
     function place(id, stage) {
       if (!id) return;
@@ -2551,19 +2557,20 @@
       const t = e.composedPath()[0];
       if (t instanceof Element && t.closest('button') && (e.key === ' ' || e.key === 'Enter')) return;
       const key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
-      if (blankMain && opener()) tell('blank', { on: false });   // any key brings the slide back, and does only that
+      if (blankMain && linked()) tell('blank', { on: false });   // any key brings the slide back, and does only that
       else if (/^\d$/.test(key)) setTyped((typed + key).slice(-3));
       else if (typed && key === 'Backspace') setTyped(typed.slice(0, -1));
       else if (typed && key === 'Enter') { const to = list[clamp(+typed, 1, list.length) - 1]; setTyped(''); goTo(to); }
       else if (typed && key === 'Escape') setTyped('');
       else if (key in KEYS) { setTyped(''); go(KEYS[key]); }
-      else if (key === 'b' && opener()) tell('blank', { on: true });
+      else if (key === 'b' && linked()) tell('blank', { on: true });
       else return;
       e.preventDefault();
     });
     window.addEventListener('message', e => {
       const d = e.data;
       if (!window.opener || e.source !== window.opener || !d || typeof d !== 'object' || typeof d[MSG] !== 'string') return;
+      heard = Date.now();
       if (d[MSG] === 'slide') {
         const was = list.join('\n');
         if (Array.isArray(d.list)) list = d.list.filter(id => F[id]);
@@ -2581,15 +2588,16 @@
       clock.textContent = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
       elapsed.textContent = (h ? h + ':' : '') + two(Math.floor(s / 60) % 60) + ':' + two(s % 60);
       state.textContent = !opener() ? 'Not connected: the keys move this window only. Open it with P while presenting.'
-        : blankMain ? 'The window you present from is blank. Any key brings the slide back.' : 'In step with the window you present from';
-      state.classList.toggle('pres-pv-alone', !opener() || blankMain);   // both need the speaker's eye
+        : !linked() ? 'Not connected: the window you present from does not answer. The keys move this window only.'
+          : blankMain ? 'The window you present from is blank. Any key brings the slide back.' : 'In step with the window you present from';
+      state.classList.toggle('pres-pv-alone', !linked() || blankMain);   // both need the speaker's eye
     }
     function begin() {
       if (!shell.hidden) return;
       shell.hidden = false;
       show(F[firstId] ? firstId : list[0] || deck.ids[0]);
       tick();
-      setInterval(tick, 1000);
+      setInterval(() => { tell('hello'); tick(); }, 1000);
       new ResizeObserver(() => show(at)).observe(now);
       const main = opener();
       if (main) main.postMessage({ [MSG]: 'ready' }, '*');
