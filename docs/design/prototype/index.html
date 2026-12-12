@@ -415,43 +415,27 @@
 </div>
 
 <div data-proto-section="Present">
-  <section id="present" data-proto-frame="desktop" data-proto-name="Present, controls showing" class="w-c dark">
-    <template data-proto-note><p><b>What this screen is for.</b> Presenting: the slide and nothing else. A small bar in the foot, clear of the source line and the slide number, appears when the pointer moves and goes after two seconds still; the keys work without it (arrows, Space, Home, End, a number then Enter, B, F, P, Esc).</p>
-<p>Each control shows its key, so the bar also teaches the keys a presenter needs. Blank and Full screen are icons with their keys; their names show on hover.</p>
-<p><b>Dropped</b>: the old top bar's Canvas / Present / Read switch: Present is entered from the deck and left with End.</p></template>
-    <div class="present">
-      <img class="full" src="slides/02.png" alt="Slide 2: Loans per month have doubled in two years, from 310 to 640" width="1920" height="1080">
-      <div class="pbar">
-        <div class="pnav"><button type="button" class="ic" title="Previous slide (Left arrow)" aria-label="Previous slide"><svg class="i" aria-hidden="true"><use href="#i-left"/></svg></button><span class="pos">2 <span>of 10</span></span><button type="button" class="ic" title="Next slide (Right arrow, Space)" aria-label="Next slide"><svg class="i" aria-hidden="true"><use href="#i-right"/></svg></button></div>
-        <div class="pact">
-          <button type="button" class="ctl" data-proto-to="presenter" data-proto-action="Opens the presenter window: this slide, the next, the notes, a clock and the time elapsed"><svg class="i" aria-hidden="true"><use href="#i-presenter"/></svg>Presenter window <kbd>P</kbd></button>
-          <button type="button" class="ctl" title="Blank the screen" aria-label="Blank the screen"><svg class="i" aria-hidden="true"><use href="#i-blank"/></svg><kbd>B</kbd></button>
-          <button type="button" class="ctl" title="Full screen" aria-label="Full screen"><svg class="i" aria-hidden="true"><use href="#i-full"/></svg><kbd>F</kbd></button>
-          <button type="button" class="ctl" data-proto-to="deck" data-proto-kind="back">End <kbd>Esc</kbd></button>
-        </div>
-      </div>
+  <section id="present" data-proto-frame="desktop" data-proto-name="Present, controls showing" class="lk lk-dark" data-proto-states="review file">
+    <template data-proto-note><p><b>What this screen is for.</b> Presenting: the slide and nothing else, on black. A strip at the foot, between the source line and the slide's own number, shows when the pointer moves and goes after two seconds still; the keys work without it (arrows, Space, Home, End, a number then Enter, B, F, P, Esc). Each control shows its key, so the strip also teaches them.</p><p>It is always dark, whatever the theme: a room with the lights down. <b>Review</b>: opened by the owner from the deck, so it shows the deck as the review leaves it (9 slides; the cut slide is skipped). <b>File</b>: opened from Read, the file as written (10 slides); End goes back to Read.</p></template>
+    <div class="lk-in">
+    <div class="lk-show"><img src="slides/02.png" alt="Slide 2: Loans per month have doubled in two years, from 310 to 640" width="1920" height="1080"></div>
+      <div class="lk-strip lk-raised"><div class="lk-step"><div class="lk-tools lk-tg" role="group" aria-label="Previous"><div class="lk-tg-goo" aria-hidden="true"><i class="lk-tg-tipshape"></i><i class="lk-tg-btnshape" style="--i:0"></i></div><button type="button" class="lk-ib" aria-label="Previous slide" data-tip="Previous slide (Left arrow)"><svg class="i" aria-hidden="true"><use href="#i-left"/></svg></button><span class="lk-tg-tip" aria-hidden="true"></span></div><p class="lk-pos" data-proto-when="review"><b>2</b> <span>of 9</span></p><p class="lk-pos" data-proto-when="file"><b>2</b> <span>of 10</span></p><div class="lk-tools lk-tg" role="group" aria-label="Next"><div class="lk-tg-goo" aria-hidden="true"><i class="lk-tg-tipshape"></i><i class="lk-tg-btnshape" style="--i:0"></i></div><button type="button" class="lk-ib" aria-label="Next slide" data-tip="Next slide (Right arrow, Space)"><svg class="i" aria-hidden="true"><use href="#i-right"/></svg></button><span class="lk-tg-tip" aria-hidden="true"></span></div></div><span class="lk-sep" aria-hidden="true"></span><button type="button" class="lk-btn" data-proto-to="presenter" data-proto-action="Opens the presenter window: this slide, the next, the notes, a clock and the time elapsed"><svg class="i" aria-hidden="true"><use href="#i-presenter"/></svg><span>Presenter window</span><kbd class="lk-kbd">P</kbd></button><button type="button" class="lk-btn" aria-label="Blank the screen" data-tip="Blank the screen"><svg class="i" aria-hidden="true"><use href="#i-blank"/></svg><kbd class="lk-kbd">B</kbd></button><button type="button" class="lk-btn" aria-label="Full screen" data-tip="Full screen"><svg class="i" aria-hidden="true"><use href="#i-full"/></svg><kbd class="lk-kbd">F</kbd></button><button type="button" class="lk-btn" data-proto-to="deck" data-proto-kind="back" data-proto-when="review"><span>End</span><kbd class="lk-kbd">Esc</kbd></button><button type="button" class="lk-btn" data-proto-to="read" data-proto-kind="back" data-proto-when="file"><span>End</span><kbd class="lk-kbd">Esc</kbd></button></div>
+    <span class="lk-tip" aria-hidden="true"></span>
     </div>
   </section>
-  <section id="presenter" data-proto-frame="desktop" data-proto-name="Presenter window" class="w-c dark">
-    <template data-proto-note><p><b>What this screen is for.</b> The speaker's own window, kept in step with Present: the slide on the screen, the next slide, the notes set large enough to read at arm's length, the clock and the time elapsed (with pause and start again). The notes take the wider column, since they are what the speaker reads.</p>
-<p>It is dark for the same reason a lectern light is low: it sits in front of the speaker in a darkened room. Same type and rules as the running order, with the lights down.</p>
-<p><b>Dropped</b>: nothing; this window was not part of the rejected canvas screen.</p></template>
-    <div class="presenter">
-      <header class="ph">
-        <p class="pos">Slide 2 <span>of 10</span></p>
-        <p class="clock"><span class="now">19:42</span><span class="el"><span>Elapsed</span> 12:31</span><button type="button" class="ctl sq" title="Pause the time" aria-label="Pause the time"><svg class="i" aria-hidden="true"><use href="#i-pause"/></svg></button><button type="button" class="ctl sq" title="Start the time again" aria-label="Start the time again"><svg class="i" aria-hidden="true"><use href="#i-restart"/></svg></button></p>
-      </header>
-      <div class="pmain">
-        <div class="pside">
-          <figure class="cur"><img src="slides/02.png" alt="Slide 2, now on the screen"></figure>
-          <figure class="next"><figcaption>Next, slide 3</figcaption><img src="slides/03.png" alt="Slide 3, next"></figure>
-        </div>
-        <div class="quoted pn"><p>This is every loan the desk has written down, month by month, since January 2025.</p><p>We lent 310 tools that first January. Last month we lent 640. The summer peak is the garden tools; the line comes back down a little each autumn, but each autumn it comes back down to a higher floor.</p><p>The room and the shelves are the same as they were two years ago.</p></div>
-      </div>
-      <footer class="pf">
-        <div class="pnav"><button type="button" class="ctl"><svg class="i" aria-hidden="true"><use href="#i-left"/></svg>Previous</button><button type="button" class="ctl primary">Next<svg class="i" aria-hidden="true"><use href="#i-right"/></svg></button></div>
-        <button type="button" class="ctl" data-proto-to="deck">End the presentation <kbd>Esc</kbd></button>
-      </footer>
+  <section id="presenter" data-proto-frame="desktop" data-proto-name="Presenter window" class="lk lk-dark" data-proto-states="linked alone">
+    <template data-proto-note><p><b>What this screen is for.</b> The speaker's own window, kept in step with Present: the slide on the screen, the next slide, the notes set large enough to read at arm's length, the clock and the time elapsed (with pause and start again). The notes take the wider column, since they are what the speaker reads. Each button shows its key.</p><p>It is always dark, whatever the theme: it sits in front of the speaker in a darkened room.</p><p><b>Linked</b>: opened from Present with P. <b>Alone</b>: opened by its address, with no Present behind it; it says where it comes from and offers one way to the deck.</p></template>
+    <div class="lk-in">
+    <div class="lk-pr">
+    <header class="lk-bar"><p class="lk-name"><span class="lk-dn">A second branch for the Tool Library</span> <span class="lk-file">Presenter window</span></p><p class="lk-pos" data-proto-when="linked">Slide <b>2</b> <span>of 9</span></p><div class="lk-clock" data-proto-when="linked"><span class="lk-now">19:42</span><span class="lk-el">Elapsed <b>12:31</b></span><div class="lk-tools lk-tg lk-tg-down" role="group" aria-label="Time"><div class="lk-tg-goo" aria-hidden="true"><i class="lk-tg-tipshape"></i><i class="lk-tg-btnshape" style="--i:0"></i><i class="lk-tg-btnshape" style="--i:1"></i></div><button type="button" class="lk-ib" aria-label="Pause the time" data-tip="Pause the time"><svg class="i" aria-hidden="true"><use href="#i-pause"/></svg></button><button type="button" class="lk-ib" aria-label="Start the time again" data-tip="Start the time again"><svg class="i" aria-hidden="true"><use href="#i-restart"/></svg></button><span class="lk-tg-tip" aria-hidden="true"></span></div></div></header>
+    <div class="lk-pr-main" data-proto-when="linked">
+      <div class="lk-pr-slides"><img src="slides/02.png" alt="Slide 2, now on the screen"><figure class="lk-pr-next"><figcaption>Next, slide 3</figcaption><img src="slides/03.png" alt="Slide 3, next"></figure></div>
+      <div class="lk-pr-notes"><p>This is every loan the desk has written down, month by month, since January 2025.</p><p>We lent 310 tools that first January. Last month we lent 640. The summer peak is the garden tools; the line comes back down a little each autumn, but each autumn it comes back down to a higher floor.</p><p>The room and the shelves are the same as they were two years ago.</p></div>
+    </div>
+    <footer class="lk-pr-f" data-proto-when="linked"><button type="button" class="lk-btn"><svg class="i" aria-hidden="true"><use href="#i-left"/></svg><span>Previous</span><kbd class="lk-kbd" aria-label="Left arrow">←</kbd></button><button type="button" class="lk-btn lk-primary"><span>Next</span><svg class="i" aria-hidden="true"><use href="#i-right"/></svg><kbd class="lk-kbd" aria-label="Right arrow">→</kbd></button><button type="button" class="lk-btn" data-proto-to="deck" data-proto-kind="back"><span>End the presentation</span><kbd class="lk-kbd">Esc</kbd></button></footer>
+    </div>
+    <div class="lk-alone" data-proto-when="alone"><p>This window shows the notes while you present: open it from Present by pressing P.</p><button type="button" class="lk-btn lk-primary" data-proto-to="deck">Open the deck</button></div>
+    <span class="lk-tip" aria-hidden="true"></span>
     </div>
   </section>
 </div>
