@@ -169,16 +169,25 @@
       range.selectNodeContents(n);
       return range.getBoundingClientRect();
     }).filter(r => r.width || r.height).map(local);
-    const extent = el => union([local(el.getBoundingClientRect()), ...textBoxes(el)]);
+    const extent = el => {
+      if (!(el instanceof SVGTextElement)) return union([local(el.getBoundingClientRect()), ...textBoxes(el)]);
+      const range = document.createRange();   // its glyphs: Firefox pads an svg text's own box by a pixel
+      range.selectNodeContents(el);
+      return local(range.getBoundingClientRect());
+    };
     // How far a box reaches out of a clipping element's inside (its client box). The client sizes are
     // untransformed, so they take the scale its drawn box shows (a transform on it or on an ancestor).
     const outOf = (a, x) => {
-      const r = local(a.getBoundingClientRect());
-      const sx = a.offsetWidth ? (r.r - r.l) / a.offsetWidth : 1, sy = a.offsetHeight ? (r.b - r.t) / a.offsetHeight : 1;
+      const r = local(a.getBoundingClientRect()), cs = style(a);   // an svg has no offset size: its border box is summed
+      const w = a.offsetWidth ?? a.clientWidth + parseFloat(cs.borderLeftWidth) + parseFloat(cs.borderRightWidth);
+      const h = a.offsetHeight ?? a.clientHeight + parseFloat(cs.borderTopWidth) + parseFloat(cs.borderBottomWidth);
+      const sx = w ? (r.r - r.l) / w : 1, sy = h ? (r.b - r.t) / h : 1;
       const l = r.l + a.clientLeft * sx, t = r.t + a.clientTop * sy;
       return Math.max(l - x.l, t - x.t, x.r - (l + a.clientWidth * sx), x.b - (t + a.clientHeight * sy));
     };
-    const clips = el => { const cs = style(el); return cs.display !== 'inline' && cs.display !== 'contents' && (cs.overflowX !== 'visible' || cs.overflowY !== 'visible'); };
+    // An outer svg is inline, yet its viewport clips what is drawn in it unless its overflow is visible.
+    const outerSvg = el => el instanceof SVGSVGElement && !el.ownerSVGElement;
+    const clips = el => { const cs = style(el); return (outerSvg(el) || (cs.display !== 'inline' && cs.display !== 'contents')) && (cs.overflowX !== 'visible' || cs.overflowY !== 'visible'); };
     const replaced = el => /^(img|svg|video|canvas|iframe)$/.test(el.localName);
     // A box clips what is placed inside it, so an absolute element escapes the boxes below the one it is placed in.
     const placedIn = el => { const p = style(el).position; return p === 'fixed' ? slideEl : p === 'absolute' ? el.offsetParent : null; };
@@ -209,6 +218,10 @@
           if (fault) { add('error', id, describe(el) + ' ' + fault); continue; }
         }
         if (el.localName !== 'svg') visit(el);
+        else if (outerSvg(el)) el.querySelectorAll('text').forEach(t => {   // only text: a shape may bleed off on purpose
+          const fault = t.textContent.trim() && !t.closest('defs, clipPath, mask, marker, pattern, symbol') && isShown(t) && cutOff(t);
+          if (fault) add('error', id, describe(t) + ' ' + fault);
+        });
       }
     })(slideEl);
 
