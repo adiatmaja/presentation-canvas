@@ -7,27 +7,11 @@
   // ==========================================================================
   const VERSION = '0.1.0';
   const P = 'data-pres-';
-  const BOARD_ATTRS = ['paths', 'section', 'frame', 'name', 'status', 'states', 'below', 'note', 'when',
-    'question', 'to', 'kind', 'action', 'label', 'requires', 'needs-choice', 'option', 'needs-input',
-    'off-when', 'tab', 'panel', 'scroll', 'shot', 'hotspot'];
-  const KIT_ATTRS = ['state', 'chosen', 'theme'];
-  const SIZES = { phone: [360, 800], desktop: [1366, 768] };
-  const STATUSES = ['design', 'approved', 'built'];
-  const KINDS = ['back', 'branch'];
-
-  function parseSize(value) {
-    if (SIZES[value]) return SIZES[value];
-    const m = /^(\d{2,5})x(\d{2,5})$/.exec(value || '');
-    return m ? [+m[1], +m[2]] : null;
-  }
-
-  function parseDestinations(value, ownId) {
-    return (value || '').split(/\s+/).filter(Boolean).map(part => {
-      const at = part.indexOf('@');
-      if (at < 0) return { frame: part, state: null };
-      return { frame: part.slice(0, at) || ownId, state: part.slice(at + 1) || null };
-    });
-  }
+  const DECK_ATTRS = ['section', 'slide', 'status', 'notes', 'title', 'exhibit', 'source', 'question'];
+  const KIT_ATTRS = ['theme'];
+  const STATUSES = ['draft', 'approved'];
+  // The limits of the check's rules, in the slide's own pixels where they are sizes.
+  const LIMITS = { titleWords: 15, proseWords: 40, textPx: 22, typefaces: 2, edgePx: 1, placePx: 2 };
 
   const prefs = (() => {
     const KEY = 'pres-canvas:ui';
@@ -44,154 +28,264 @@
   // ==========================================================================
   // 2. Check
   // ==========================================================================
-  // The page's elements with the frames' sections last. The canvas moves the sections into its host
+  // The page's elements with the slides' sections last. The canvas moves the sections into its host
   // at the end of <body>; ordering by "inside a section or not" keeps the list the same either way.
-  function boardOrder() {
+  function deckOrder() {
     const all = [...document.querySelectorAll('*')];
     const inSection = el => !!el.closest('[' + P + 'section]');
     return all.filter(el => !inSection(el)).concat(all.filter(inSection));
   }
+  const hasOwnText = el => [...el.childNodes].some(n => n.nodeType === Node.TEXT_NODE && n.data.trim());
+  const isShown = el => el.getClientRects().length > 0 && getComputedStyle(el).visibility === 'visible';
+  const firstFamily = el => (getComputedStyle(el).fontFamily.split(',')[0] || '').trim().replace(/^["']|["']$/g, '');
+  // An element as the review names it: its tag, its quote, and inside a slide its selector.
+  function describe(el) {
+    const slideEl = el.closest('[' + P + 'slide]');
+    const quote = el === document.documentElement || el === document.body ? '' : quoteOf(el);
+    const where = slideEl && slideEl !== el && slideEl.id ? selectorFor(el, slideEl) : null;
+    return el.localName + (quote ? ' "' + quote + '"' : '') + (where ? ' at `' + where + '`' : '');
+  }
 
   let outsideAtFirstCheck = null;   // taken on the first call, which runs before the canvas moves the sections
 
+  // The check reads the file and the rendered page: the review's previews are put back first, and a
+  // slide the canvas hides (presenting, or removed in the review) is shown for the measurement.
   function check() {
     if (!reading) return asFile(check);
+    const root = document.documentElement, lifted = !root.classList.contains('pres-reading');
+    if (lifted) root.classList.add('pres-reading');
+    try { return checkNow(); } finally { if (lifted) root.classList.remove('pres-reading'); }
+  }
+
+  function checkNow() {
     const faults = [];
-    const add = (level, frame, message) => faults.push({ level, frame: frame || null, message });
-    const words = (el, name) => (el.getAttribute(P + name) || '').split(/\s+/).filter(Boolean);
-    const short = text => { text = (text || '').replace(/\s+/g, ' ').trim(); return text.length > 40 ? text.slice(0, 39) + '…' : text; };
-    const name = el => short(el.getAttribute(P + 'name'));
-    const describe = (el, what) => {
-      const text = el === document.documentElement || el === document.body ? '' : short(el.getAttribute(P + 'label') || fileText(el));
-      return (what || el.tagName.toLowerCase()) + (text ? ' "' + text + '"' : '');
-    };
-    const frameName = el => (name(el) || el.id ? 'frame "' + (name(el) || el.id) + '"' : 'a frame with no id');
-
-    const elements = boardOrder();
-    const frames = elements.filter(el => el.hasAttribute(P + 'frame'));
-    const states = new Map();   // frame id -> its states, from the first frame with that id
+    const add = (level, slide, message) => faults.push({ level, slide: slide || null, message });
+    const elements = deckOrder();
+    const slides = elements.filter(el => el.hasAttribute(P + 'slide'));
     const counts = new Map();
-    frames.forEach(el => {
-      if (!el.id) return;
-      counts.set(el.id, (counts.get(el.id) || 0) + 1);
-      if (!states.has(el.id)) states.set(el.id, words(el, 'states'));
-    });
-    const reached = new Set();
-    const exits = new Map();   // frame id -> the other existing frames its controls lead to
+    slides.forEach(el => { if (el.id) counts.set(el.id, (counts.get(el.id) || 0) + 1); });
+    const titleOf = el => { const t = el.querySelector('[' + P + 'title]'); return t ? quoteOf(t) : ''; };
+    const slideName = el => (el.id ? 'slide "' + el.id + '"' : titleOf(el) ? 'the slide titled "' + titleOf(el) + '"' : 'a slide');
+    const slideOf = el => { const s = el.closest('[' + P + 'slide]'); return s && s.id ? s.id : null; };
 
-    frames.forEach(el => {
+    slides.forEach(el => {
       const id = el.id || null;
-      if (!id) add('error', null, (name(el) ? frameName(el) : 'a frame') + ' has no id');
-      else if (counts.get(id) > 1 && frames.find(f => f.id === id) === el) add('error', id, counts.get(id) + ' frames have the id "' + id + '"');
-      if (!name(el)) add('error', id, frameName(el) + ' has no data-pres-name');
-      if (!el.closest('[' + P + 'section]')) add('error', id, frameName(el) + ' is outside every section');
-      const size = el.getAttribute(P + 'frame');
-      if (!parseSize(size)) add('error', id, frameName(el) + ' has the size "' + size + '"; use phone, desktop or WIDTHxHEIGHT');
-      if (el.hasAttribute(P + 'status') && !STATUSES.includes(el.getAttribute(P + 'status')))
-        add('error', id, frameName(el) + ' has the status "' + el.getAttribute(P + 'status') + '"; use ' + STATUSES.join(', '));
-      if (el.hasAttribute(P + 'below') && !counts.has(el.getAttribute(P + 'below')))
-        add('error', id, frameName(el) + ' is placed below "' + el.getAttribute(P + 'below') + '", which is not a frame');
-    });
-
-    elements.forEach(el => {
-      const frameEl = el.closest('[' + P + 'frame]');
-      const frame = frameEl && frameEl.id ? frameEl.id : null;
-      const listed = frameEl ? words(frameEl, 'states') : [];
-      [['when', 'is shown'], ['off-when', 'is disabled']].forEach(([attr, verb]) => words(el, attr).forEach(state => {
-        if (!listed.includes(state)) add('error', frame, describe(el) + ' ' + verb + ' in the state "' + state + '", which this frame does not list');
-      }));
-      [['to', null], ['option', 'option']].forEach(([attr, what]) => {
-        parseDestinations(el.getAttribute(P + attr), frame).forEach(dest => {
-          if (!dest.frame && frameEl && dest.state) {   // '@state' in a frame that has no id: the missing id is reported once, above
-            if (!listed.includes(dest.state)) add('error', frame, describe(el, what) + ' opens this frame in the state "' + dest.state + '", which it does not list');
-            return;
-          }
-          if (!dest.frame || !counts.has(dest.frame)) {
-            add('error', frame, describe(el, what) + ' goes to "' + (dest.frame || '@' + (dest.state || '')) + '", which is not a frame');
-            return;
-          }
-          if (dest.frame !== frame) {
-            reached.add(dest.frame);
-            if (frame) exits.set(frame, (exits.get(frame) || new Set()).add(dest.frame));
-          }
-          if (dest.state && !(dest.frame === frame ? listed : states.get(dest.frame)).includes(dest.state))
-            add('error', frame, describe(el, what) + ' opens "' + dest.frame + '" in the state "' + dest.state + '", which that frame does not list');
-        });
-      });
-      const field = el.getAttribute(P + 'needs-input');
-      if (field && frameEl) {
-        let found = false;
-        try { found = !!frameEl.querySelector(field); } catch { /* not a selector: no field either */ }
-        if (!found) add('error', frame, describe(el) + ' waits for the field "' + field + '", which is not in this frame');
-      }
-      if (el.hasAttribute(P + 'kind') && !KINDS.includes(el.getAttribute(P + 'kind')))
-        add('error', frame, describe(el) + ' has the kind "' + el.getAttribute(P + 'kind') + '"; use ' + KINDS.join(' or '));
-      [...el.attributes].forEach(a => {
-        const rest = a.name.startsWith(P) ? a.name.slice(P.length) : null;
-        if (rest !== null && !BOARD_ATTRS.includes(rest) && !KIT_ATTRS.includes(rest))
-          add('error', frame, (el.hasAttribute(P + 'frame') ? frameName(el) : describe(el)) + ' has ' + a.name + ', which is not in the contract');
-      });
-    });
-
-    const links = elements.filter(el => el.matches('[' + P + 'paths] a'));
-    if (!links.length) add('error', null, 'the board has no play path: add <a href="#frame-id">Role</a> inside <nav data-pres-paths>');
-    const walked = new Set();   // every frame a path can get to, following the arrows from its start
-    links.forEach(a => {
-      const start = (a.getAttribute('href') || '').replace(/^#/, '');
-      if (counts.has(start)) { reached.add(start); walked.add(start); }
-      else add('error', null, 'path "' + short(fileText(a)) + '" starts on "' + start + '", which is not a frame');
-    });
-    const hasStart = walked.size > 0;   // with no valid start the missing path is the error; every frame would be an island
-    walked.forEach(id => (exits.get(id) || []).forEach(next => walked.add(next)));   // a Set visits what is added while it is walked
-
-    counts.forEach((n, id) => {
-      const el = frames.find(f => f.id === id);
-      if (!reached.has(id)) add('warning', id, frameName(el) + ' is reached by no arrow and starts no path');
-      else if (hasStart && !walked.has(id)) add('warning', id, frameName(el) + ' cannot be reached from the start of any path');
-      if (!exits.has(id)) add('warning', id, frameName(el) + ' has no control that leads to another screen');
+      if (!id) add('error', null, slideName(el) + ' has no id');
+      else if (counts.get(id) > 1 && slides.find(s => s.id === id) === el) add('error', id, counts.get(id) + ' slides have the id "' + id + '"');
+      if (!el.closest('[' + P + 'section]')) add('error', id, slideName(el) + ' is outside every section');
       const status = el.getAttribute(P + 'status');
-      if ((status === 'approved' || status === 'built') &&
-          [el, ...el.querySelectorAll('[' + P + 'question]')].some(q => (q.getAttribute(P + 'question') || '').trim()))
-        add('warning', id, frameName(el) + ' is ' + status + ' but still has an open question');
+      if (status !== null && !STATUSES.includes(status)) add('error', id, slideName(el) + ' has the status "' + status + '"; use ' + STATUSES.join(' or '));
+      const titles = el.querySelectorAll('[' + P + 'title]').length;
+      if (!titles) add('error', id, slideName(el) + ' has no title: mark the element that holds it with ' + P + 'title');
+      else if (titles > 1) add('error', id, slideName(el) + ' has ' + titles + ' titles; mark only one element with ' + P + 'title');
+    });
+    elements.forEach(el => [...el.attributes].forEach(a => {
+      const rest = a.name.startsWith(P) ? a.name.slice(P.length) : null;
+      if (rest !== null && !DECK_ATTRS.includes(rest) && !KIT_ATTRS.includes(rest))
+        add('error', slideOf(el), (el.hasAttribute(P + 'slide') ? slideName(el) : describe(el)) + ' has ' + a.name + ', which is not in the contract');
+    }));
+
+    // The rules of a good slide, on the slides the canvas shows: inside a section, with an id that no
+    // slide before has taken (the slides the deck reader lists, section 4).
+    const inSection = slides.filter(el => el.closest('[' + P + 'section]'));
+    const listed = inSection.filter(el => el.id && inSection.find(s => s.id === el.id) === el);
+    const lang = (document.documentElement.getAttribute('lang') || '').toLowerCase();
+    const and = lang.startsWith('en') ? /\band\b/i : lang.startsWith('id') ? /\bdan\b/i : null;
+    const families = new Map(), places = [];
+    listed.forEach(el => {
+      const id = el.id, titleEl = el.querySelector('[' + P + 'title]');
+      const title = titleEl ? collapse(fileText(titleEl)) : '';
+      const words = title ? title.split(' ').length : 0;
+      if (words > LIMITS.titleWords) add('warning', id, 'the title has ' + words + ' words; keep it to ' + LIMITS.titleWords + ' or fewer');
+      const joined = (and && (title.match(and) || [])[0]) || (title.includes('&') ? '&' : '');
+      if (joined) add('warning', id, 'the title has "' + joined + '" in it, so it may carry two messages; give each its own slide');
+      if (title.includes('—')) add('warning', id, 'the title has an em dash in it; write it as one sentence');
+      const exhibits = el.querySelectorAll('[' + P + 'exhibit]').length;
+      if (exhibits > 1) add('warning', id, 'the slide has ' + exhibits + ' exhibits; keep the one that proves the title');
+      if (exhibits && !el.querySelector('[' + P + 'source]')) add('warning', id, 'the exhibit has no source line: mark it with ' + P + 'source');
+      if (el.getAttribute(P + 'status') === 'approved' && [el, ...el.querySelectorAll('[' + P + 'question]')].some(q => (q.getAttribute(P + 'question') || '').trim()))
+        add('warning', id, 'the slide is approved but still has an open question');
+      const prose = proseWords(el);
+      if (prose > LIMITS.proseWords) add('warning', id, 'the slide has ' + prose + ' words outside its title, exhibit and source; move the explanation into the notes');
+      measure(el, add, families, exhibits && titleEl ? places : null, titleEl);
+    });
+    if (families.size > LIMITS.typefaces)
+      add('warning', null, 'the deck uses ' + families.size + ' typefaces (' + [...families.values()].join(', ') + '); keep to ' + LIMITS.typefaces);
+    // A title stands where it stands on most slides with an exhibit; a tie goes to the first place.
+    const tally = new Map();
+    places.forEach(p => tally.set(p.x + ',' + p.y, (tally.get(p.x + ',' + p.y) || 0) + 1));
+    let norm = null, most = 0;
+    tally.forEach((n, key) => { if (n > most) { most = n; norm = key.split(',').map(Number); } });
+    places.forEach(p => {
+      if (Math.abs(p.x - norm[0]) > LIMITS.placePx || Math.abs(p.y - norm[1]) > LIMITS.placePx)
+        add('warning', p.id, 'the title stands at ' + p.x + ', ' + p.y + ' px; on the other slides with an exhibit it stands at ' + norm.join(', ') + ' px');
     });
 
     if (!outsideAtFirstCheck) outsideAtFirstCheck = [...document.body.children].filter(el =>
-      !el.matches('script, style, link, template, [' + P + 'paths], [' + P + 'section], [' + P + 'frame]') &&
-      !el.shadowRoot && !el.querySelector('[' + P + 'frame]')).map(el => describe(el));
-    outsideAtFirstCheck.forEach(what => add('warning', null, what + ' is outside every frame, so it is not shown'));
-    return faults;
+      !el.matches('script, style, link, template, noscript, [' + P + 'section], [' + P + 'slide]') && !el.shadowRoot && !el.querySelector('[' + P + 'slide]'))
+      .concat([...document.querySelectorAll('[' + P + 'section] > *')].filter(el => !el.matches('script, style, template, [' + P + 'section], [' + P + 'slide]')))
+      .map(describe);
+    outsideAtFirstCheck.forEach(what => add('warning', null, what + ' is outside every slide, so it is not shown'));
+    return faults.filter(f => f.level === 'error').concat(faults.filter(f => f.level === 'warning'));
   }
+
+  // The words on a slide that are not its title, its exhibit or its source line: what a speaker
+  // would otherwise read out. Hidden text does not count.
+  function proseWords(slideEl) {
+    const skip = '[' + P + 'title], [' + P + 'exhibit], [' + P + 'source], script, style';
+    let n = 0;
+    const walk = document.createTreeWalker(slideEl, NodeFilter.SHOW_TEXT);
+    for (let t = walk.nextNode(); t; t = walk.nextNode()) {
+      const parent = t.parentElement, inside = parent && parent.closest(skip);
+      if (!parent || (inside && slideEl.contains(inside)) || !parent.getClientRects().length) continue;
+      n += t.data.split(/\s+/).filter(Boolean).length;
+    }
+    return n;
+  }
+
+  // The size of an element's text on the slide. Text inside an svg is drawn at the svg's own scale,
+  // which getCTM gives without the canvas's zoom.
+  function textPx(el) {
+    const px = parseFloat(getComputedStyle(el).fontSize) || 0;
+    const m = el instanceof SVGGraphicsElement && el.getCTM();
+    return m ? px * Math.hypot(m.a, m.b) : px;
+  }
+
+  // What is measured on the rendered slide. Every box is taken in the slide's own pixels: the canvas
+  // shows a slide scaled, so a box is read from the slide's corner and divided by the scale in force.
+  function measure(slideEl, add, families, places, titleEl) {
+    const id = slideEl.id, s = slideEl.getBoundingClientRect(), W = slideEl.offsetWidth, H = slideEl.offsetHeight;
+    if (!W || !s.width) return;   // not rendered, so nothing can be measured
+    const k = s.width / W, E = LIMITS.edgePx;
+    const local = r => ({ l: (r.left - s.left) / k, t: (r.top - s.top) / k, r: (r.right - s.left) / k, b: (r.bottom - s.top) / k });
+    const style = el => getComputedStyle(el);
+    // Where an element is drawn: its box, and its own text, which can run out of its box.
+    const extent = el => {
+      const boxes = [local(el.getBoundingClientRect())];
+      el.childNodes.forEach(n => {
+        if (n.nodeType !== Node.TEXT_NODE || !n.data.trim()) return;
+        const range = document.createRange();
+        range.selectNodeContents(n);
+        const r = range.getBoundingClientRect();
+        if (r.width || r.height) boxes.push(local(r));
+      });
+      return { l: Math.min(...boxes.map(q => q.l)), t: Math.min(...boxes.map(q => q.t)), r: Math.max(...boxes.map(q => q.r)), b: Math.max(...boxes.map(q => q.b)) };
+    };
+    const clips = el => { const cs = style(el); return cs.display !== 'inline' && cs.display !== 'contents' && (cs.overflowX !== 'visible' || cs.overflowY !== 'visible'); };
+    const replaced = el => /^(img|svg|video|canvas|iframe)$/.test(el.localName);
+    // A box clips what is placed inside it, so an absolute element escapes the boxes below the one it is placed in.
+    const placedIn = el => { const p = style(el).position; return p === 'fixed' ? slideEl : p === 'absolute' ? el.offsetParent : null; };
+    function cutOff(el) {
+      const x = extent(el);
+      const out = { left: -x.l, top: -x.t, right: x.r - W, bottom: x.b - H };
+      const edge = Object.keys(out).reduce((a, b) => (out[b] > out[a] ? b : a));
+      if (out[edge] > E) return 'reaches ' + Math.round(out[edge]) + ' px past the slide\'s ' + edge + ' edge';
+      let escape = placedIn(el);
+      for (let a = el.parentElement; a && a !== slideEl; a = a.parentElement) {
+        if (escape && a !== escape) continue;
+        escape = null;
+        if (clips(a)) {
+          const r = local(a.getBoundingClientRect()), l = r.l + a.clientLeft, t = r.t + a.clientTop;
+          if (Math.max(l - x.l, t - x.t, x.r - (l + a.clientWidth), x.b - (t + a.clientHeight)) > E) return 'is cut off by the ' + a.localName + ' around it';
+        }
+        escape = placedIn(a);
+      }
+      if (!replaced(el) && clips(el) && (el.scrollWidth - el.clientWidth > E || el.scrollHeight - el.clientHeight > E))
+        return 'holds more than its box shows, and the rest is cut off';
+      return null;
+    }
+    // The outermost element that is cut off is named; what is inside it goes with it.
+    (function visit(parent) {
+      for (const el of parent.children) {
+        if (/^(template|script|style|noscript)$/.test(el.localName)) continue;
+        if (isShown(el) && (hasOwnText(el) || replaced(el) || el.localName === 'table' || el.hasAttribute(P + 'exhibit'))) {
+          const fault = cutOff(el);
+          if (fault) { add('error', id, describe(el) + ' ' + fault); continue; }
+        }
+        if (el.localName !== 'svg') visit(el);
+      }
+    })(slideEl);
+
+    slideEl.querySelectorAll('img').forEach(img => {
+      if (img.complete && !img.naturalWidth)
+        add('error', id, describe(img) + ' did not load' + (img.getAttribute('src') ? ': ' + img.getAttribute('src') : ', as it has no src'));
+    });
+
+    const small = [];
+    slideEl.querySelectorAll('*').forEach(el => {
+      if (/^(script|style|template)$/.test(el.localName) || !hasOwnText(el) || !isShown(el)) return;
+      const family = firstFamily(el);
+      if (family && !families.has(family.toLowerCase())) families.set(family.toLowerCase(), family);
+      if (el.closest('sup, sub')) return;
+      const px = textPx(el);
+      if (px < LIMITS.textPx - 0.05) small.push([el, px]);
+    });
+    if (small.length) add('warning', id, (small.length === 1 ? '1 piece of text is' : small.length + ' pieces of text are') + ' smaller than '
+      + LIMITS.textPx + ' px; the first is ' + describe(small[0][0]) + ' at ' + +small[0][1].toFixed(1) + ' px');
+
+    if (places && isShown(titleEl)) {
+      const r = local(titleEl.getBoundingClientRect());
+      places.push({ id, x: Math.round(r.l), y: Math.round(r.t) });
+    }
+  }
+
+  // The list the badge, the storyline and the console show: the check run again when what it measures
+  // can have changed (the page loaded, its fonts arrived, an image in a slide loaded or failed).
+  const checked = (() => {
+    let list = [], known = '[]', said = null;
+    const listeners = [];
+    return {
+      list: () => list,
+      run(print) {
+        list = check();
+        const text = JSON.stringify(list);
+        if (print && text !== said) {
+          said = text;
+          list.forEach(f => console[f.level === 'error' ? 'error' : 'warn']('presentation-canvas: ' + (f.slide ? f.slide + ': ' : '') + f.message));
+        }
+        if (text !== known) { known = text; listeners.forEach(fn => fn(list)); }
+        return list;
+      },
+      onChange(fn) { listeners.push(fn); },
+    };
+  })();
 
 
   // ==========================================================================
   // 3. Review
   // ==========================================================================
-  // A comment or approval belongs to the screen as it was when the owner wrote it. Each frame's
-  // markup is hashed once, at start (section 9), before the kit writes into any frame: the status
+  // A comment or approval belongs to the slide as it was when the owner wrote it. Each slide's
+  // markup is hashed once, at start (section 8), before the kit writes into any slide: the status
   // the agent sets after a review and the whitespace do not count, and nothing is hashed again.
+  // The deck's order is hashed the same way, for a slide the review moved.
   const prints = new Map();
+  let deckPrint = '';
+  function hash(text) {
+    let h = 0x811c9dc5;   // FNV-1a, 32 bits
+    for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 0x01000193);
+    return (h >>> 0).toString(16).padStart(8, '0');
+  }
   function fingerprint(el) {
     const copy = el.cloneNode(true);
     copy.removeAttribute(P + 'status');
-    const text = copy.outerHTML.replace(/\s+/g, ' ');
-    let hash = 0x811c9dc5;   // FNV-1a, 32 bits
-    for (let i = 0; i < text.length; i++) hash = Math.imul(hash ^ text.charCodeAt(i), 0x01000193);
-    return (hash >>> 0).toString(16).padStart(8, '0');
+    return hash(copy.outerHTML.replace(/\s+/g, ' '));
   }
-  function takePrints() {   // the frames the panels list: inside a section, the first with its id
-    document.querySelectorAll('[' + P + 'section] [' + P + 'frame]').forEach(el => {
+  function takePrints() {   // the slides the panels list: inside a section, the first with its id
+    document.querySelectorAll('[' + P + 'section] [' + P + 'slide]').forEach(el => {
       if (el.id && !prints.has(el.id)) prints.set(el.id, fingerprint(el));
     });
+    const deck = readDeck();
+    deckPrint = hash(deck.tokens.map(t => (typeof t === 'string' ? t : '§' + deck.sections[t.section].name)).join('\n'));
   }
 
-  // A comment can name one element of a screen, as the W3C Web Annotation Data Model does: a CSS
-  // selector for the element, chosen inside the frame's own selection, and a quote of its text to
-  // confirm it by. The selector starts at the frame's id, or at the nearest element inside the
-  // frame with an id of its own, and walks down with ">"; it must match that one element and no
+  // A comment can name one element of a slide, as the W3C Web Annotation Data Model does: a CSS
+  // selector for the element, chosen inside the slide's own selection, and a quote of its text to
+  // confirm it by. The selector starts at the slide's id, or at the nearest element inside the
+  // slide with an id of its own, and walks down with ">"; it must match that one element and no
   // other. The quote is a cue for the reader, cut as the check cuts what it describes.
   const collapse = text => String(text || '').replace(/\s+/g, ' ').trim();
   // An element's text as the file has it: what textContent gives, read through any new text the
-  // canvas shows in place of an element's own nodes (section 5). Every reader of a screen's words
+  // canvas shows in place of an element's own nodes (section 4). Every reader of a slide's words
   // asks this, so nothing the kit stores, checks or hands out ever quotes a preview.
   const previews = new Map();   // element -> its own child nodes, kept while the canvas shows others in their place
   const onlyText = el => [...(previews.get(el) || el.childNodes)].every(n => n.nodeType !== Node.ELEMENT_NODE);
@@ -200,7 +294,7 @@
     if (node.nodeType !== Node.ELEMENT_NODE) return '';
     return [...(previews.get(node) || node.childNodes)].map(fileText).join('');
   }
-  // Every reader of a screen's structure runs inside this: the file's own nodes are put back, the
+  // Every reader of a slide's structure runs inside this: the file's own nodes are put back, the
   // read runs, and what was shown is put back, all in one synchronous step, so nothing paints between.
   let reading = false;
   function asFile(read) {
@@ -220,16 +314,16 @@
   const scrollsIn = el => [el, ...el.querySelectorAll('*')].filter(n => n.scrollTop || n.scrollLeft).map(n => [n, n.scrollTop, n.scrollLeft]);
   const putScrolls = list => list.forEach(([n, top, left]) => { n.scrollTop = top; n.scrollLeft = left; });
   function quoteOf(el) {
-    const text = collapse(el.getAttribute(P + 'label') || fileText(el));
+    const text = collapse(fileText(el));
     return text.length > 40 ? text.slice(0, 39) + '…' : text;
   }
-  function selectorFor(el, frameEl) {
-    if (!reading) return asFile(() => selectorFor(el, frameEl));
+  function selectorFor(el, slideEl) {
+    if (!reading) return asFile(() => selectorFor(el, slideEl));
     const only = s => { try { const all = document.querySelectorAll(s); return all.length === 1 && all[0] === el; } catch { return false; } };
     const path = fromIds => {
       const steps = [];
       for (let e = el; e && e.parentElement; e = e.parentElement) {
-        if (e === frameEl || (fromIds && e.id && document.querySelectorAll('#' + CSS.escape(e.id)).length === 1)) {
+        if (e === slideEl || (fromIds && e.id && document.querySelectorAll('#' + CSS.escape(e.id)).length === 1)) {
           steps.unshift('#' + CSS.escape(e.id));
           return steps.join(' > ');
         }
@@ -238,22 +332,22 @@
       }
       return null;
     };
-    if (el === frameEl || !frameEl.contains(el)) return null;
+    if (el === slideEl || !slideEl.contains(el)) return null;
     return [path(true), path(false)].find(s => s && only(s)) || null;
   }
   // The element a stored pin names, or null when the selector no longer matches one element inside
-  // the frame, or matches one whose quote is not the one stored. The kit never changes the file, so
+  // the slide, or matches one whose quote is not the one stored. The kit never changes the file, so
   // an answer, found on the file, holds for the visit: a draw asks without touching the document.
-  const found = new WeakMap();   // frame -> (selector, tag, quote) -> element or null
-  function pinTarget(pin, frameEl) {
+  const found = new WeakMap();   // slide -> (selector, tag, quote) -> element or null
+  function pinTarget(pin, slideEl) {
     const key = pin.selector + '\n' + pin.tag + '\n' + pin.quote;
-    if (!found.has(frameEl)) found.set(frameEl, new Map());
-    const known = found.get(frameEl);
+    if (!found.has(slideEl)) found.set(slideEl, new Map());
+    const known = found.get(slideEl);
     if (!known.has(key)) known.set(key, asFile(() => {
       let all = [];
       try { all = document.querySelectorAll(pin.selector); } catch { return null; }
       const el = all.length === 1 ? all[0] : null;
-      return el && el !== frameEl && frameEl.contains(el) && el.localName === pin.tag && quoteOf(el) === pin.quote ? el : null;
+      return el && el !== slideEl && slideEl.contains(el) && el.localName === pin.tag && quoteOf(el) === pin.quote ? el : null;
     }));
     return known.get(key);
   }
@@ -279,10 +373,10 @@
     kids.forEach(k => { const at = places.get(k); if (at != null && at < kids.length && !slots[at]) slots[at] = k; else rest.push(k); });
     return kids.map((k, i) => slots[i] || rest.shift());
   }
-  // What a screen's pins do to it: each pin's element, the removed ones, and for each parent with
+  // What a slide's pins do to it: each pin's element, the removed ones, and for each parent with
   // a removed or placed child its children as the file has them and in their final order.
-  function shapeOf(frameEl, pins) {
-    const targets = pins.map(p => pinTarget(p, frameEl));
+  function shapeOf(slideEl, pins) {
+    const targets = pins.map(p => pinTarget(p, slideEl));
     const removed = new Set(), places = new Map(), orders = new Map();
     pins.forEach((p, i) => {
       const el = targets[i];
@@ -294,11 +388,11 @@
       const parent = fileParent(el);
       if (parent && !orders.has(parent)) { const kids = elementsOf(parent); orders.set(parent, { kids, order: finalOrder(kids, places) }); }
     });
-    // The removed element that takes this one off the screen, itself or one around it.
-    const gone = el => { for (let e = el; e && e !== frameEl; e = fileParent(e)) if (removed.has(e)) return e; return null; };
+    // The removed element that takes this one off the slide, itself or one around it.
+    const gone = el => { for (let e = el; e && e !== slideEl; e = fileParent(e)) if (removed.has(e)) return e; return null; };
     return { targets, removed, orders, gone };
   }
-  // The sibling an element is placed by in an order: the next one left on the screen, else the one
+  // The sibling an element is placed by in an order: the next one left on the slide, else the one
   // before. A note, a script or a style is never content to stand by.
   function placedBy(el, order, removed) {
     const list = order.filter(k => k === el || (!removed.has(k) && !/^(template|script|style)$/.test(k.localName)));
@@ -313,11 +407,12 @@
     return now && !(was && was.side === now.side && was.el === now.el) ? now : null;
   }
 
-  // Pages opened from files share one storage, so the key carries the board's own path. An entry is
-  // { comment, approved, mark, pins }: mark is the screen's print when the owner last touched the
-  // entry; pins are its comments on single elements, each { selector, tag, quote, comment, wording }.
-  // An entry is old when its screen has changed since; one with no mark (kit 0.1) is current, and
-  // one with no pins (kit 0.1 and 0.2) has none. Old is worked out, never stored, so it lasts
+  // Pages opened from files share one storage, so the key carries the deck's own path. An entry is
+  // { comment, approved, mark, pins, remove, place, seq }: mark is the slide's print when the owner
+  // last touched the entry; pins are its comments on single elements, each { selector, tag, quote,
+  // comment, wording, remove, place }; remove and place are the slide's own, place stored with seq,
+  // the deck's print, since a place is an index in the deck's order. An entry is old when its slide,
+  // or for a placed slide the deck, has changed since. Old is worked out, never stored, so it lasts
   // across reloads until the owner confirms or clears it.
   const reviewStore = (() => {
     const KEY = 'pres-canvas:review:' + location.pathname;
@@ -329,26 +424,75 @@
       try { localStorage.setItem(KEY, JSON.stringify(memory)); } catch { /* kept for this visit only */ }
       listeners.forEach(fn => fn());
     };
+    // Every write is the owner touching the entry, so it is stamped with the slide and the deck as they
+    // are now. A patch without pins keeps the stored ones; an entry lives while it holds anything at all.
+    const write = (id, patch) => {
+      const entry = { comment: '', approved: false, ...memory[id], ...patch };
+      const pins = keptPins(entry.pins), remove = entry.remove === true, place = placeIn(entry);
+      if (String(entry.comment).trim() || entry.approved || pins.length || remove || place != null)
+        memory[id] = Object.assign({ comment: String(entry.comment), approved: !!entry.approved, mark: prints.get(id) || entry.mark, pins },
+          remove ? { remove: true } : {}, place != null ? { place, seq: deckPrint } : {});
+      else delete memory[id];
+    };
+    // Why an entry is held back: 'slide' when its slide changed, 'deck' when the order its place counts in did.
+    const why = id => {
+      const entry = memory[id];
+      if (!entry) return null;
+      if (entry.mark && prints.has(id) && entry.mark !== prints.get(id)) return 'slide';
+      return placeIn(entry) != null && entry.seq !== deckPrint ? 'deck' : null;
+    };
     return {
       get: id => { const entry = { comment: '', approved: false, ...memory[id] }; entry.pins = keptPins(entry.pins); return entry; },
-      // Every call is the owner touching the entry, so it is stamped with the screen as it is now.
-      // A patch without pins keeps the stored ones; an entry lives while it holds anything at all.
-      set(id, patch) {
-        const entry = { comment: '', approved: false, ...memory[id], ...patch };
-        const pins = keptPins(entry.pins);
-        if (entry.comment.trim() || entry.approved || pins.length) memory[id] = { comment: entry.comment, approved: !!entry.approved, mark: prints.get(id) || entry.mark, pins };
-        else delete memory[id];
-        save();
-      },
-      old(id) {
-        const entry = memory[id];
-        return !!(entry && entry.mark && prints.has(id) && entry.mark !== prints.get(id));
-      },
+      set(id, patch) { write(id, patch); save(); },
+      update(patches) { Object.keys(patches).forEach(id => write(id, patches[id])); save(); },
+      why,
+      old: id => !!why(id),
       all: () => JSON.parse(JSON.stringify(memory)),
       clear() { memory = {}; save(); },
       onChange(fn) { listeners.push(fn); },
     };
   })();
+
+  // The deck in the order the review leaves it. Its order is a list of tokens: each section's head,
+  // then its slides, as the file has them. A slide the review moves is placed in that list as an
+  // element is among its siblings (finalOrder), so it can step past a head into the next section; the
+  // heads never move. withReview false gives the file's own order.
+  function deckView(deck, withReview) {
+    const kids = deck.tokens, places = new Map(), removed = new Set();
+    if (withReview) deck.ids.forEach(id => {
+      if (reviewStore.old(id)) return;
+      const entry = reviewStore.get(id);
+      if (entry.remove === true) removed.add(id);
+      if (placeIn(entry) != null) places.set(id, entry.place);
+    });
+    const order = finalOrder(kids, places);
+    const sections = deck.sections.map(s => ({ name: s.name, ids: [] }));
+    let at = sections[0];
+    order.forEach(t => { if (typeof t === 'string') at.ids.push(t); else at = sections[t.section]; });
+    const numbers = new Map();
+    let n = 0;
+    sections.forEach(s => s.ids.forEach(id => { if (!removed.has(id)) numbers.set(id, ++n); }));
+    const moved = new Map();
+    places.forEach((place, id) => { const to = slideMovedTo(id, kids, order, removed); if (to) moved.set(id, to); });
+    return { kids, order, sections, removed, numbers, moved, shown: sections.flatMap(s => s.ids).filter(id => !removed.has(id)) };
+  }
+  // The slide a slide stands by in an order: the next one left in its section, else the one before;
+  // a slide alone in its section stands by its neighbours in the deck.
+  function slideBy(id, order, removed) {
+    const i = order.indexOf(id);
+    let a = i, b = i;
+    while (a > 0 && typeof order[a - 1] === 'string') a--;
+    while (b < order.length - 1 && typeof order[b + 1] === 'string') b++;
+    const keep = t => t === id || (typeof t === 'string' && !removed.has(t));
+    const by = list => { const j = list.indexOf(id); return list[j + 1] ? { side: 'before', id: list[j + 1] } : list[j - 1] ? { side: 'after', id: list[j - 1] } : null; };
+    return by(order.slice(a, b + 1).filter(keep)) || by(order.filter(keep));
+  }
+  // Where a placed slide now stands, or null when it stands where the file has it.
+  function slideMovedTo(id, kids, order, removed) {
+    if (removed.has(id)) return null;
+    const now = slideBy(id, order, removed), was = slideBy(id, kids, removed);
+    return now && !(was && was.side === now.side && was.id === now.id) ? now : null;
+  }
 
   // The mark of an old entry, in the left panel and the inspector: a speech bubble holding "!", so
   // it is told from the round status marks by its shape. With words it is read out; without, hidden.
@@ -362,19 +506,25 @@
     return svg;
   }
 
-  function reviewText() {
-    if (!reading) return asFile(reviewText);
-    // A board served as its folder's index page has no file name in the address: name the folder.
+  function fileName() {
+    // A deck served as its folder's index page has no file name in the address: name the folder.
     const steps = location.pathname.split('/');
     let file = steps.pop() || steps.pop() + '/';
     try { file = decodeURIComponent(file); } catch { /* keep it as written */ }
-    const entries = reviewStore.all();
-    // A screen's line, then one line under it per element, and under that the element's removal, or
-    // its move and new wording. An element inside a removed one goes with it and gets no line. A
-    // move is named only on a screen still on the board: its sibling is read from the file.
+    return file;
+  }
+
+  function reviewText() {
+    if (!reading) return asFile(reviewText);
+    const entries = reviewStore.all(), deck = readDeck(), view = deckView(deck, true);
+    const named = id => id + ' "' + (deck.slides[id] ? deck.slides[id].title : '') + '"';
+    // A slide's line; under it its removal or its move; then one line per element, and under that the
+    // element's removal, or its move and new wording. A removed slide takes its elements with it, and
+    // an element inside a removed one goes with it and gets no line. A move is named only on a slide
+    // still in the deck: its neighbour is read from the file.
     const described = (tag, quote, selector) => tag + (quote ? ' "' + quote + '"' : '') + ' at `' + selector + '`';
-    const pinLines = (pins, frameEl) => {
-      const shape = frameEl && shapeOf(frameEl, pins);
+    const pinLines = (pins, slideEl) => {
+      const shape = slideEl && shapeOf(slideEl, pins);
       return pins.map((p, i) => {
         const el = shape && shape.targets[i];
         if (el && shape.gone(fileParent(el))) return null;
@@ -382,154 +532,29 @@
         const head = '  - ' + described(p.tag, p.quote, p.selector) + (comment ? ': ' + comment : '');
         if (p.remove) return head + '\n    remove';
         const to = el && placeIn(p) != null && movedTo(el, shape);
-        return head + (to ? '\n    move ' + to.side + ': ' + described(to.el.localName, quoteOf(to.el), selectorFor(to.el, frameEl)) : '')
+        return head + (to ? '\n    move ' + to.side + ': ' + described(to.el.localName, quoteOf(to.el), selectorFor(to.el, slideEl)) : '')
           + (wording ? '\n    new text: ' + wording : '');
       }).filter(Boolean);
     };
-    const line = (head, entry, frameEl) => {
-      const comment = (entry.comment || '').replace(/\r?\n/g, ' ').trim();
-      return ['- ' + head + ': ' + (entry.approved ? 'approved' : 'change') + (comment ? '. ' + comment : '')]
-        .concat(pinLines(keptPins(entry.pins), frameEl)).join('\n');
+    const line = (id, entry, slideEl) => {
+      const comment = (entry.comment || '').replace(/\r?\n/g, ' ').trim(), removed = entry.remove === true;
+      const to = slideEl && view.moved.get(id);
+      return ['- ' + (slideEl ? named(id) : id) + ': ' + (entry.approved && !removed ? 'approved' : 'change') + (comment ? '. ' + comment : '')]
+        .concat(removed ? ['  remove'] : to ? ['  move ' + to.side + ': ' + named(to.id)] : [])
+        .concat(removed ? [] : pinLines(keptPins(entry.pins), slideEl)).join('\n');
     };
-    const lines = ['Review of "' + document.title + '" (' + file + ')'];
-    const named = new Set();
-    boardOrder().forEach(el => {
-      const id = el.hasAttribute(P + 'frame') && el.id;
-      if (!id || named.has(id)) return;
-      named.add(id);
-      if (entries[id] && !reviewStore.old(id)) lines.push(line(id + ' "' + (el.getAttribute(P + 'name') || '') + '"', entries[id], el));
-    });
-    const gone = Object.keys(entries).filter(id => !named.has(id));
-    if (gone.length) lines.push('Screens no longer on the board:', ...gone.map(id => line(id, entries[id])));
+    const lines = ['Review of "' + document.title + '" (' + fileName() + ')'];
+    deck.ids.forEach(id => { if (entries[id] && !reviewStore.old(id)) lines.push(line(id, entries[id], deck.slides[id].el)); });
+    const gone = Object.keys(entries).filter(id => !deck.slides[id]);
+    if (gone.length) lines.push('Slides no longer in the deck:', ...gone.map(id => line(id, entries[id], null)));
     if (lines.length === 1) lines.push('No comments yet.');
     return lines.join('\n');
   }
 
 
-  // ==========================================================================
-  // 4. Behaviour inside frames
-  // ==========================================================================
-  const behaviour = (() => {
-    const FRAME = '[' + P + 'frame]', SCROLL = '[' + P + 'scroll]', OPTION = '[' + P + 'option]';
-    const listeners = [];
-    const all = (sel, root) => [...root.querySelectorAll(sel)];
-    const emit = frameEl => listeners.forEach(fn => fn(frameEl));
-    const listOf = (el, name) => (el.getAttribute(P + name) || '').split(/\s+/).filter(Boolean);
-
-    // A control is disabled while its state, its unanswered choice or its empty field says so.
-    function refresh(frameEl) {
-      const state = frameEl.getAttribute(P + 'state');
-      // Only choices in the part of the screen now shown count: a screen can hold several states.
-      const answered = new Set(all('[' + P + 'chosen]', frameEl).filter(o => !o.closest('[hidden]')).map(o => o.parentElement)).size;
-      all('[' + P + 'needs-choice],[' + P + 'needs-input],[' + P + 'off-when]', frameEl).forEach(el => {
-        let off = false;
-        if (el.hasAttribute(P + 'needs-choice') && answered < (parseInt(el.getAttribute(P + 'needs-choice'), 10) || 1)) off = true;
-        const field = el.getAttribute(P + 'needs-input');
-        if (field) {
-          try { if (all(field, frameEl).some(f => !(f.value || '').trim())) off = true; } catch { /* a bad selector is the check's to report */ }
-        }
-        if (listOf(el, 'off-when').includes(state)) off = true;
-        el.disabled = off;
-      });
-    }
-
-    function apply(frameEl, name) {
-      frameEl.setAttribute(P + 'state', name);
-      // The attribute, not the property: an <svg> element has no hidden property.
-      all('[' + P + 'when]', frameEl).forEach(el => { el.toggleAttribute('hidden', !listOf(el, 'when').includes(name)); });
-      all(SCROLL, frameEl).forEach(el => { el.scrollTop = 0; });
-      refresh(frameEl);
-    }
-
-    const chosenTab = new WeakMap();   // frame -> the tab last shown, which a returning element must not override
-    function showTab(frameEl, tab) {
-      const name = tab.getAttribute(P + 'tab');
-      chosenTab.set(frameEl, name);
-      all('[' + P + 'tab]', frameEl).forEach(t => t.setAttribute('aria-selected', t === tab ? 'true' : 'false'));
-      all('[' + P + 'panel]', frameEl).forEach(p => { p.toggleAttribute('hidden', p.getAttribute(P + 'panel') !== name); });
-    }
-
-    function wireScroll(area) {
-      let drag = null, swallow = null;
-      area.addEventListener('pointerdown', e => {
-        if (swallow) { window.removeEventListener('click', swallow, true); swallow = null; }
-        if (e.pointerType !== 'mouse' || e.button !== 0 || e.target.closest('input, textarea, select')) return;
-        if (e.target.closest(SCROLL) !== area) return;
-        drag = { y: e.clientY, top: area.scrollTop, scale: area.getBoundingClientRect().height / area.offsetHeight || 1, moved: false };
-      });
-      area.addEventListener('pointermove', e => {
-        if (!drag) return;
-        const dy = e.clientY - drag.y;
-        if (!drag.moved && Math.abs(dy) > 5) { drag.moved = true; area.setPointerCapture(e.pointerId); }
-        if (drag.moved) area.scrollTop = drag.top - dy / drag.scale;
-      });
-      area.addEventListener('pointerup', () => {
-        if (drag && drag.moved) {   // the click that follows a drag must not press the control under the pointer
-          swallow = ev => { ev.stopPropagation(); ev.preventDefault(); window.removeEventListener('click', swallow, true); swallow = null; };
-          window.addEventListener('click', swallow, true);
-        }
-        drag = null;
-      });
-      area.addEventListener('pointercancel', () => { drag = null; });
-    }
-
-    function wire(frameEl) {
-      frameEl.addEventListener('click', e => {
-        const option = e.target.closest(OPTION);
-        if (option && frameEl.contains(option)) {
-          all(OPTION, option.parentElement).forEach(o => { if (o.parentElement === option.parentElement) o.removeAttribute(P + 'chosen'); });
-          option.setAttribute(P + 'chosen', '');
-          refresh(frameEl); emit(frameEl);
-          return;
-        }
-        const tab = e.target.closest('[' + P + 'tab]');
-        if (tab && frameEl.contains(tab)) {
-          showTab(frameEl, tab);
-          refresh(frameEl); emit(frameEl);
-        }
-      });
-      frameEl.addEventListener('input', () => { refresh(frameEl); emit(frameEl); });
-      all(SCROLL, frameEl).forEach(wireScroll);
-    }
-
-    return {
-      init(frameEls) {
-        frameEls.forEach(frameEl => {
-          // The tab the author marked, or the first one, is open when the board opens.
-          const tabs = all('[' + P + 'tab]', frameEl);
-          if (tabs.length) showTab(frameEl, tabs.find(t => t.getAttribute('aria-selected') === 'true') || tabs[0]);
-          const first = listOf(frameEl, 'states')[0];
-          if (first) apply(frameEl, first); else refresh(frameEl);
-          wire(frameEl);
-        });
-      },
-      // An element the canvas took off the screen missed every state and tab shown since: once it
-      // is back, what the kit writes is set again to match the screen.
-      sync(frameEl) {
-        const state = frameEl.getAttribute(P + 'state');
-        if (state) all('[' + P + 'when]', frameEl).forEach(el => { el.toggleAttribute('hidden', !listOf(el, 'when').includes(state)); });
-        const tabs = all('[' + P + 'tab]', frameEl);
-        const tab = tabs.find(t => t.getAttribute(P + 'tab') === chosenTab.get(frameEl)) || tabs.find(t => t.getAttribute('aria-selected') === 'true');
-        if (tab) showTab(frameEl, tab);
-        refresh(frameEl);
-      },
-      state: frameEl => frameEl.getAttribute(P + 'state'),
-      setState(frameEl, name) { apply(frameEl, name); emit(frameEl); },
-      outcomes(control) {
-        const frameEl = control.closest(FRAME), id = frameEl && frameEl.id;
-        if (frameEl && control.hasAttribute(P + 'needs-choice')) {
-          const chosen = all('[' + P + 'chosen]', frameEl).find(o => !o.closest('[hidden]') && (o.getAttribute(P + 'option') || '').trim());
-          if (chosen) return parseDestinations(chosen.getAttribute(P + 'option'), id);
-        }
-        return parseDestinations(control.getAttribute(P + 'to'), id);
-      },
-      onChange(fn) { listeners.push(fn); },
-    };
-  })();
-
 
   // ==========================================================================
-  // 5. Canvas
+  // 4. Deck
   // ==========================================================================
   // Read while the script itself is running: document.currentScript is null once start() is called.
   const STYLESHEET = document.currentScript && document.currentScript.src
@@ -545,185 +570,116 @@
     return el;
   }
 
-  // The board as its markup states it. Nothing here throws on bad markup: a frame without an id (or
-  // with one already taken) is left out, and a destination that names no frame stays in the model
-  // for the check to report.
-  function readBoard() {
-    const frames = Object.create(null), controls = Object.create(null), sections = [];
-    const text = el => fileText(el).trim().replace(/\s+/g, ' ');
+  // The deck as its markup states it. Nothing here throws on bad markup: a slide without an id (or
+  // with one already taken) is left out, and the check reports it. A section with no slide is no row.
+  function readDeck() {
+    const slides = Object.create(null), sections = [], tokens = [];
     document.querySelectorAll(sel('section')).forEach(sectionEl => {
-      const section = { name: attr(sectionEl, 'section') || '', frames: [] };
-      sectionEl.querySelectorAll(sel('frame')).forEach(el => {
-        if (!el.id || frames[el.id] || el.closest(sel('section')) !== sectionEl) return;
-        const id = el.id, status = attr(el, 'status');
-        const note = el.querySelector(':scope > template' + sel('note'));
-        frames[id] = {
-          id, el, name: attr(el, 'name') || id,
-          status: STATUSES.includes(status) ? status : 'design',
-          size: parseSize(attr(el, 'frame')) || SIZES.phone,
-          states: (attr(el, 'states') || '').split(/\s+/).filter(Boolean),
-          below: attr(el, 'below') || null,
-          note: note ? note.innerHTML.trim() : '',
-          section: section.name,
-          questions: [el, ...el.querySelectorAll(sel('question'))].filter(q => attr(q, 'question'))
+      const section = { name: attr(sectionEl, 'section') || '', slides: [], head: { section: sections.length } };
+      sectionEl.querySelectorAll(sel('slide')).forEach(el => {
+        if (!el.id || slides[el.id] || el.closest(sel('section')) !== sectionEl) return;
+        const id = el.id, status = attr(el, 'status'), titleEl = el.querySelector(sel('title'));
+        const notesEl = el.querySelector(':scope > template' + sel('notes'));
+        slides[id] = {
+          id, el, titleEl, notesEl, section: section.name,
+          title: titleEl ? collapse(fileText(titleEl)) : '',
+          status: STATUSES.includes(status) ? status : 'draft',
+          notes: notesEl ? notesEl.innerHTML.trim() : '',
+          sources: [...el.querySelectorAll(sel('source'))],
+          questions: [el, ...el.querySelectorAll(sel('question'))].filter(q => (attr(q, 'question') || '').trim())
             .map(q => ({ text: attr(q, 'question'), el: q })),
         };
-        section.frames.push(id);
-
-        // What a chosen option can lead to belongs to every button of the frame that waits for a choice.
-        const fromOptions = [];
-        el.querySelectorAll(sel('option')).forEach(option => parseDestinations(attr(option, 'option'), id)
-          .forEach(d => fromOptions.push({ ...d, kind: 'branch', from: 'option', words: text(option) })));
-        let number = 0;
-        controls[id] = [...el.querySelectorAll([sel('to'), sel('action'), sel('needs-choice')].join(','))].map(control => {
-          const kind = attr(control, 'kind');
-          const outcomes = parseDestinations(attr(control, 'to'), id).map((d, i) =>
-            ({ ...d, kind: i ? 'branch' : KINDS.includes(kind) ? kind : 'main', from: 'control' }));
-          if (control.hasAttribute(P + 'needs-choice')) fromOptions.forEach(o => outcomes.push({ ...o }));
-          const part = control.closest(sel('when'));
-          return {
-            el: control, number: control.hasAttribute(P + 'action') ? ++number : null,
-            label: attr(control, 'label') || text(control),
-            action: attr(control, 'action') || '', requires: attr(control, 'requires') || '', outcomes,
-            shown: part && el.contains(part) ? (attr(part, 'when') || '').split(/\s+/).filter(Boolean) : [],
-          };
-        });
+        section.slides.push(id);
       });
-      if (section.frames.length) sections.push(section);
+      if (!section.slides.length) return;
+      sections.push(section);
+      tokens.push(section.head, ...section.slides);
     });
-    const paths = [...document.querySelectorAll(sel('paths') + ' a')].map(a => ({
-      role: text(a), start: (a.getAttribute('href') || '').replace(/^#/, ''), caption: a.getAttribute('title') || '',
-    }));
-    // The controls that lead to a frame, one line per frame and label. A back control is a way out
-    // of its own screen, not a way into the flow, so it is not listed.
-    function incoming(id) {
-      const seen = new Set(), list = [];
-      sections.forEach(s => s.frames.forEach(from => {
-        if (from !== id) controls[from].forEach(c => c.outcomes.forEach(o => {
-          const key = from + '\n' + c.label;
-          if (o.frame !== id || o.kind === 'back' || seen.has(key)) return;
-          seen.add(key);
-          list.push({ from, label: c.label });
-        }));
-      }));
-      return list;
-    }
-    return { title: document.title, sections, frames, controls, paths, incoming };
+    return { title: document.title, sections, slides, tokens, ids: sections.flatMap(s => s.slides) };
   }
 
-  // The build spec: the board as Markdown, for the agent that builds the real app. It says only what
-  // the markup says; status comes from the file, and the browser's review only adds "Before you build".
-  // Everything it reads of the screens is read here, through readBoard and fileText, never twice.
-  function specText() {
-    if (!reading) return asFile(specText);
-    const board = readBoard(), F = board.frames, ids = board.sections.flatMap(s => s.frames);
-    const text = node => collapse(fileText(node));
-    const errors = check().filter(f => f.level === 'error').length;
-    const steps = location.pathname.split('/');
-    let file = steps.pop() || steps.pop() + '/';
-    try { file = decodeURIComponent(file); } catch { /* keep it as written */ }
+  // The words of a slide or of its notes, one entry per block: a block of text, a table's row, a
+  // drawing's words together, a picture's alt text.
+  function blocksOf(root, skip) {
+    const out = [];
+    const words = node => {
+      const list = [], walk = document.createTreeWalker(node, NodeFilter.SHOW_TEXT);
+      for (let t = walk.nextNode(); t; t = walk.nextNode()) if (t.data.trim()) list.push(collapse(t.data));
+      return list.join(' ');
+    };
+    (function visit(parent) {
+      for (const el of parent.children) {
+        if (/^(script|style|template|noscript)$/.test(el.localName) || (skip && el.matches(skip))) continue;
+        let text;
+        if (el.localName === 'svg') text = words(el);
+        else if (el.localName === 'tr') text = [...el.children].map(c => collapse(fileText(c))).filter(Boolean).join(' | ');
+        else if (el.localName === 'img') text = collapse(el.getAttribute('alt')) ? 'Picture: ' + collapse(el.getAttribute('alt')) : '';
+        else if (hasOwnText(el)) text = collapse(fileText(el));
+        else { visit(el); continue; }
+        if (text) out.push({ text, item: el.localName === 'li' });
+      }
+    })(root);
+    return out;
+  }
 
-    const named = id => id + ' "' + collapse(F[id].name) + '"';
-    const list = want => ids.filter(id => F[id].status === want).map(named).join(', ') || 'none';
-    const plural = (n, word) => n + ' ' + word + (n === 1 ? '' : 's');
-    const target = (d, own) => d.frame === own ? (d.state ? 'this screen shows its state "' + d.state + '"' : 'this screen stays as it is')
-      : (F[d.frame] ? named(d.frame) : (d.frame || '') + (d.state ? '@' + d.state : '') + ' (not on this board)')
-        + ' opens' + (F[d.frame] && d.state ? ' in its state "' + d.state + '"' : '');
-
-    const out = ['# Build spec: "' + collapse(board.title) + '" (' + file + ')', '',
-      'Build the screens listed under "To build", as the board shows them. The board\'s file is the reference '
-      + 'for layout, wording and look; this text says what to build and how the screens connect. Every screen '
-      + 'is listed under "Screens", whatever its status, so you can see where each one leads. A screen listed as '
-      + 'already built exists in the product: leave it as it is. Where a screen to build leads to one that is '
-      + 'not agreed yet, ask the owner what that control should do for now.'];
-
-    const before = [];
-    if (errors) before.push('- The board\'s check lists ' + plural(errors, 'error') + '. Fix the board first.');
-    const stored = reviewStore.all();
-    ids.forEach(id => {
-      const entry = stored[id] && reviewStore.get(id);
-      if (!entry || reviewStore.old(id)) return;
-      const says = [];
-      if (entry.approved && F[id].status === 'design') says.push('approved in the review, but the board\'s file still says design');
-      const comment = collapse(entry.comment) ? 1 : 0, pins = entry.pins.length;
-      if (comment || pins) says.push('the review on the board asks for a change ('
-        + [comment ? 'a comment on the screen' : '', pins ? plural(pins, 'line') + ' on its elements' : ''].filter(Boolean).join(', ') + ')');
-      if (says.length) before.push('- ' + named(id) + ': ' + says.join('; ') + '.');
-    });
-    if (before.length > (errors ? 1 : 0)) before.push('- These come from the owner\'s review in the browser, which this text does not hold. '
-      + 'Ask the owner to copy the review (Copy review on the board) and apply it, then ask for a new build spec.');
-    if (before.length) out.push('', '## Before you build', ...before);
-
-    out.push('', '## Scope', '- To build (approved): ' + list('approved'), '- Already built: ' + list('built'),
-      '- Not agreed yet (design), do not build: ' + list('design'));
-
-    out.push('', '## Paths');
-    board.paths.forEach(p => {
-      out.push('', '### ' + (collapse(p.role) || 'A path with no name') + (collapse(p.caption) ? ': ' + collapse(p.caption) : ''),
-        p.start ? 'Starts on ' + (F[p.start] ? named(p.start) : p.start + ' (not on this board)') + '.' : 'Starts on no screen: its link names none.');
-    });
-    if (!board.paths.length) out.push('', 'The board has no play path.');
-
-    out.push('', '## Screens');
-    ids.forEach(id => {
-      const f = F[id], el = f.el, note = el.querySelector(':scope > template' + sel('note'));
-      out.push('', '### ' + named(id), 'Section: ' + collapse(f.section) + ' · Size: ' + f.size[0] + ' × ' + f.size[1] + ' · Status: ' + f.status);
-      if (f.below) out.push('A side screen, placed under ' + (F[f.below] ? named(f.below) : f.below + ' (not on this board)') + '.');
-      if (el.querySelector(sel('shot'))) out.push('On the board this screen is a picture, not markup.');
-      const noteText = note ? collapse([...note.content.childNodes].map(fileText).join('')) : '';
-      if (noteText) out.push('', noteText);
-      if (f.states.length) out.push('', 'States: ' + f.states.join(', ') + (f.states.length > 1 ? ' (the first is shown first)' : ''));
-
-      // An option with a destination replaces a waiting control's own when it is chosen.
-      const options = [...el.querySelectorAll(sel('option'))].map(o => ({
-        words: collapse(attr(o, 'label')) || text(o), outcomes: parseDestinations(attr(o, 'option'), id),
-      })).filter(o => o.outcomes.length);
-      const controls = board.controls[id];
-      if (controls.length) out.push('', 'Controls:');
-      controls.forEach(c => {
-        const own = c.outcomes.filter(o => o.from === 'control'), lines = [];
-        if (c.shown.length) lines.push('Shown only in the state ' + c.shown.map(s => '"' + s + '"').join(' or ') + '.');
-        const waits = c.el.hasAttribute(P + 'needs-choice');
-        if (waits) {
-          const n = parseInt(attr(c.el, 'needs-choice'), 10) || 1;
-          lines.push(n === 1 ? 'Given no option is chosen, it is disabled.' : 'Given fewer than ' + n + ' groups of options have a choice, it is disabled.');
+  // The outline: the deck as Markdown, in the file's order, for a second reader of the copy and for
+  // the speaker. It says only what the file says; the review in the browser is not in it.
+  function outlineText() {
+    if (!reading) return asFile(outlineText);
+    const deck = readDeck();
+    const out = ['# Outline: "' + collapse(deck.title) + '" (' + fileName() + ')'];
+    let n = 0;
+    deck.sections.forEach(section => {
+      out.push('', '## ' + (collapse(section.name) || 'A section with no name'));
+      section.slides.forEach(id => {
+        const d = deck.slides[id];
+        out.push('', '### ' + ++n + '. ' + id + ' "' + d.title + '"', 'Status: ' + d.status);
+        const text = blocksOf(d.el, sel('title') + ', ' + sel('source'));
+        if (text.length) out.push('', ...text.map(b => '- ' + b.text));
+        d.sources.forEach(s => { const t = collapse(fileText(s)); if (t) out.push('', 'Source line: ' + t); });
+        if (d.questions.length) out.push('', 'Open questions:', ...d.questions.map(q => '- ' + collapse(q.text)));
+        const notes = d.notesEl ? blocksOf(d.notesEl.content) : [];
+        if (notes.length) {
+          out.push('', 'Notes:');
+          notes.forEach(b => out.push(...(b.item ? ['- ' + b.text] : ['', b.text])));
         }
-        if (attr(c.el, 'needs-input')) lines.push('Given the field `' + attr(c.el, 'needs-input') + '` is empty, it is disabled.');
-        const off = (attr(c.el, 'off-when') || '').split(/\s+/).filter(Boolean);
-        if (off.length) lines.push('Given this screen is in its state ' + off.map(s => '"' + s + '"').join(' or ') + ', it is disabled.');
-        if (collapse(c.requires)) lines.push('The board says when it is disabled: ' + collapse(c.requires));
-        const fromOptions = waits ? options : [];
-        fromOptions.forEach(o => o.outcomes.forEach(d => lines.push('Given "' + o.words + '" is chosen, when pressed, then ' + target(d, id) + '.')));
-        own.forEach((d, i) => lines.push((i ? 'Or, when pressed' : fromOptions.length ? 'Otherwise, when pressed' : 'When pressed') + ', then ' + target(d, id)
-          + (i || d.frame === id ? '' : d.kind === 'back' ? ' (a way back)' : d.kind === 'branch' ? ' (a branch off the main line)' : '') + '.'));
-        if (own.length > 1) lines.push('The markup does not say what decides between these outcomes' + (noteText ? '; the note above may.' : '.'));
-        if (!own.length) lines.push(fromOptions.length ? 'Otherwise it leads to no other screen on the board.' : 'It leads to no other screen on the board.');
-        out.push('- `' + c.el.localName + '`' + (collapse(c.label) ? ' "' + collapse(c.label) + '"' : '') + (c.number ? ' (number ' + c.number + ' on the board)' : '')
-          + (collapse(c.action) ? ': ' + collapse(c.action) : ''), ...lines.map(l => '  - ' + l));
       });
-      if (options.length && !controls.some(c => c.el.hasAttribute(P + 'needs-choice'))) {
-        out.push('', 'Options with a destination, though no control on this screen waits for a choice:');
-        options.forEach(o => o.outcomes.forEach(d => out.push('- "' + o.words + '": when chosen, ' + target(d, id) + '.')));
-      }
-      if (f.questions.length) {
-        out.push('', 'Open questions:');
-        f.questions.forEach(q => out.push('- ' + collapse(q.text) + (q.el === el ? '' : ' (on `' + q.el.localName + '` "' + quoteOf(q.el) + '")')));
-      }
     });
     return out.join('\n') + '\n';
   }
 
-  // The status of a frame as a mark that never relies on colour: an open ring (design), a ring
-  // with a tick (approved), a filled disc (built).
+  // The status of a slide as a mark that never relies on colour: an open ring (draft), a ring with
+  // a tick (approved).
   function statusMark(status) {
     const svg = document.createElementNS(SVG, 'svg');
     svg.setAttribute('class', 'pres-status');
     svg.setAttribute('viewBox', '0 0 12 12');
     svg.setAttribute('aria-hidden', 'true');
-    svg.innerHTML = status === 'built' ? '<circle cx="6" cy="6" r="5.25" fill="currentColor"/>'
-      : '<circle cx="6" cy="6" r="4.75" fill="none" stroke="currentColor" stroke-width="1.25"/>' + (status === 'approved'
-        ? '<path d="M3.6 6.2 5.3 7.9 8.5 4.3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>' : '');
+    svg.innerHTML = '<circle cx="6" cy="6" r="4.75" fill="none" stroke="currentColor" stroke-width="1.25"/>' + (status === 'approved'
+      ? '<path d="M3.6 6.2 5.3 7.9 8.5 4.3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>' : '');
     return svg;
+  }
+  // A slide the review moved: two arrows trading places. With words it is read out; without, hidden.
+  function movedMark(words) {
+    const svg = document.createElementNS(SVG, 'svg');
+    svg.setAttribute('class', 'pres-moved');
+    svg.setAttribute('viewBox', '0 0 12 12');
+    if (words) { svg.setAttribute('role', 'img'); svg.setAttribute('aria-label', words); } else svg.setAttribute('aria-hidden', 'true');
+    svg.innerHTML = '<path d="M2 3.8h7.6M7.6 1.6 9.8 3.8 7.6 6M10 8.2H2.4M4.4 6 2.2 8.2l2.2 2.2" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>';
+    return svg;
+  }
+  // A slide the check lists faults on: a triangle and the count, in the error colour when one is an
+  // error. With no list (the legend) the triangle alone, hidden from a screen reader.
+  function faultMark(list) {
+    const errors = list ? list.filter(f => f.level === 'error').length : 0;
+    const el = make('span', 'pres-faults' + (errors ? ' pres-faults-error' : ''));
+    el.innerHTML = '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M6 1.4 11 10.4H1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/>'
+      + '<path d="M6 4.8v2.4" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/><circle cx="6" cy="8.7" r=".7" fill="currentColor"/></svg>';
+    if (!list) { el.setAttribute('aria-hidden', 'true'); return el; }
+    el.setAttribute('role', 'img');
+    el.setAttribute('aria-label', list.length + (list.length === 1 ? ' fault' : ' faults'));
+    el.append(String(list.length));
+    return el;
   }
 
   // A floating box beside its anchor, inside the shadow root. One is open at a time; Escape or a
@@ -785,19 +741,16 @@
   }
 
   function startCanvas() {
-    const board = readBoard();
-    const F = board.frames, ids = board.sections.flatMap(s => s.frames);
+    const deck = readDeck();
+    const F = deck.slides, ids = deck.ids;
     if (!ids.length) return null;
     const root = document.documentElement;
-    const isPhone = id => attr(F[id].el, 'frame') === 'phone';
 
-    // ---------- Shell: the frames stay in the page, everything the kit draws is in the shadow root ----------
+    // ---------- Shell: the slides stay in the page, everything the kit draws is in the shadow root ----------
     const host = make('div', 'pres-host'), world = make('div', 'pres-world');
     document.querySelectorAll(sel('section')).forEach(s => { if (!s.parentElement.closest(sel('section'))) world.appendChild(s); });
-    // A frame the model left out (no id, or an id already taken) has no place on the canvas.
-    world.querySelectorAll(sel('frame')).forEach(el => { if (!F[el.id] || F[el.id].el !== el) el.classList.add('pres-skipped'); });
-    // A size the contract does not know has no rule in the stylesheet: the frame stands as a phone, and the check reports it.
-    ids.forEach(id => { if (!parseSize(attr(F[id].el, 'frame'))) { F[id].el.style.width = SIZES.phone[0] + 'px'; F[id].el.style.height = SIZES.phone[1] + 'px'; } });
+    // A slide the reader left out (no id, or an id already taken) has no place on the canvas.
+    world.querySelectorAll(sel('slide')).forEach(el => { if (!F[el.id] || F[el.id].el !== el) el.classList.add('pres-skipped'); });
     host.appendChild(world);
     const shadow = host.attachShadow({ mode: 'open' });
     const link = make('link');
@@ -807,13 +760,8 @@
     shell.hidden = true;   // until the stylesheet has loaded
     const top = make('div', 'pres-top'), left = make('div', 'pres-left'), right = make('div', 'pres-right');
     const viewport = make('div', 'pres-viewport'), under = make('div', 'pres-under'), over = make('div', 'pres-over');
-    const phone = make('div', 'pres-phone');
-    const arrows = document.createElementNS(SVG, 'svg');
-    arrows.setAttribute('class', 'pres-arrows');
-    arrows.setAttribute('aria-hidden', 'true');
     const marks = make('div', 'pres-marks');
-    under.appendChild(phone);
-    over.append(arrows, marks);
+    over.appendChild(marks);
     viewport.append(under, make('slot'), over);
     shell.append(top, left, viewport, right);
     shadow.append(link, shell);
@@ -822,11 +770,11 @@
 
     const listeners = {};
     const emit = (type, value) => (listeners[type] || []).forEach(fn => fn(value));
-    let mode = 'canvas', selected = null, current = null, role = null, hovered = null, lit = null, ready = false;
-    let picking = null, draft = null, litPin = null;   // a pick under way; the inspector's pins of one screen; the pin pointed at there
+    let mode = 'canvas', selected = null, current = null, hovered = null, ready = false;
+    let picking = null, draft = null, litPin = null;   // a pick under way; the inspector's pins of one slide; the pin pointed at there
     let cam = { x: 0, y: 0, k: 1 }, shownZoom = 0;
 
-    // ---------- Theme, text size, switches, panel widths ----------
+    // ---------- Theme, text size, Markers, panel widths ----------
     let theme = 'light';
     function setTheme(name, save) {
       theme = name === 'dark' ? 'dark' : 'light';
@@ -846,13 +794,12 @@
     }
     setTextSize(prefs.get('text', 0), false);
 
-    const shows = { arrows: prefs.get('arrows', true) !== false, markers: prefs.get('markers', true) !== false };
+    const shows = { markers: prefs.get('markers', true) !== false };
     function setShown(name, on, save) {
       shows[name] = !!on;
       shell.classList.toggle('pres-no-' + name, !shows[name]);
       if (save) prefs.set(name, shows[name]);
     }
-    setShown('arrows', shows.arrows, false);
     setShown('markers', shows.markers, false);
 
     // Both panels can be resized: drag the edge, or focus it and use the arrow keys; a double click resets.
@@ -892,288 +839,97 @@
       shell.appendChild(handle);
     });
 
-    // ---------- What the kit draws for each frame, built once ----------
-    const parts = Object.create(null);   // frame id -> { box, name, states }
+    // ---------- What the kit draws for each slide, built once ----------
+    const parts = Object.create(null);   // slide id -> { box, name, number, moved }
     const idOf = new WeakMap();
     ids.forEach(id => {
       const f = F[id];
-      const box = make('div', 'pres-box');
-      const name = make('div', 'pres-name');
-      name.title = f.name;
-      name.append(statusMark(f.status), make('span', 'pres-name-text', f.name));
+      const box = make('div', 'pres-box'), name = make('div', 'pres-name'), number = make('span', 'pres-name-number'), moved = movedMark();
+      name.title = f.title || id;
+      name.append(statusMark(f.status), number, make('span', 'pres-name-text', f.title || id));
       if (attr(f.el, 'question')) name.appendChild(make('span', 'pres-ask', '?'));
+      name.appendChild(moved);
       idOf.set(name, id);
-      let states = null;
-      if (f.states.length) {
-        states = make('div', 'pres-states');
-        states.setAttribute('role', 'group');
-        states.setAttribute('aria-label', 'State of ' + f.name);
-        states.appendChild(make('span', 'pres-states-label', 'State'));
-        f.states.forEach(s => {
-          const b = make('button', 'pres-button', s);
-          b.type = 'button';
-          b.setAttribute('aria-pressed', String(behaviour.state(f.el) === s));
-          b.addEventListener('click', () => {
-            if (mode === 'canvas') select(id);
-            behaviour.setState(f.el, s);
-          });
-          states.appendChild(b);
-        });
-        idOf.set(states, id);
-      }
-      parts[id] = { box, name, states };
+      parts[id] = { box, name, number, moved };
       over.append(box, name);
-      if (states) over.appendChild(states);
     });
 
-    // ---------- Sections and where each frame stands ----------
-    // A section is a row of frames in document order; a frame with data-pres-below is a side
-    // screen and sits in a second row under the frame it names, so the main path reads left to right.
-    const GAP = 280, ROW_GAP = 360, SECTION_GAP = 520, PAD = 140, BEZEL = 14;
-    const pos = Object.create(null), size = Object.create(null);
-    const frameBox = id => ({ x: pos[id].x, y: pos[id].y, w: size[id].w, h: size[id].h });
-    // A frame with its state switch under it: for the layout and the section boxes, not for arrow ends.
-    const statesHeight = id => (parts[id].states ? parts[id].states.offsetHeight + 20 : 0);
-    const wideBox = id => { const b = frameBox(id); return { ...b, h: b.h + statesHeight(id) }; };
-    function sectionBox(s) {
-      const b = s.frames.map(wideBox);
-      const x = Math.min(...b.map(q => q.x)) - PAD, y = Math.min(...b.map(q => q.y)) - PAD;
-      return { x, y, w: Math.max(...b.map(q => q.x + q.w)) + PAD - x, h: Math.max(...b.map(q => q.y + q.h)) + PAD - y };
-    }
+    // ---------- Sections and where each slide stands ----------
+    // A section is a block of rows, six slides to a row, in the order shown: with Markers on it is the
+    // review's, and a slide the review removed leaves the board. Sizes are the slide's own pixels.
+    const W = 1920, H = 1080, GAP = 160, ROW_GAP = 360, SECTION_GAP = 400, PAD = 280, PER_ROW = 6;
+    const pos = Object.create(null);
+    let view = deckView(deck, false), sheets = [], viewSig = '';
+    const onBoard = id => !view.removed.has(id);
+    const slideBox = id => ({ x: pos[id].x, y: pos[id].y, w: W, h: H });
     function allBox() {
-      const b = board.sections.map(sectionBox), x = Math.min(...b.map(q => q.x)), y = Math.min(...b.map(q => q.y)) - 60;
-      return { x, y, w: Math.max(...b.map(q => q.x + q.w)) - x, h: Math.max(...b.map(q => q.y + q.h)) - y };
+      if (!sheets.length) return { x: 0, y: 0, w: W, h: H };
+      const x = Math.min(...sheets.map(q => q.x)), y = Math.min(...sheets.map(q => q.y)) - 60;
+      return { x, y, w: Math.max(...sheets.map(q => q.x + q.w)) - x, h: Math.max(...sheets.map(q => q.y + q.h)) - y };
     }
+    // Lays the board out again when the order shown has changed; true when it did.
     function layout() {
-      ids.forEach(id => {
-        const el = F[id].el;
-        size[id] = { w: el.offsetWidth || F[id].size[0], h: el.offsetHeight || F[id].size[1] };
-        if (parts[id].states) parts[id].states.style.width = size[id].w + 'px';
-      });
+      view = deckView(deck, shows.markers);
+      const sig = JSON.stringify([view.sections.map(s => s.ids), [...view.removed], [...view.moved.keys()]]);
+      if (sig === viewSig) return false;
+      viewSig = sig;
+      sheets = [];
       let y = 0;
-      board.sections.forEach(s => {
-        const isSide = id => F[id].below && F[id].below !== id;
-        const main = s.frames.filter(id => !isSide(id)), side = s.frames.filter(isSide);
-        let x = 0;
-        main.forEach(id => { pos[id] = { x, y }; x += size[id].w + GAP; });
-        if (side.length) {
-          const y2 = y + Math.max(0, ...main.map(id => size[id].h + statesHeight(id))) + ROW_GAP;
-          let end = -Infinity;
-          side.forEach(id => {
-            const parent = pos[F[id].below];
-            const x2 = Math.max(parent ? parent.x : 0, end + GAP);
-            pos[id] = { x: x2, y: y2 };
-            end = x2 + size[id].w;
-          });
-        }
-        const b = sectionBox(s);
-        y = b.y + b.h + SECTION_GAP + PAD;
+      view.sections.forEach(s => {
+        const list = s.ids.filter(onBoard);
+        if (!list.length) return;
+        list.forEach((id, i) => { pos[id] = { x: (i % PER_ROW) * (W + GAP), y: y + Math.floor(i / PER_ROW) * (H + ROW_GAP) }; });
+        const cols = Math.min(PER_ROW, list.length), rows = Math.ceil(list.length / PER_ROW);
+        const sheet = { name: s.name, x: -PAD, y: y - PAD, w: cols * W + (cols - 1) * GAP + 2 * PAD, h: rows * H + (rows - 1) * ROW_GAP + 2 * PAD };
+        sheets.push(sheet);
+        y = sheet.y + sheet.h + SECTION_GAP + PAD;
       });
-      ids.forEach(id => { F[id].el.style.left = pos[id].x + 'px'; F[id].el.style.top = pos[id].y + 'px'; });
+      ids.forEach(id => {
+        const gone = !onBoard(id), o = parts[id];
+        if (!pos[id]) pos[id] = { x: 0, y: 0 };   // removed from the first view: out of sight, still measured by the check
+        F[id].el.style.left = pos[id].x + 'px';
+        F[id].el.style.top = pos[id].y + 'px';
+        F[id].el.classList.toggle('pres-gone', gone);
+        o.box.hidden = o.name.hidden = gone;
+        o.box.style.cssText = `left:${pos[id].x}px;top:${pos[id].y}px;width:${W}px;height:${H}px`;
+        o.name.style.cssText = `left:${pos[id].x}px;top:${pos[id].y}px;max-width:${W}px`;
+        o.number.textContent = view.numbers.get(id) || '';
+        o.moved.toggleAttribute('hidden', !view.moved.has(id));
+      });
       shell.querySelectorAll('.pres-section, .pres-section-name').forEach(el => el.remove());
-      board.sections.forEach(s => {
-        const b = sectionBox(s), el = make('div', 'pres-section');
+      sheets.forEach(b => {
+        const el = make('div', 'pres-section'), name = make('div', 'pres-section-name', b.name);
         el.style.cssText = `left:${b.x}px;top:${b.y}px;width:${b.w}px;height:${b.h}px`;
-        const name = make('div', 'pres-section-name', s.name);
         name.style.cssText = `left:${b.x}px;top:${b.y}px`;
         over.appendChild(name);
         under.appendChild(el);
       });
-      place();
+      emit('view', view);
+      return true;
     }
-    // Put each frame's own parts where the frame is. In play the state switch moves above the frame.
-    function place() {
-      const playing = mode === 'play';
-      ids.forEach(id => {
-        const p = pos[id], s = size[id], o = parts[id];
-        o.box.style.cssText = `left:${p.x}px;top:${p.y}px;width:${s.w}px;height:${s.h}px`;
-        o.name.style.cssText = `left:${p.x}px;top:${p.y}px;max-width:calc(${s.w + GAP}px - 8px / var(--pres-k))`;
-        o.box.classList.toggle('pres-current', playing && id === current && !isPhone(id));
-        if (!o.states) return;
-        o.states.hidden = playing && id !== current;
-        o.states.classList.toggle('pres-above', playing);
-        o.states.style.left = p.x + 'px';
-        o.states.style.top = (playing ? p.y - (isPhone(id) ? BEZEL : 0) : p.y + s.h + 20) + 'px';
-      });
-      const body = playing && current && isPhone(current) ? frameBox(current) : null;
-      phone.hidden = !body;
-      if (body) phone.style.cssText = `left:${body.x - BEZEL}px;top:${body.y - BEZEL}px;width:${body.w + 2 * BEZEL}px;height:${body.h + 2 * BEZEL}px`;
+    // After a review or the Markers switch changed the order: a selected slide that moved is followed.
+    function relayout() {
+      if (!ready) return;
+      const was = selected && { ...pos[selected] };
+      if (!layout()) return;
+      if (mode === 'present') { if (onBoard(current)) fitPresent(); else if (view.shown[0]) showSlide(view.shown[0]); return; }
+      if (was && onBoard(selected) && (was.x !== pos[selected].x || was.y !== pos[selected].y)) fitBox(slideBox(selected), 80, true);
     }
 
-    // ---------- Arrows: one per control per destination frame ----------
-    const conns = [];
-    ids.forEach(from => board.controls[from].forEach(control => {
-      const seen = new Set();
-      control.outcomes.forEach(o => {
-        if (o.frame === from || !F[o.frame] || seen.has(o.frame)) return;
-        seen.add(o.frame);
-        conns.push({ from, to: o.frame, control, kind: o.kind });
-      });
-    }));
-
-    // An element's box in world units. Measured against its own frame's box on screen, so a camera
+    // An element's box in world units. Measured against its own slide's box on slide, so a camera
     // that is still moving cannot skew it. Null when the element is not rendered.
     function rectIn(id, el) {
       if (!el.getClientRects().length) return null;
       const fr = F[id].el.getBoundingClientRect(), r = el.getBoundingClientRect();
       if (!fr.width) return null;
-      const k = fr.width / size[id].w;
+      const k = fr.width / W;
       return { x: pos[id].x + (r.left - fr.left) / k, y: pos[id].y + (r.top - fr.top) / k, w: r.width / k, h: r.height / k };
     }
-    // The part of a frame an element can be seen through: the frame, cut by its scrolling areas.
-    function windowOf(id, el) {
-      let w = frameBox(id);
-      for (let a = el.parentElement && el.parentElement.closest(sel('scroll')); a && F[id].el.contains(a); a = a.parentElement && a.parentElement.closest(sel('scroll'))) {
-        const r = rectIn(id, a);
-        if (!r) continue;
-        const x = Math.max(w.x, r.x), y = Math.max(w.y, r.y);
-        w = { x, y, w: Math.min(w.x + w.w, r.x + r.w) - x, h: Math.min(w.y + w.h, r.y + r.h) - y };
-      }
-      return w;
-    }
+    // The part of the board an element of a slide can be seen through: its slide.
+    const windowOf = id => slideBox(id);
     const inView = (r, w) => r.x + r.w / 2 >= w.x - 1 && r.x + r.w / 2 <= w.x + w.w + 1 && r.y + r.h / 2 >= w.y - 1 && r.y + r.h / 2 <= w.y + w.h + 1;
 
-    // Arrow rules, the same for every frame:
-    // 1. Soft curves along a fixed route of gaps and lanes; an arrow never crosses another frame.
-    // 2. Destination next door (same row, no frame between): leave from the control's side, turn in
-    //    the middle of the gap, enter the destination's side.
-    // 3. Otherwise: leave flat to the frame's own edge, go up or down in the side gap (never across
-    //    the frame's own content) to the gap between rows and run along a lane there; with rows
-    //    between, change rows through an empty vertical channel; enter the destination's top or
-    //    bottom edge. Channels never pass through another section.
-    // 4. Every arrow has its own lane in a gap or channel (LANE apart), so lines never overlap, and
-    //    arrows that enter one edge are spread along it in the order of where they come from.
-    const LANE = 18, CORNER = 220;
-    let bands = [], boxes = [], used = {};
-    const turn = key => (used[key] = (used[key] ?? -1) + 1);
-    const alt = n => (n % 2 ? 1 : -1) * Math.ceil(n / 2);   // 0, 1, -1, 2, -2 ...
-    function prepareBands() {
-      // The name above a frame counts as part of the frame.
-      boxes = ids.map(id => { const b = wideBox(id); return { id, ...b, y: b.y - 40, h: b.h + 40 }; });
-      bands = [];
-      [...boxes].sort((p, q) => p.y - q.y).forEach(b => {
-        const last = bands[bands.length - 1];
-        if (last && b.y <= last.b) last.b = Math.max(last.b, b.y + b.h); else bands.push({ a: b.y, b: b.y + b.h });
-      });
-    }
-    const bandOf = b => bands.findIndex(p => b.y >= p.a && b.y <= p.b);
-    // A horizontal lane in the gap below band g (g = -1: above the first band).
-    const laneIn = g => {
-      const n = turn('lane' + g);
-      if (g < 0) return bands[0].a - 60 - n * LANE;
-      if (g >= bands.length - 1) return bands[g].b + 60 + n * LANE;
-      return (bands[g].b + bands[g + 1].a) / 2 + alt(n) * LANE;
-    };
-    const sectionOf = id => board.sections.find(s => s.frames.includes(id));
-    const crossesOtherSection = (x, y1, y2, from, to) => board.sections.some(s => {
-      if (s === sectionOf(from) || s === sectionOf(to)) return false;
-      const b = sectionBox(s);
-      return x > b.x && x < b.x + b.w && Math.max(y1, y2) > b.y && Math.min(y1, y2) < b.y + b.h;
-    });
-    const clearColumn = (x, y1, y2) => boxes.every(b => x < b.x - 24 || x > b.x + b.w + 24 || Math.max(y1, y2) < b.y || Math.min(y1, y2) > b.y + b.h);
-    function curve(points) {
-      const p = points.filter((q, i) => !i || Math.abs(q.x - points[i - 1].x) + Math.abs(q.y - points[i - 1].y) > 0.5);
-      let d = `M${p[0].x} ${p[0].y}`;
-      for (let i = 1; i < p.length - 1; i++) {
-        const a = p[i - 1], b = p[i], c = p[i + 1];
-        const r = Math.min(CORNER, Math.hypot(b.x - a.x, b.y - a.y) / 2, Math.hypot(c.x - b.x, c.y - b.y) / 2);
-        const toward = (q, j) => ({ x: b.x + Math.sign(q.x - b.x) * j, y: b.y + Math.sign(q.y - b.y) * j });
-        const m = toward(a, r), n = toward(c, r);
-        d += `L${m.x} ${m.y}C${(m.x + 2 * b.x) / 3} ${(m.y + 2 * b.y) / 3} ${(n.x + 2 * b.x) / 3} ${(n.y + 2 * b.y) / 3} ${n.x} ${n.y}`;
-      }
-      const z = p[p.length - 1], y = p[p.length - 2] || z;
-      return { d: d + `L${z.x} ${z.y}`, start: p[0], end: z, angle: Math.atan2(z.y - y.y, z.x - y.x) * 180 / Math.PI };
-    }
-    // A route as drawn. Its first stretch, from the control to the edge of its own frame, runs over
-    // the screen itself: there it is faint and has no casing, so it does not strike out the words
-    // of the controls it passes; the full line and its casing start at the frame's edge.
-    function trace(points) {
-      const g = curve(points);
-      g.outside = curve(points.slice(1)).d;
-      g.inside = `M${points[0].x} ${points[0].y}L${points[1].x} ${points[1].y}`;
-      return g;
-    }
-    // How an arrow reaches its frame: from the side when it is next door, else into the top or bottom edge.
-    function approach(s, c) {
-      const A = frameBox(c.from), T = frameBox(c.to), bf = bandOf(A), bt = bandOf(T);
-      const sy = clamp(s.y + s.h / 2, A.y + 4, A.y + A.h - 4);
-      const rightward = T.x >= A.x + A.w;
-      const between = boxes.some(b => b.id !== c.from && b.id !== c.to && bandOf(b) === bf &&
-        b.x < Math.max(A.x, T.x) && b.x + b.w > Math.min(A.x + A.w, T.x + T.w));
-      const adjacent = Math.abs(T.y - A.y) < 2 && (rightward || T.x + T.w <= A.x) && !between;
-      const down = bt > bf || (bt === bf && sy > A.y + A.h / 2);
-      return { A, T, bf, bt, sy, rightward, adjacent, down, top: bt === bf ? !down : down };
-    }
-    function route(s, c, ap, tx) {
-      const { A, T, bf, bt, sy, rightward, down, top: entersTop } = ap;
-      const sx = s.x + s.w / 2;
-      const x0 = s.unseen ? (rightward ? A.x + A.w : A.x) : clamp(rightward ? s.x + s.w : s.x, A.x, A.x + A.w);
-      if (ap.adjacent) {
-        const edgeA = rightward ? A.x + A.w : A.x, edgeT = rightward ? T.x : T.x + T.w;
-        const gx = (edgeA + edgeT) / 2 + alt(turn('gap' + Math.min(edgeA, edgeT))) * LANE;
-        const ty = clamp(sy, T.y + 40, T.y + Math.min(T.h, 900) - 40);
-        return trace([{ x: x0, y: sy }, { x: edgeA, y: sy }, { x: gx, y: sy }, { x: gx, y: ty }, { x: edgeT, y: ty }]);
-      }
-      const gOut = down ? bf : bf - 1;
-      const gIn = bt === bf ? gOut : down ? bt - 1 : bt;
-      // Leave by the side facing the destination; straight above or below it, by the side nearest the
-      // control, and by the right for a control in the middle, whichever way a browser rounds it.
-      const mid = A.x + A.w / 2;
-      const leftSide = Math.abs(tx - mid) < A.w / 2 ? sx < mid - 1 : tx < mid;
-      const n = turn('side' + c.from + leftSide);
-      const ex = leftSide ? A.x - 70 - n * LANE : A.x + A.w + 70 + n * LANE;
-      const y1 = laneIn(gOut);
-      // The second point is on the frame's edge: the curve starts only outside the frame itself.
-      const start = [{ x: s.unseen ? (leftSide ? A.x : A.x + A.w) : clamp(leftSide ? s.x : s.x + s.w, A.x, A.x + A.w), y: sy }, { x: leftSide ? A.x : A.x + A.w, y: sy }, { x: ex, y: sy }, { x: ex, y: y1 }];
-      const end = { x: tx, y: entersTop ? T.y : T.y + T.h };
-      if (gIn === gOut) return trace([...start, { x: tx, y: y1 }, end]);
-      const y2 = laneIn(gIn);
-      const all = board.sections.map(sectionBox);
-      const farLeft = Math.min(...all.map(b => b.x)) - 60, farRight = Math.max(...all.map(b => b.x + b.w)) + 60;
-      const channels = [T.x - GAP / 2, T.x + T.w + GAP / 2, A.x - GAP / 2, A.x + A.w + GAP / 2, farLeft, farRight]
-        .filter(x => clearColumn(x, y1, y2) && !crossesOtherSection(x, y1, y2, c.from, c.to))
-        .sort((p, q) => Math.abs(p - sx) + Math.abs(p - tx) - Math.abs(q - sx) - Math.abs(q - tx));
-      const c0 = channels[0] ?? farLeft;
-      // Channels at the outer edges widen outwards; one in a gap alternates left and right of its middle.
-      const m = turn('channel' + c0);
-      const cx = c0 === farLeft ? c0 - m * LANE : c0 === farRight ? c0 + m * LANE : c0 + alt(m) * LANE;
-      return trace([...start, { x: cx, y: y1 }, { x: cx, y: y2 }, { x: tx, y: y2 }, end]);
-    }
-    function drawArrows() {
-      used = {};
-      prepareBands();
-      // Every arrow is routed, shown or not, so that showing a back arrow moves none of the others.
-      const plans = conns.map(c => {
-        let s = rectIn(c.from, c.control.el);
-        if (!s) return null;
-        // A control scrolled out of view sends its arrow from the frame's edge, level with where it left the view.
-        const w = windowOf(c.from, c.control.el);
-        if (!inView(s, w)) s = { x: s.x, y: clamp(s.y + s.h / 2, w.y + 40, w.y + w.h - 40), w: s.w, h: 0, unseen: true };
-        return { c, s, ap: approach(s, c) };
-      });
-      const entries = {};
-      plans.forEach(p => { if (p && !p.ap.adjacent) (entries[p.c.to + (p.ap.top ? ' top' : ' bottom')] ||= []).push(p); });
-      Object.values(entries).forEach(list => {
-        list.sort((p, q) => (p.s.x + p.s.w / 2) - (q.s.x + q.s.w / 2));
-        list.forEach((p, i) => { p.tx = p.ap.T.x + p.ap.T.w * (i + 1) / (list.length + 1); });
-      });
-      let out = '';
-      plans.forEach(p => {
-        if (!p) return;
-        const { c } = p, g = route(p.s, c, p.ap, p.tx);
-        if (c.kind === 'back' && selected !== c.from) return;
-        const related = selected && (c.from === selected || c.to === selected);
-        const isLit = lit && lit.id === c.from && lit.number === c.control.number;
-        const at = q => `style="transform:translate(${q.x}px,${q.y}px)`;
-        out += `<g class="pres-arrow pres-${c.kind}${related ? ' pres-related' : selected ? ' pres-dim' : ''}${isLit ? ' pres-lit' : ''}">` +
-          `<path class="pres-arrow-halo" d="${g.outside}"/><path class="pres-arrow-line pres-arrow-inside" d="${g.inside}"/><path class="pres-arrow-line" d="${g.outside}"/>` +
-          `<circle class="pres-arrow-dot" r="3.5" ${at(g.start)} scale(calc(1 / var(--pres-k)))"/>` +
-          `<path class="pres-arrow-head" d="M1 0L-10 -5.5L-10 5.5z" ${at(g.end)} rotate(${g.angle}deg) scale(calc(1 / var(--pres-k)))"/></g>`;
-      });
-      arrows.innerHTML = out;
-    }
-
-    // ---------- Marks on the frames: numbers, outlines, questions ----------
+    // ---------- Marks on the slides: questions and pins ----------
     function mark(className, r, text) {
       const el = make('div', className, text);
       el.style.cssText = `left:${r.x}px;top:${r.y}px` + (r.w == null ? '' : `;width:${r.w}px;height:${r.h}px`);
@@ -1181,49 +937,10 @@
       return el;
     }
     function drawMarks(id) {
-      const outside = new Map();   // scrolling area -> numbered controls above and below what it shows
-      board.controls[id].forEach(c => {
-        const r = rectIn(id, c.el);
-        if (!r) return;
-        const w = windowOf(id, c.el), seen = inView(r, w);
-        const isLit = lit && lit.id === id && lit.number === c.number && c.number != null;
-        const branch = c.outcomes.length && c.outcomes[0].kind === 'branch' ? ' pres-branch' : '';
-        if (seen && (c.el.hasAttribute(P + 'hotspot') || (id === selected && mode === 'canvas' && c.outcomes.length) || isLit)) {
-          const x = Math.max(r.x, w.x), y = Math.max(r.y, w.y);   // cut where its scrolling area cuts the control
-          mark('pres-spot' + branch + (isLit ? ' pres-lit' : ''), { x, y, w: Math.min(r.x + r.w, w.x + w.w) - x, h: Math.min(r.y + r.h, w.y + w.h) - y });
-        }
-        if (c.number == null) return;
-        if (seen) { mark('pres-number' + (isLit ? ' pres-lit' : ''), { x: r.x + r.w, y: r.y }, c.number); return; }
-        const area = c.el.parentElement.closest(sel('scroll'));
-        if (!area || !F[id].el.contains(area)) return;
-        if (!outside.has(area)) outside.set(area, { above: [], below: [] });
-        outside.get(area)[r.y + r.h / 2 < w.y ? 'above' : 'below'].push(c);
-      });
-      // Numbers that are scrolled out of view gather at the edge of their area; a press scrolls to the first.
-      outside.forEach((sides, area) => {
-        const a = rectIn(id, area);
-        if (!a) return;
-        ['above', 'below'].forEach(side => {
-          const list = sides[side];
-          if (!list.length) return;
-          const b = make('button', 'pres-pill pres-' + side);
-          b.type = 'button';
-          b.innerHTML = `<svg viewBox="0 0 12 12" aria-hidden="true"><path d="${side === 'below' ? 'm2 4 4 4 4-4' : 'm2 8 4-4 4 4'}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
-          b.appendChild(document.createTextNode(list.map(c => c.number).join(' ')));
-          b.setAttribute('aria-label', 'Control ' + list.map(c => c.number).join(', ') + ' is further ' + (side === 'below' ? 'down' : 'up') + '; scroll to it');
-          b.style.cssText = `left:${a.x + a.w / 2}px;top:${side === 'below' ? a.y + a.h - 12 : a.y + 12}px`;
-          b.addEventListener('click', () => {
-            const target = (side === 'below' ? list[0] : list[list.length - 1]).el.getBoundingClientRect(), shown = area.getBoundingClientRect();
-            const k = shown.height / area.offsetHeight || 1;
-            area.scrollBy({ top: ((target.top + target.height / 2) - (shown.top + shown.height / 2)) / k, behavior: 'smooth' });
-          });
-          marks.appendChild(b);
-        });
-      });
       F[id].questions.forEach(q => {
-        if (q.el === F[id].el) return;   // a question on the frame itself sits beside its name
+        if (q.el === F[id].el) return;   // a question on the slide itself sits beside its name
         const r = rectIn(id, q.el);
-        if (r && inView(r, windowOf(id, q.el))) mark('pres-ask', { x: r.x + r.w, y: r.y }, '?');
+        if (r && inView(r, windowOf(id))) mark('pres-ask', { x: r.x + r.w, y: r.y }, '?');
       });
       // A comment on one element: a numbered pin on the element's top left corner, while the
       // element is shown and is still the one the pin names.
@@ -1238,8 +955,8 @@
     // ---------- New texts, removals and moves, shown in place ----------
     // While Markers is on, the new wording of an element that holds only text stands in for its own
     // nodes, a removed element is taken out of its parent, and a moved one stands at its new place,
-    // on every screen, so the owner sees the result. The own nodes are kept and put back themselves,
-    // so the frame's markup returns exactly as the file has it. An entry held back shows none. The
+    // on every slide, so the owner sees the result. The own nodes are kept and put back themselves,
+    // so the slide's markup returns exactly as the file has it. An entry held back shows none. The
     // file is never changed: the agent makes these real from the review.
     function wantedPreviews() {
       const want = new Map();   // element -> its new wording, or the child nodes it should show
@@ -1259,7 +976,7 @@
       });
       return want;
     }
-    // Only what differs is touched, so a draw leaves the screens' nodes, focus and scrolling alone.
+    // Only what differs is touched, so a draw leaves the slides' nodes, focus and scrolling alone.
     function showPreviews() {
       const want = wantedPreviews(), back = new Set(), scrolls = [];
       [...previews.keys()].forEach(el => {
@@ -1274,18 +991,15 @@
         if (typeof show === 'string') { if (el.textContent !== show) el.replaceChildren(document.createTextNode(show)); }
         else if (show.length !== el.childNodes.length || show.some((n, i) => n !== el.childNodes[i])) { scrolls.push(...scrollsIn(el)); el.replaceChildren(...show); back.add(el); }
       });
-      new Set([...back].map(el => el.closest(sel('frame')))).forEach(frameEl => { if (frameEl) behaviour.sync(frameEl); });
       putScrolls(scrolls);
     }
     function draw() {
       queued = false;
       if (!ready) return;
-      showPreviews();   // first: a preview reflows its screen, and what follows is measured after it
-      if (picking) showTarget(picking.el);   // a state change or a scroll moves or hides it
+      showPreviews();   // first: a preview reflows its slide, and what follows is measured after it
+      if (picking) showTarget(picking.el);
       marks.textContent = '';
-      if (mode === 'play') { arrows.innerHTML = ''; drawMarks(current); return; }
-      ids.forEach(drawMarks);
-      drawArrows();
+      if (mode === 'canvas') ids.filter(onBoard).forEach(drawMarks);
     }
     let queued = false;
     const redraw = () => { if (!queued) { queued = true; requestAnimationFrame(draw); } };
@@ -1294,13 +1008,12 @@
     function apply(smooth) {
       const t = `translate(${cam.x}px, ${cam.y}px) scale(${cam.k})`;
       [world, under, over].forEach(el => { el.classList.toggle('pres-smooth', !!smooth); el.style.transform = t; });
-      // The kit's own layers only: a property set above the slot would restyle every screen on each zoom.
+      // The kit's own layers only: a property set above the slot would restyle every slide on each zoom.
       under.style.setProperty('--pres-k', cam.k);
       over.style.setProperty('--pres-k', cam.k);
-      // Zoomed far out, what could no longer be read steps back: first the numbers and the state
-      // switches, then the names. The status marks stay at every zoom.
-      over.classList.toggle('pres-far', cam.k < 0.4);
-      over.classList.toggle('pres-tiny', cam.k < 0.15);
+      // Zoomed far out, the titles above the slides can no longer be read and step back; the numbers
+      // and status marks stay.
+      over.classList.toggle('pres-tiny', cam.k < 0.08);
       if (cam.k !== shownZoom) { shownZoom = cam.k; emit('zoom', cam.k); }
     }
     // The bar and the panels are docked over the edges of the canvas: the part of the viewport they
@@ -1312,10 +1025,11 @@
       const x = (edge(left, 'right') ?? v.left) - v.left, y = (edge(top, 'bottom') ?? v.top) - v.top;
       return { x, y, w: (edge(right, 'left') ?? v.right) - v.left - x, h: v.height - y };
     }
-    function fitBox(b, margin, smooth) {
+    // most: the largest scale; the canvas shows a slide at its own size at most, Present fills the window.
+    function fitBox(b, margin, smooth, most = 1) {
       const a = clearArea(), w = a.w, h = a.h;
       if (!ready || w <= 0 || h <= 0) return;
-      const k = clamp(Math.min(1, (w - 2 * margin) / b.w, (h - 2 * margin) / b.h), 0.03, 4);
+      const k = clamp(Math.min(most, (w - 2 * margin) / b.w, (h - 2 * margin) / b.h), 0.03, most === 1 ? 4 : Infinity);
       cam = { k, x: a.x + (w - b.w * k) / 2 - b.x * k, y: a.y + (h - b.h * k) / 2 - b.y * k };
       apply(smooth);
     }
@@ -1326,22 +1040,22 @@
       cam = { k, x: px - (px - cam.x) * k / cam.k, y: py - (py - cam.y) * k / cam.k };
       apply();
     }
-    // The whole board when that leaves it at a quarter size or more; else the first section, and
-    // never smaller than a quarter, so the names can be read at the first view.
+    // The whole deck when its titles can be read there (a tenth of the size or more); else the first
+    // section, and never smaller than a tenth.
     function firstView() {
       fitBox(allBox(), 60, false);
-      if (cam.k >= 0.25) return;
-      const b = sectionBox(board.sections[0]);
+      if (cam.k >= 0.1 || !sheets.length) return;
+      const b = sheets[0];
       fitBox({ ...b, y: b.y - 60, h: b.h + 60 }, 40, false);
-      if (cam.k >= 0.18) return;
+      if (cam.k >= 0.1) return;
       const a = clearArea();
-      cam = { k: 0.25, x: a.x + 40 - b.x * 0.25, y: a.y + 72 - b.y * 0.25 };
+      cam = { k: 0.1, x: a.x + 40 - b.x * 0.1, y: a.y + 72 - b.y * 0.1 };
       apply();
     }
 
-    // ---------- Selection, canvas and play ----------
+    // ---------- Selection, canvas and present ----------
     function writeHash() {
-      const hash = mode === 'play' ? '#play:' + current : selected ? '#' + selected : '';
+      const hash = mode === 'present' ? '#present:' + current : selected ? '#' + selected : '';
       try { history.replaceState(null, '', location.pathname + location.search + hash); } catch { /* the address stays as it was */ }
     }
     function setHover(id) {
@@ -1359,119 +1073,83 @@
       redraw();
       emit('select', id);
     }
-    function fitPlay() {
-      const b = frameBox(current), bezel = isPhone(current) ? BEZEL : 0;
-      // The state switch stands above the frame at a fixed size on screen, so it needs a taller margin.
-      fitBox({ x: b.x - bezel, y: b.y - bezel, w: b.w + 2 * bezel, h: b.h + 2 * bezel }, parts[current].states ? 60 : 32, false);
-    }
-    function show(id) {
-      if (openPopover) openPopover.close();
-      current = id;
-      ids.forEach(f => F[f].el.classList.toggle('pres-current', f === id));
-      place();
-      select(id);
-      writeHash();
-      fitPlay();
-      redraw();
-    }
     function focus(id, smooth = true) {
       if (!F[id]) return;
-      if (mode === 'play') return show(id);
+      if (mode === 'present') { if (onBoard(id)) showSlide(id); return; }
       if (openPopover) openPopover.close();
       select(id);
-      fitBox(wideBox(id), 80, smooth);
+      if (onBoard(id)) fitBox(slideBox(id), 80, smooth);
     }
-    function play(id, as) {
+    // Present: one slide at a time, scaled to the window, on a dark ground.
+    function fitPresent() { if (current) fitBox(slideBox(current), 0, false, Infinity); }
+    function showSlide(id) {
+      current = id;
+      ids.forEach(f => F[f].el.classList.toggle('pres-current', f === id));
+      select(id);
+      writeHash();
+      fitPresent();
+    }
+    function present(id) {
       if (!ready) return;
-      if (!F[id]) id = (board.paths.find(p => F[p.start]) || {}).start || ids[0];
-      const path = board.paths.find(p => p.start === id && (!as || p.role === as));
-      unpick();
-      role = as || (path ? path.role : null);
-      mode = 'play';
-      root.classList.add('pres-play');
-      shell.classList.add('pres-play');
-      show(id);
-      emit('mode', mode);
-    }
-    function stop() {
-      if (mode !== 'play') return;
+      if (!F[id] || !onBoard(id)) id = view.shown[0];
+      if (!id) return;
       if (openPopover) openPopover.close();
       unpick();
-      mode = 'canvas';
-      role = null;
-      current = null;
-      root.classList.remove('pres-play');
-      shell.classList.remove('pres-play');
-      ids.forEach(f => F[f].el.classList.remove('pres-current'));
-      place();
-      writeHash();
-      if (selected) fitBox(wideBox(selected), 80, false); else firstView();
+      setHover(null);
+      if (shadow.activeElement) shadow.activeElement.blur();   // a key press must not press a control that is hidden now
+      mode = 'present';
+      root.classList.add('pres-presenting');
+      shell.classList.add('pres-presenting');
+      showSlide(id);
       redraw();
       emit('mode', mode);
     }
+    function step(by) {
+      const list = view.shown, i = list.indexOf(current);
+      const next = by === -Infinity ? list[0] : by === Infinity ? list[list.length - 1] : list[clamp(i + by, 0, list.length - 1)];
+      if (next && next !== current) showSlide(next);
+    }
+    function stop() {
+      if (mode === 'canvas') return;
+      if (openPopover) openPopover.close();
+      mode = 'canvas';
+      current = null;
+      root.classList.remove('pres-presenting');
+      shell.classList.remove('pres-presenting');
+      ids.forEach(f => F[f].el.classList.remove('pres-current'));
+      writeHash();
+      if (selected && onBoard(selected)) fitBox(slideBox(selected), 80, false); else firstView();
+      redraw();
+      emit('mode', mode);
+    }
+    // The modes by name, for the top bar's switch: each starts on the selected slide.
+    const MODES = { canvas: () => stop(), present: () => present(selected) };
 
-    // ---------- Clicks on the screens ----------
-    function follow(o) {
-      const target = F[o.frame];
-      if (!target) return;
-      if (o.state && target.states.includes(o.state)) behaviour.setState(target.el, o.state);
-      // An outcome that stays on the frame already in hand changes its state and moves nothing.
-      if (mode === 'play') { if (o.frame !== current) show(o.frame); } else if (o.frame !== selected) focus(o.frame);
-    }
-    function offer(control, outcomes) {
-      const own = control.closest(sel('frame')).id;
-      const list = make('div', 'pres-outcomes');
-      list.appendChild(make('div', 'pres-heading', 'Choose what happens'));
-      let box = null;
-      outcomes.forEach(o => {
-        const b = make('button', 'pres-row');
-        b.type = 'button';
-        b.appendChild(make('span', '', o.frame === own ? 'Stays on this screen' : F[o.frame].name));
-        if (o.state) b.appendChild(make('span', 'pres-quiet', o.state));
-        b.addEventListener('click', () => { box.close(); follow(o); });
-        list.appendChild(b);
-      });
-      box = popover(control, list);
-    }
+    // ---------- Clicks on the slides: on the canvas a click selects, and never leaves the deck ----------
     viewport.addEventListener('click', e => {
-      if (!(e.target instanceof Element)) return;
-      const frameEl = e.target.closest(sel('frame'));
-      if (!frameEl || !F[frameEl.id] || F[frameEl.id].el !== frameEl) return;
-      if (mode === 'canvas') select(frameEl.id);
-      const control = e.target.closest(sel('to') + ',' + sel('needs-choice'));
-      if (!control || !frameEl.contains(control)) return;
-      e.preventDefault();
-      if (control.disabled) return;   // on a link or a hotspot "disabled" is only a property; the click still arrives
-      const outcomes = behaviour.outcomes(control).filter(o => F[o.frame]);
-      if (outcomes.length === 1) follow(outcomes[0]);
-      else if (outcomes.length) offer(control, outcomes);
-      else {
-        const lost = behaviour.outcomes(control).map(o => o.frame).filter(Boolean);
-        if (lost.length) popover(control, make('div', 'pres-quiet', 'Goes to "' + lost.join('", "') + '", which is not on this board.'));
-      }
+      if (!(e.target instanceof Element) || mode !== 'canvas') return;
+      const slideEl = e.target.closest(sel('slide'));
+      if (!slideEl || !F[slideEl.id] || F[slideEl.id].el !== slideEl) return;
+      select(slideEl.id);
+      if (e.target.closest('a[href], button, summary, label')) e.preventDefault();
     });
 
     // ---------- Pointer, wheel and keyboard ----------
     let drag = null, space = false;
-    const frameAt = t => {
+    const slideAt = t => {
       if (!(t instanceof Element)) return null;
-      const el = t.closest(sel('frame'));
+      const el = t.closest(sel('slide'));
       if (el) return F[el.id] && F[el.id].el === el ? el.id : null;
-      const part = t.closest('.pres-name, .pres-states');
+      const part = t.closest('.pres-name');
       return part ? idOf.get(part) : null;
     };
     viewport.addEventListener('pointerdown', e => {
-      const t = e.target;
-      if (t.closest('.pres-states, .pres-pill')) return;
-      const onScreen = t.closest(sel('frame'));
-      // While picking, a press lands on the catcher: it picks when it does not move; when it does, it
-      // scrolls the screen's list it started on, as a drag there does outside a pick, or else pans.
+      if (mode !== 'canvas') return;
+      const t = e.target, onSlide = t.closest(sel('slide'));
+      // While picking, a press lands on the catcher: it picks when it does not move, and pans when it does.
       const press = !!picking && e.button === 0 && !space;
-      if (!(press || e.button === 1 || space || (e.button === 0 && !onScreen))) return;
-      const area = press ? listAt(e.clientX, e.clientY) : null;
-      drag = { x: e.clientX, y: e.clientY, cx: cam.x, cy: cam.y, moved: false, press, area,
-        top: area && area.scrollTop, scale: area && (area.getBoundingClientRect().height / area.offsetHeight || 1),
-        pick: !press && e.button === 0 && !space && mode === 'canvas' ? frameAt(t) : undefined };
+      if (!(press || e.button === 1 || space || (e.button === 0 && !onSlide))) return;
+      drag = { x: e.clientX, y: e.clientY, cx: cam.x, cy: cam.y, moved: false, press, pick: !press && e.button === 0 && !space ? slideAt(t) : undefined };
       viewport.setPointerCapture(e.pointerId);
       viewport.classList.add('pres-dragging');
       e.preventDefault();
@@ -1480,18 +1158,16 @@
       if (!drag) return;
       if (!drag.moved && Math.abs(e.clientX - drag.x) + Math.abs(e.clientY - drag.y) < 4) return;
       drag.moved = true;
-      if (drag.area) { drag.area.scrollTop = drag.top - (e.clientY - drag.y) / drag.scale; return; }
       cam.x = drag.cx + e.clientX - drag.x;
       cam.y = drag.cy + e.clientY - drag.y;
       apply();
     });
     const release = e => {
-      // A press that did not move is a click: on a name it selects that frame, on the ground it deselects.
+      // A press that did not move is a click: on a title it selects that slide, on the ground it deselects.
       if (drag && !drag.moved && drag.pick !== undefined) select(drag.pick);
       if (drag && !drag.moved && drag.press && picking) pickAt(e.clientX, e.clientY);
-      if (drag && drag.moved && drag.area && picking) showTarget(elementAt(e.clientX, e.clientY) || null);
-      if (drag && drag.moved) {   // the click that ends a drag must not press the control under the pointer
-        const swallow = e => { e.stopPropagation(); e.preventDefault(); };
+      if (drag && drag.moved) {   // the click that ends a drag must not press what is under the pointer
+        const swallow = ev => { ev.stopPropagation(); ev.preventDefault(); };
         window.addEventListener('click', swallow, true);
         setTimeout(() => window.removeEventListener('click', swallow, true));
       }
@@ -1506,45 +1182,43 @@
       const name = under && under.closest('.pres-name');
       if (name) focus(idOf.get(name));
     });
-    viewport.addEventListener('pointerover', e => setHover(mode === 'canvas' ? frameAt(e.target) : null));
+    viewport.addEventListener('pointerover', e => setHover(mode === 'canvas' ? slideAt(e.target) : null));
     viewport.addEventListener('pointerleave', () => setHover(null));
-    const scrollsItself = el => {
-      for (let e = el; e instanceof Element && e !== world; e = e.parentElement) {
-        const o = getComputedStyle(e).overflowY;
-        if ((o === 'auto' || o === 'scroll') && e.scrollHeight > e.clientHeight) return true;
-      }
-      return false;
-    };
     viewport.addEventListener('wheel', e => {
+      e.preventDefault();
+      if (mode !== 'canvas') return;   // Present keeps its slide fitted
       if (e.ctrlKey || e.metaKey) {
-        e.preventDefault();
         const r = viewport.getBoundingClientRect();
         return zoomAt(Math.exp(-e.deltaY * (e.deltaMode ? 0.05 : 0.0025)), e.clientX - r.left, e.clientY - r.top);
       }
-      if (mode === 'play' && scrollsItself(e.target)) return;   // a list inside the screen scrolls itself
-      e.preventDefault();
       const f = e.deltaMode ? 30 : 1;
-      if (mode === 'canvas') cam.x -= (e.shiftKey ? e.deltaY : e.deltaX) * f;
+      cam.x -= (e.shiftKey ? e.deltaY : e.deltaX) * f;
       if (!e.shiftKey) cam.y -= e.deltaY * f;
       apply();
     }, { passive: false });
+    const PRESENT_KEYS = { ArrowRight: 1, ArrowDown: 1, ' ': 1, ArrowLeft: -1, ArrowUp: -1, Home: -Infinity, End: Infinity };
     window.addEventListener('keydown', e => {
       // The element really typed into, also inside the shadow root: a text box must not pan or zoom.
       const t = e.composedPath()[0];
       if (t instanceof Element && (t.matches('input, textarea, select') || t.isContentEditable)) return;
       if (e.ctrlKey || e.metaKey || e.altKey) return;
+      if (mode === 'present') {
+        if (e.key in PRESENT_KEYS) { e.preventDefault(); step(PRESENT_KEYS[e.key]); }
+        else if (e.key === 'Escape') { e.preventDefault(); stop(); }
+        return;
+      }
       if (e.code === 'Space') { space = true; viewport.classList.add('pres-grab'); if (t === document.body) e.preventDefault(); }
-      else if (e.key === 'Escape') { if (mode === 'play') stop(); else select(null); }
-      else if (e.shiftKey && e.code === 'Digit1') { if (mode === 'play') fitPlay(); else fitBox(allBox(), 60, true); }
-      else if (e.shiftKey && e.code === 'Digit2') { if (selected && mode === 'canvas') fitBox(wideBox(selected), 80, true); }
+      else if (e.key === 'Escape') select(null);
+      else if (e.shiftKey && e.code === 'Digit1') fitBox(allBox(), 60, true);
+      else if (e.shiftKey && e.code === 'Digit2') { if (selected && onBoard(selected)) fitBox(slideBox(selected), 80, true); }
       else if (e.key === '+' || e.key === '=') zoomAt(1.25);
       else if (e.key === '-') zoomAt(0.8);
     });
     window.addEventListener('keyup', e => { if (e.code === 'Space') { space = false; viewport.classList.remove('pres-grab'); } });
     window.addEventListener('blur', () => { space = false; viewport.classList.remove('pres-grab'); });
 
-    // ---------- Picking one element of a screen, for a comment on it ----------
-    // While a pick is on, a transparent layer lies over the canvas. No press reaches a screen, so a
+    // ---------- Picking one element of a slide, for a comment on it ----------
+    // While a pick is on, a transparent layer lies over the canvas. No press reaches a slide, so a
     // pick fires nothing there, not even on a disabled control (browsers differ in what a disabled
     // control lets through); what lies under the pointer is asked of the page with
     // elementsFromPoint. The outline is the kit's own, in its own layer: Markers does not hide it.
@@ -1560,48 +1234,30 @@
     shell.appendChild(said);
     let pointer = null;
     const named = el => el.localName + (quoteOf(el) ? ' “' + quoteOf(el) + '”' : '');
-    // The inside of an svg counts as the svg: the outermost one inside the frame stands for it.
-    const outermost = (el, frameEl) => {
-      for (let s = el.closest('svg'); s && frameEl.contains(s); s = s.parentElement && s.parentElement.closest('svg')) el = s;
+    // The inside of an svg counts as the svg: the outermost one inside the slide stands for it.
+    const outermost = (el, slideEl) => {
+      for (let s = el.closest('svg'); s && slideEl.contains(s); s = s.parentElement && s.parentElement.closest('svg')) el = s;
       return el;
     };
-    // The innermost element of the frame under a point; null on the frame's own ground, undefined off the frame.
+    // The innermost element of the slide under a point; null on the slide's own ground, undefined off the slide.
     function elementAt(x, y) {
-      const frameEl = F[picking.id].el;
+      const slideEl = F[picking.id].el;
       for (const el of document.elementsFromPoint(x, y)) {
-        if (el === frameEl) return null;
-        if (frameEl.contains(el)) return outermost(el, frameEl);
+        if (el === slideEl) return null;
+        if (slideEl.contains(el)) return outermost(el, slideEl);
       }
       return undefined;
     }
-    // The scrolling list of the picked screen under a point, when it has more than it shows.
-    function listAt(x, y) {
-      const el = elementAt(x, y), a = el && el.closest(sel('scroll'));
-      return a && F[picking.id].el.contains(a) && a.scrollHeight > a.clientHeight ? a : null;
-    }
-    // What the arrow keys step through: every element of the frame that is shown now, in document
-    // order, and what its list holds out of view, as the walk scrolls the list to it.
+    // What the arrow keys step through: every element of the slide that is shown now, in document order.
     function pickable(id) {
-      const frameEl = F[id].el;
-      return [...frameEl.querySelectorAll('*')].filter(el => {
-        if (outermost(el, frameEl) !== el) return false;
+      const slideEl = F[id].el;
+      return [...slideEl.querySelectorAll('*')].filter(el => {
+        if (outermost(el, slideEl) !== el) return false;
         const r = rectIn(id, el);
-        if (!r || r.w <= 0 || r.h <= 0 || getComputedStyle(el).visibility !== 'visible') return false;
-        if (inView(r, windowOf(id, el))) return true;
-        const a = el.parentElement.closest(sel('scroll')), ar = a && frameEl.contains(a) && rectIn(id, a);
-        return !!ar && inView(ar, windowOf(id, a)) && r.x + r.w / 2 >= ar.x && r.x + r.w / 2 <= ar.x + ar.w;
+        return !!r && r.w > 0 && r.h > 0 && getComputedStyle(el).visibility === 'visible' && inView(r, windowOf(id));
       });
     }
-    // Scrolls the screen's own lists only: scrollIntoView would also move the page and the canvas.
-    function reveal(el) {
-      for (let a = el.parentElement.closest(sel('scroll')); a && F[picking.id].el.contains(a); a = a.parentElement && a.parentElement.closest(sel('scroll'))) {
-        const r = el.getBoundingClientRect(), s = a.getBoundingClientRect(), k = s.height / a.offsetHeight || 1;
-        const top = s.top + a.clientTop * k, bottom = top + a.clientHeight * k;
-        if (r.top < top) a.scrollTop -= (top - r.top) / k;
-        else if (r.bottom > bottom) a.scrollTop += Math.min(r.bottom - bottom, r.top - top) / k;
-      }
-    }
-    // The outline covers only what the screen shows of the element; it keeps the element while a
+    // The outline covers only what the slide shows of the element; it keeps the element while a
     // list scrolls it out of view, so the outline comes back with it.
     function showTarget(el) {
       const r = el && F[picking.id].el.contains(el) ? rectIn(picking.id, el) : null;
@@ -1617,7 +1273,7 @@
     // pressing it again ends it. done(el) gets the picked element; ended() runs when the viewer leaves.
     function pick(id, opener, done, ended) {
       unpick();
-      if (!ready || !F[id] || id !== selected) return;
+      if (!ready || !F[id] || id !== selected || !onBoard(id)) return;
       if (openPopover) openPopover.close();
       picking = { id, opener, done, ended, el: null };
       catcher.hidden = false;
@@ -1627,7 +1283,7 @@
       if (pointer) showTarget(elementAt(pointer.x, pointer.y));
       emit('pick', id);
     }
-    // left: the viewer chose to stop (Escape, or a press off the screen), so ended() moves the focus.
+    // left: the viewer chose to stop (Escape, or a press off the slide), so ended() moves the focus.
     function unpick(left) {
       if (!picking) return;
       const p = picking;
@@ -1652,7 +1308,7 @@
     });
     viewport.addEventListener('pointerleave', () => { pointer = null; if (picking) showTarget(null); });
     viewport.addEventListener('wheel', () => { if (picking && pointer) showTarget(elementAt(pointer.x, pointer.y) || null); });
-    // Taken before the board's own keys: Escape here leaves the pick, not the selection or play.
+    // Taken before the canvas's own keys: Escape here leaves the pick, not the selection.
     window.addEventListener('keydown', e => {
       if (!picking) return;
       const t = e.composedPath()[0];
@@ -1661,7 +1317,7 @@
       if (step) {
         const list = pickable(picking.id), i = list.indexOf(picking.el);
         const next = list[i < 0 ? (step > 0 ? 0 : list.length - 1) : (i + step + list.length) % list.length];
-        if (next) { reveal(next); showTarget(next); }
+        if (next) showTarget(next);
       } else if (e.key === 'Enter') {
         if (!picking.el || target.hidden) return;
         const p = picking, el = p.el;
@@ -1680,34 +1336,25 @@
     reviewStore.onChange(redraw);
 
     // ---------- Keeping the drawing current ----------
-    behaviour.onChange(frameEl => {
-      const o = parts[frameEl.id];
-      if (o && o.states && F[frameEl.id].el === frameEl) {
-        const now = behaviour.state(frameEl);
-        o.states.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.textContent === now)));
-      }
-      redraw();
-      emit('state', frameEl.id);
-    });
-    world.addEventListener('scroll', redraw, true);   // scrolling inside a frame moves its controls
-    window.addEventListener('load', redraw);          // so does a picture that arrives late
-    const resized = new ResizeObserver(() => { if (ready && mode === 'play') fitPlay(); });
+    reviewStore.onChange(relayout);
+    window.addEventListener('load', redraw);   // a picture that arrives late moves what is drawn over it
+    const resized = new ResizeObserver(() => { if (ready && mode === 'present') fitPresent(); });
     [viewport, top, left, right].forEach(el => resized.observe(el));
 
-    // ---------- Links: #frame-id selects a frame, #play:frame-id plays from it ----------
+    // ---------- Links: #slide-id selects a slide, #present:slide-id presents it ----------
     function openLink() {
       let hash = location.hash.slice(1);
       try { hash = decodeURIComponent(hash); } catch { /* read as written */ }
-      if (hash.startsWith('play:') && F[hash.slice(5)]) { play(hash.slice(5)); return true; }
+      if (hash.startsWith('present:') && F[hash.slice(8)]) { present(hash.slice(8)); return true; }
       if (!F[hash]) return false;
-      if (mode === 'play') stop();
+      if (mode !== 'canvas') stop();
       focus(hash, false);
       return true;
     }
     window.addEventListener('hashchange', openLink);
 
     // The first layout needs the kit's stylesheet inside the shadow root: until it has loaded the
-    // regions are hidden and nothing is measured. A stylesheet that fails to load still shows the board.
+    // regions are hidden and nothing is measured. A stylesheet that fails to load still shows the deck.
     function begin() {
       if (ready) return;
       shell.hidden = false;
@@ -1716,35 +1363,31 @@
       if (!openLink()) firstView();
       draw();
       emit('theme', theme);
+      emit('ready');
     }
     link.addEventListener('load', begin);
     link.addEventListener('error', begin);
 
     return {
-      root: shadow, top, left, right, board,
+      root: shadow, top, left, right, deck,
       mode: () => mode,
+      setMode(name) { if (MODES[name]) MODES[name](); },
       selected: () => selected,
-      role: () => role,
+      view: () => view,
       select,
       focus: id => focus(id),
-      play, stop,
-      state: id => (F[id] ? behaviour.state(F[id].el) : null),
-      setState(id, name) { if (F[id]) behaviour.setState(F[id].el, name); },
       zoom: () => cam.k,
       zoomBy: f => zoomAt(f),
-      fit() { if (mode === 'play') fitPlay(); else fitBox(allBox(), 60, true); },
-      fitSelection() { if (selected && mode === 'canvas') fitBox(wideBox(selected), 80, true); },
-      arrows(on) { if (on !== undefined) setShown('arrows', on, true); return shows.arrows; },
+      fit() { if (mode === 'present') fitPresent(); else fitBox(allBox(), 60, true); },
       markers(on) {
-        if (on !== undefined) { setShown('markers', on, true); redraw(); emit('markers', shows.markers); }
+        if (on !== undefined) { setShown('markers', on, true); relayout(); redraw(); emit('markers', shows.markers); }
         return shows.markers;
       },
       theme(name) { if (name !== undefined) setTheme(name, true); return theme; },
       textSize(n) { if (n !== undefined) setTextSize(n, true); return textSize; },
-      highlight(id, number) { lit = id == null ? null : { id, number }; redraw(); },
       pick, unpick: () => unpick(),
       picking: () => (picking ? picking.id : null),
-      // The pins the inspector holds for a screen, the ones just picked included; null gives the stored ones back.
+      // The pins the inspector holds for a slide, the ones just picked included; null gives the stored ones back.
       showPins(id, pins) { draft = id == null ? null : { id, pins }; redraw(); },
       highlightPin(id, index) { litPin = id == null ? null : { id, index }; redraw(); },
       on(type, fn) { (listeners[type] ||= []).push(fn); },
@@ -1752,13 +1395,14 @@
   }
 
 
+
   // ==========================================================================
-  // 6. Top bar
+  // 5. Top bar
   // ==========================================================================
   // Everything the bar shows is read back from ui and the review store, never kept here: Escape, a
   // link or a panel can change the mode, the zoom or the review behind the bar.
   function renderTopBar(ui) {
-    const board = ui.board;
+    const deck = ui.deck;
     const count = (n, word) => n + ' ' + word + (n === 1 ? '' : 's');
     const button = (text, className) => {
       const b = make('button', 'pres-button' + (className ? ' ' + className : ''), text);
@@ -1816,20 +1460,22 @@
       el.addEventListener('keydown', e => { if (e.key === 'Escape') hide(); });
     };
 
-    // ---------- The board's name, Canvas and Play ----------
-    const title = make('h1', 'pres-top-title', board.title || 'Untitled board');
+    // ---------- The deck's name and the mode ----------
+    const title = make('h1', 'pres-top-title', deck.title || 'Untitled deck');
     title.title = title.textContent;
-    const canvasButton = button('Canvas'), playButton = button('Play');
-    playButton.prepend(sign('pres-top-glyph', '<path d="M4 2.2v11.6L13.8 8z" fill="currentColor"/>'));
-    hint(canvasButton, 'Every screen and its arrows (Escape)');
-    // A path that points at no frame cannot be played; the check reports it.
-    const firstPath = board.paths.find(p => board.frames[p.start]) || {};
-    hint(playButton, firstPath.role ? 'One screen at a time, as ' + firstPath.role : 'One screen at a time');
-    const modeSet = set('Mode', canvasButton, playButton);
-    canvasButton.addEventListener('click', () => ui.stop());
-    playButton.addEventListener('click', () => { if (ui.mode() !== 'play') ui.play(firstPath.start, firstPath.role); });
-    const role = make('span', 'pres-top-role');
-    role.setAttribute('role', 'status');
+    // The modes in the switch's order: a name the canvas knows, its words, its hint, its sign.
+    const MODES = [
+      ['canvas', 'Canvas', 'Every slide, in its section (Escape)', null],
+      ['present', 'Present', 'One slide at a time, filling the window', '<path d="M4 2.2v11.6L13.8 8z" fill="currentColor"/>'],
+    ];
+    const modeButtons = MODES.map(([name, words, tip, glyph]) => {
+      const b = button(words);
+      if (glyph) b.prepend(sign('pres-top-glyph', glyph));
+      hint(b, tip);
+      b.addEventListener('click', () => ui.setMode(name));
+      return b;
+    });
+    const modeSet = set('Mode', ...modeButtons);
 
     // ---------- What the canvas shows ----------
     const toggle = (text, name, words) => {
@@ -1841,8 +1487,7 @@
       hint(label, words);   // after the append: the description goes on the switch itself
       return { label, input };
     };
-    const arrows = toggle('Arrows', 'arrows', 'The arrows between screens');
-    const markers = toggle('Markers', 'markers', 'The numbers, question marks, comment pins and new texts on the screens; off, each screen is as its file has it');
+    const markers = toggle('Markers', 'markers', 'The pins, question marks, new texts, removals and moves of your review; off, the slides and their order are as the file has them');
 
     const sizeButtons = ['Small', 'Medium', 'Large'].map((name, i) => {
       const b = button('');
@@ -1884,17 +1529,11 @@
     hint(fitButton, 'Fit to the window (Shift+1)');
     fitButton.addEventListener('click', () => ui.fit());
 
+
     function sync() {
-      const playing = ui.mode() === 'play', dark = ui.theme() === 'dark';
-      canvasButton.setAttribute('aria-pressed', String(!playing));
-      playButton.setAttribute('aria-pressed', String(playing));
-      modeSet.style.setProperty('--pres-at', playing ? 1 : 0);
-      const as = playing && ui.role() ? 'Playing as ' + ui.role() : '';
-      if (role.textContent !== as) role.textContent = role.title = as;   // a status is announced when written
-      arrows.input.checked = ui.arrows();
-      arrows.input.disabled = playing;   // play draws no arrows
-      arrows.label.classList.toggle('pres-top-off', playing);
-      hint(arrows.label, playing ? 'Play draws no arrows' : 'The arrows between screens');
+      const at = Math.max(0, MODES.findIndex(([name]) => name === ui.mode())), dark = ui.theme() === 'dark';
+      modeButtons.forEach((b, i) => b.setAttribute('aria-pressed', String(i === at)));
+      modeSet.style.setProperty('--pres-at', at);
       markers.input.checked = ui.markers();
       sizeButtons.forEach((b, i) => b.setAttribute('aria-pressed', String(ui.textSize() === i)));
       sizeSet.style.setProperty('--pres-at', ui.textSize());
@@ -1907,29 +1546,34 @@
       zoomOut.disabled = ui.zoom() <= 0.03;
       zoomIn.disabled = ui.zoom() >= 4;
     }
-    ['mode', 'zoom', 'theme'].forEach(type => ui.on(type, sync));
+    ['mode', 'zoom', 'theme', 'markers'].forEach(type => ui.on(type, sync));
 
     // ---------- The check ----------
-    const faults = check();
-    const errors = faults.filter(f => f.level === 'error').length, warnings = faults.length - errors;
-    const badge = button(faults.length
-      ? [errors && count(errors, 'error'), warnings && count(warnings, 'warning')].filter(Boolean).join(', ') : 'No faults');
-    if (errors) badge.prepend(make('span', 'pres-top-alert'));
-    hint(badge, 'What the board\'s check of itself found');
+    const badge = button(''), alertDot = make('span', 'pres-top-alert'), badgeWords = make('span');
+    badge.append(alertDot, badgeWords);
+    hint(badge, 'What the deck\'s check of itself found');
     badge.setAttribute('aria-haspopup', 'true');
+    function syncFaults(faults) {
+      const errors = faults.filter(f => f.level === 'error').length, warnings = faults.length - errors;
+      badgeWords.textContent = faults.length
+        ? [errors && count(errors, 'error'), warnings && count(warnings, 'warning')].filter(Boolean).join(', ') : 'No faults';
+      alertDot.hidden = !errors;
+    }
+    checked.onChange(syncFaults);
+    syncFaults(checked.list());
     badge.addEventListener('click', () => {
-      const box = make('div', 'pres-top-faults');
-      box.appendChild(make('div', 'pres-heading', faults.length ? 'Faults on this board' : 'No faults'));
-      if (!faults.length) box.appendChild(make('p', 'pres-top-text', 'Every destination, state and play path on this board names something that is there.'));
+      const faults = checked.list(), box = make('div', 'pres-top-faults');
+      box.appendChild(make('div', 'pres-heading', faults.length ? 'Faults in this deck' : 'No faults'));
+      if (!faults.length) box.appendChild(make('p', 'pres-top-text', 'Every slide sits in a section with one id and one title, nothing is cut off, and every rule of a good slide holds.'));
       faults.forEach(f => {
-        const known = !!(f.frame && board.frames[f.frame]);
+        const known = !!(f.slide && deck.slides[f.slide]);
         const line = make(known ? 'button' : 'div', (known ? 'pres-row ' : '') + 'pres-top-fault');
         const words = make('span', 'pres-top-words', f.message);
-        if (f.frame) words.appendChild(make('span', 'pres-top-where' + (known ? ' pres-top-go' : ''), known ? 'Go to ' + f.frame : f.frame));
+        if (f.slide) words.appendChild(make('span', 'pres-top-where' + (known ? ' pres-top-go' : ''), known ? 'Go to ' + f.slide : f.slide));
         line.append(make('span', 'pres-top-level' + (f.level === 'error' ? ' pres-top-error' : ''), f.level === 'error' ? 'Error' : 'Warning'), words);
         if (known) {
           line.type = 'button';
-          line.addEventListener('click', () => { open.close(); ui.focus(f.frame); });
+          line.addEventListener('click', () => { open.close(); ui.focus(f.slide); });
         }
         box.appendChild(line);
       });
@@ -1940,7 +1584,7 @@
     const copyButton = button('', 'pres-strong'), copyWords = make('span', null, 'Copy review'), copyCount = make('span', 'pres-top-count');
     copyWords.setAttribute('aria-live', 'polite');
     copyButton.append(copyWords, copyCount);
-    const COPY_HINT = 'Copy every comment and approval as text, to hand back to whoever builds the board';
+    const COPY_HINT = 'Copy every comment and approval as text, to hand back to the agent that writes the deck';
     const clearButton = button('Clear review', 'pres-plain');
     // Copy counts what goes into the text; Clear counts everything it removes, held back or not.
     const stored = () => Object.keys(reviewStore.all());
@@ -1948,8 +1592,8 @@
     function syncReview() {
       const n = reviewed(), held = stored().length - n;
       copyCount.textContent = '(' + n + ')';
-      hint(copyButton, COPY_HINT + ' (' + count(n, 'screen') + ' with a comment or an approval'
-        + (held ? '; ' + count(held, 'screen') + ' changed since and held back' : '') + ')');
+      hint(copyButton, COPY_HINT + ' (' + count(n, 'slide') + ' with a comment or an approval'
+        + (held ? '; ' + count(held, 'slide') + ' changed since and held back' : '') + ')');
       clearButton.disabled = !stored().length;
     }
     reviewStore.onChange(syncReview);
@@ -1969,8 +1613,8 @@
     clearButton.addEventListener('click', () => {
       const box = make('div', 'pres-top-ask'), actions = make('div', 'pres-top-actions');
       const keep = button('Keep the review'), go = button('Clear the review', 'pres-strong');
-      box.append(make('div', 'pres-heading', 'Clear the review of ' + count(stored().length, 'screen') + '?'),
-        make('p', 'pres-top-text', 'Every comment and approval typed on this board is removed. This cannot be undone.'), actions);
+      box.append(make('div', 'pres-heading', 'Clear the review of ' + count(stored().length, 'slide') + '?'),
+        make('p', 'pres-top-text', 'Every comment and approval typed on this deck is removed. This cannot be undone.'), actions);
       actions.append(keep, go);
       const open = popover(clearButton, box);
       keep.addEventListener('click', () => open.close());
@@ -1978,8 +1622,8 @@
     });
 
     const main = make('div', 'pres-top-main'), tools = make('div', 'pres-top-tools');
-    main.append(title, role);
-    tools.append(part(arrows.label, markers.label), part(make('span', 'pres-top-label', 'Text'), sizeSet), themeButton,
+    main.append(title);
+    tools.append(markers.label, part(make('span', 'pres-top-label', 'Text'), sizeSet), themeButton,
       part(zoomOut, zoom, zoomIn, fitButton), badge, part(copyButton, clearButton));
     ui.top.append(main, modeSet, tools);
     sync();
@@ -1988,60 +1632,49 @@
 
 
   // ==========================================================================
-  // 7. Left panel
+  // 6. Left panel: the storyline
   // ==========================================================================
-  // The way around the board: the play paths, every screen under its section, and what the marks
-  // and arrows mean. Names come from the board's markup, so they are set as text, never as HTML.
-  function renderLayers(ui) {
-    const board = ui.board, F = board.frames;
-    const drawn = (className, viewBox, shapes) => {
-      const svg = document.createElementNS(SVG, 'svg');
-      svg.setAttribute('class', className);
-      svg.setAttribute('viewBox', viewBox);
-      svg.setAttribute('aria-hidden', 'true');
-      svg.innerHTML = shapes;
-      return svg;
-    };
+  // The deck's argument, read top to bottom: each section, and under it the number and title of each
+  // of its slides in the order shown. Titles come from the deck's markup, so they are set as text.
+  function renderStoryline(ui) {
+    const deck = ui.deck, F = deck.slides;
     const block = heading => {
       const el = make('div', 'pres-left-block');
       el.appendChild(make('h2', 'pres-heading', heading));
       ui.left.appendChild(el);
       return el;
     };
-
-    // One row per path: the role, and under it what that role does on the board.
-    const pathRows = [];
-    if (board.paths.length) {
-      const el = block('Play as');
-      board.paths.forEach(path => {
-        const row = make('button', 'pres-row pres-left-path');
-        row.type = 'button';
-        const words = make('span', 'pres-left-words');
-        words.appendChild(make('span', 'pres-left-role', path.role));
-        // play() would start a path with no start frame somewhere else, under this role's name.
-        if (!F[path.start]) { row.disabled = true; words.appendChild(make('span', 'pres-quiet', 'Starts on a screen that is not on the board.')); }
-        else if (path.caption) words.appendChild(make('span', 'pres-quiet', path.caption));
-        row.append(drawn('pres-left-go', '0 0 12 12', '<path d="M3 1.6v8.8L10.4 6z" fill="currentColor"/>'), words);
-        row.addEventListener('click', () => ui.play(path.start, path.role));
-        pathRows.push([path, row]);
-        el.appendChild(row);
+    const story = block('Storyline'), list = make('div', 'pres-left-list');
+    story.appendChild(list);
+    let rows = {};
+    // Built again whenever what it shows changes: the order, the review, the check.
+    function build() {
+      const view = ui.view(), faults = checked.list();
+      list.textContent = '';
+      rows = {};
+      view.sections.forEach(section => {
+        const name = make('h3', 'pres-left-section', section.name);
+        name.title = section.name;
+        list.appendChild(name);
+        section.ids.forEach(id => {
+          const f = F[id], gone = view.removed.has(id), moved = view.moved.has(id), old = reviewStore.old(id);
+          const mine = faults.filter(x => x.slide === id);
+          const row = rows[id] = make('button', 'pres-row pres-left-slide' + (gone ? ' pres-left-gone' : ''));
+          row.type = 'button';
+          const marks = make('span', 'pres-left-marks');
+          if (mine.length) marks.appendChild(faultMark(mine));
+          if (moved) marks.appendChild(movedMark('Moved in your review'));
+          if (old) marks.appendChild(changedMark('Changed since your review'));
+          marks.appendChild(statusMark(f.status));
+          row.append(make('span', 'pres-left-number', view.numbers.get(id) || ''), make('span', 'pres-left-name', f.title || id), marks);
+          row.title = (f.title || id) + ' (' + [f.status, gone && 'removed in your review', moved && 'moved in your review',
+            old && 'changed since your review', mine.length && (mine.length === 1 ? '1 fault' : mine.length + ' faults')].filter(Boolean).join('; ') + ')';
+          row.addEventListener('click', () => ui.focus(id));
+          list.appendChild(row);
+        });
       });
+      follow(ui.selected());
     }
-
-    const rows = {};
-    const screens = block('Screens');
-    board.sections.forEach(section => {
-      const name = make('h3', 'pres-left-section', section.name);
-      name.title = section.name;
-      screens.appendChild(name);
-      section.frames.forEach(id => {
-        const row = rows[id] = make('button', 'pres-row');
-        row.type = 'button';
-        row.append(statusMark(F[id].status), make('span', 'pres-left-name', F[id].name));
-        row.addEventListener('click', () => ui.focus(id));
-        screens.appendChild(row);
-      });
-    });
 
     const legend = block('Legend');
     const line = (mark, name, meaning) => {
@@ -2050,19 +1683,11 @@
       el.append(mark, words);
       return el;
     };
-    const arrow = (kind, dash) => drawn('pres-left-arrow' + kind, '0 0 34 12',
-      '<path d="M4 6H26" fill="none" stroke="currentColor" stroke-width="2"' + dash + '/>' +
-      '<circle cx="4" cy="6" r="2.5" fill="var(--pres-ground)" stroke="currentColor" stroke-width="1.5"/><path d="M25 2l7 4-7 4z" fill="currentColor"/>');
-    const statuses = make('div', 'pres-left-group'), arrows = make('div', 'pres-left-group pres-left-arrows');
-    statuses.append(
-      line(statusMark('design'), 'Design', 'still being worked out'),
-      line(statusMark('approved'), 'Approved', 'ready to build'),
-      line(statusMark('built'), 'Built', 'exists in the product'));
-    arrows.append(
-      line(arrow('', ''), 'Next screen', 'where a control leads'),
-      line(arrow(' pres-left-branch', ''), 'Branch', 'leaves the main line'),
-      line(arrow('', ' stroke-dasharray="4 3"'), 'Back', 'drawn while its screen is selected'));
-    legend.append(statuses, arrows);
+    legend.append(
+      line(statusMark('draft'), 'Draft', 'not agreed yet'),
+      line(statusMark('approved'), 'Approved', 'agreed in a review'),
+      line(faultMark(null), 'Faults', 'what the check lists on the slide'),
+      line(movedMark(), 'Moved', 'placed elsewhere by your review'));
 
     // The selected row is marked and kept in view. The panel has no size until the shell is shown;
     // then both boxes are empty and nothing moves.
@@ -2074,38 +1699,23 @@
       if (row.top < panel.top) ui.left.scrollTop -= panel.top - row.top + row.height;
       else if (row.bottom > foot) ui.left.scrollTop += row.bottom - foot + row.height;
     }
-    // Two roles may start on one frame, so the path being played is known by its role.
-    function playing() {
-      const role = ui.mode() === 'play' ? ui.role() : null;
-      pathRows.forEach(([path, row]) => { if (role != null && path.role === role) row.setAttribute('aria-current', 'true'); else row.removeAttribute('aria-current'); });
-    }
-    // A screen that changed after its comment or approval was written carries a mark at the end of its row.
-    function changed() {
-      Object.keys(rows).forEach(id => {
-        const old = reviewStore.old(id), mark = rows[id].querySelector('.pres-changed');
-        if (old && !mark) rows[id].appendChild(changedMark('Changed since your review'));
-        else if (!old && mark) mark.remove();
-        rows[id].title = F[id].name + ' (' + F[id].status + (old ? '; changed since your review' : '') + ')';
-      });
-    }
     ui.on('select', follow);
-    ui.on('mode', playing);
-    reviewStore.onChange(changed);
-    follow(ui.selected());
-    playing();
-    changed();
+    ui.on('view', build);
+    checked.onChange(build);
+    reviewStore.onChange(build);
+    build();
   }
 
 
   // ==========================================================================
-  // 8. Inspector
+  // 7. Inspector
   // ==========================================================================
   function renderInspector(ui) {
-    const board = ui.board, F = board.frames;
-    const STATUS_WORDS = { design: 'Design', approved: 'Approved', built: 'Built' };
+    const deck = ui.deck, F = deck.slides;
+    const STATUS_WORDS = { draft: 'Draft', approved: 'Approved' };
     const panel = make('div', 'pres-in');
     ui.right.appendChild(panel);
-    let live = null;   // the parts of the selected frame's notes that are kept current in place
+    let live = null;   // the parts of the selected slide's notes that are kept current in place
 
     const add = (parent, tag, className, text) => parent.appendChild(make(tag, className, text));
     function block(title, count) {
@@ -2120,132 +1730,73 @@
       b.addEventListener('click', () => ui.focus(id));
       return b;
     }
-    // The same line as the arrow on the canvas: solid, dashed for a way back, a ring for an outcome that stays.
-    function glyph(kind) {
-      const svg = document.createElementNS(SVG, 'svg');
-      svg.setAttribute('class', 'pres-in-glyph' + (kind === 'branch' ? ' pres-in-branch' : ''));
-      svg.setAttribute('viewBox', '0 0 16 10');
-      svg.setAttribute('aria-hidden', 'true');
-      svg.innerHTML = kind === 'stay' ? '<circle cx="8" cy="5" r="2.75"/>'
-        : '<path d="M1 5h13"' + (kind === 'back' ? ' stroke-dasharray="3 2"' : '') + '/><path d="M10.5 1.5 14 5l-3.5 3.5"/>';
-      return svg;
-    }
-    function outcomeLine(f, o, first) {
-      const stays = o.frame === f.id, line = make('div', 'pres-in-outcome');
-      line.appendChild(glyph(stays ? 'stay' : o.kind));
-      const words = add(line, 'div');
-      const option = o.from === 'option' ? o.words : '';
-      const lead = o.from !== 'option' ? '' : option ? 'With “' + option + '” chosen, ' : 'After a choice, ';
-      if (stays) words.append(lead ? lead + 'stays on this screen' : first ? 'Stays on this screen' : 'Or stays on this screen');
-      else {
-        words.append(lead ? lead + 'goes to ' : o.kind === 'back' ? 'Goes back to ' : first ? 'Goes to ' : 'Or to ');
-        if (F[o.frame]) words.appendChild(jump(o.frame)); else words.append('“' + o.frame + '”, which is not on the board');
-      }
-      if (o.state) words.append((stays ? ', in' : ' in') + ' state “' + o.state + '”');
-      return line;
+    const cut = text => (text.length > 40 ? text.slice(0, 39) + '…' : text);
+    // The check's faults as lines: the level, then the message.
+    function faultLines(parent, faults) {
+      const list = add(parent, 'ul', 'pres-in-faults');
+      faults.forEach(f => {
+        const li = add(list, 'li');
+        add(li, 'span', 'pres-top-level' + (f.level === 'error' ? ' pres-top-error' : ''), f.level === 'error' ? 'Error' : 'Warning');
+        add(li, 'span', 'pres-top-words', f.message);
+      });
     }
 
-    function renderBoard() {
-      const ids = board.sections.flatMap(s => s.frames);
+    function renderDeck() {
+      const ids = deck.ids;
       const head = add(panel, 'section', 'pres-in-block');
-      add(head, 'h1', 'pres-in-title', board.title || 'Untitled board');
-      add(head, 'p', 'pres-in-lead', ids.length + (ids.length === 1 ? ' screen in ' : ' screens in ')
-        + board.sections.length + (board.sections.length === 1 ? ' section' : ' sections'));
+      add(head, 'h1', 'pres-in-title', deck.title || 'Untitled deck');
+      add(head, 'p', 'pres-in-lead', ids.length + (ids.length === 1 ? ' slide in ' : ' slides in ')
+        + deck.sections.length + (deck.sections.length === 1 ? ' section' : ' sections'));
       const changed = ids.filter(id => reviewStore.old(id));
       if (changed.length) {
         const el = block('Changed since your review', changed.length);
         el.classList.add('pres-in-changed');
         el.firstChild.prepend(changedMark());
-        add(el, 'p', 'pres-in-line', 'What you wrote on these screens is from before they changed, so it is left out of Copy review. Open each one to confirm or clear it.');
+        add(el, 'p', 'pres-in-line', 'What you wrote on these slides is from before they, or the deck\'s order, changed, so it is left out of Copy review. Open each one to confirm or clear it.');
         const list = add(el, 'ul', 'pres-in-ways');
         changed.forEach(id => add(list, 'li').appendChild(jump(id)));
       }
-      const counts = add(block('Screens by status'), 'ul', 'pres-in-counts');
+      const counts = add(block('Slides by status'), 'ul', 'pres-in-counts');
       STATUSES.forEach(status => {
         const li = add(counts, 'li');
         li.append(statusMark(status), make('span', '', STATUS_WORDS[status]),
           make('span', 'pres-in-count', ids.filter(id => F[id].status === status).length));
       });
-      const approved = ids.filter(id => F[id].status === 'approved').length;
-      const hand = block('Build spec');
-      add(hand, 'p', 'pres-in-line', 'For the agent that builds the app: ' + (approved
-        ? 'the ' + (approved === 1 ? 'approved screen' : approved + ' approved screens') + ' to build, and how every screen connects.'
-        : 'no screen is approved yet, so it lists none to build.'));
-      const specButton = add(hand, 'button', 'pres-button'), specWords = add(specButton, 'span', null, 'Copy build spec');
-      specButton.type = 'button';
-      specWords.setAttribute('aria-live', 'polite');
-      specButton.addEventListener('click', () => copyOut(specButton, specText(), 'build spec').then(done => {
+      const faults = checked.list().filter(f => !f.slide);
+      if (faults.length) faultLines(block('Faults in the deck', faults.length), faults);
+      const hand = block('Outline');
+      add(hand, 'p', 'pres-in-line', 'The deck as text, slide by slide: each title, the words on the slide, its source line and its notes, for a second reader of the copy or for the speaker.');
+      const outlineButton = add(hand, 'button', 'pres-button'), outlineWords = add(outlineButton, 'span', null, 'Copy outline');
+      outlineButton.type = 'button';
+      outlineWords.setAttribute('aria-live', 'polite');
+      outlineButton.addEventListener('click', () => copyOut(outlineButton, outlineText(), 'outline').then(done => {
         if (!done) return;
-        specButton.style.minWidth = specButton.getBoundingClientRect().width + 'px';   // the button keeps its width while it answers
-        specWords.textContent = 'Copied';
-        setTimeout(() => { specWords.textContent = 'Copy build spec'; }, 1600);
+        outlineButton.style.minWidth = outlineButton.getBoundingClientRect().width + 'px';   // the button keeps its width while it answers
+        outlineWords.textContent = 'Copied';
+        setTimeout(() => { outlineWords.textContent = 'Copy outline'; }, 1600);
       }));
       const how = block('Moving around');
-      ['Click a screen to read its notes here. Click a button on it to follow its arrow.',
+      ['Click a slide to read its notes here and to review it.',
         'Drag or scroll to pan. Hold Control and scroll to zoom, or press + and -.',
-        'Shift+1 fits the whole board, Shift+2 the selected screen. Escape deselects.',
+        'Shift+1 fits the whole deck, Shift+2 the selected slide. Escape deselects.',
       ].forEach(line => add(how, 'p', 'pres-in-line', line));
     }
 
-    function renderFrame(id) {
+    function renderSlide(id) {
       const f = F[id];
       const head = add(panel, 'section', 'pres-in-block');
-      add(head, 'h1', 'pres-in-title', f.name);
+      add(head, 'h1', 'pres-in-title', f.title || 'A slide with no title');
       const facts = add(head, 'dl', 'pres-in-facts');
-      const fact = (name, ...value) => { add(facts, 'dt', 'pres-quiet', name); add(facts, 'dd').append(...value); };
+      const fact = (name, ...value) => { add(facts, 'dt', 'pres-quiet', name); const dd = add(facts, 'dd'); dd.append(...value); return dd; };
+      const placeFact = fact('Slide');
       fact('Section', f.section);
-      fact('Size', f.size[0] + ' × ' + f.size[1]);
       fact('Status', statusMark(f.status), STATUS_WORDS[f.status]);
-      if (f.note) add(head, 'div', 'pres-in-note').innerHTML = f.note;
-
-      const stateButtons = [];
-      if (f.states.length) {
-        const row = add(block('States'), 'div', 'pres-in-states');
-        row.setAttribute('role', 'group');
-        row.setAttribute('aria-label', 'State of ' + f.name);
-        f.states.forEach(s => {
-          const b = add(row, 'button', 'pres-button', s);
-          b.type = 'button';
-          b.setAttribute('aria-pressed', String(ui.state(id) === s));
-          b.addEventListener('click', () => ui.setState(id, s));
-          stateButtons.push(b);
-        });
-      }
-
-      const numbered = board.controls[id].filter(c => c.number != null);
-      if (numbered.length) {
-        const list = add(block('Controls', numbered.length), 'ol', 'pres-in-controls');
-        numbered.forEach(c => {
-          const li = add(list, 'li');
-          add(li, 'span', 'pres-in-number', c.number);
-          const body = add(li, 'div', 'pres-in-control');
-          add(body, 'div', 'pres-in-label', c.label);
-          add(body, 'div', 'pres-in-action', c.action);
-          const seen = new Set();
-          const outcomes = c.outcomes.filter(o => { const key = o.frame + '@' + o.state; return !seen.has(key) && seen.add(key); });
-          if (outcomes.length) outcomes.forEach((o, i) => body.appendChild(outcomeLine(f, o, !i)));
-          else body.appendChild(outcomeLine(f, { frame: id, state: null, kind: 'main', from: 'control' }, true));
-          if (c.requires) add(body, 'div', 'pres-in-requires pres-quiet', c.requires);
-          // A control inside a part shown only in some states: the frame may not show its number now.
-          if (c.shown.length) add(body, 'div', 'pres-in-requires pres-quiet', 'Shown in state ' + c.shown.map(s => '“' + s + '”').join(' or '));
-          const on = () => ui.highlight(id, c.number), off = () => ui.highlight(null);
-          li.addEventListener('mouseenter', on);
-          li.addEventListener('mouseleave', off);
-          li.addEventListener('focusin', on);
-          li.addEventListener('focusout', off);
-        });
-      }
-
-      const incoming = board.incoming(id);
-      if (incoming.length) {
-        const list = add(block('Leads here', incoming.length), 'ul', 'pres-in-ways');
-        incoming.forEach(way => {
-          const li = add(list, 'li');
-          li.appendChild(jump(way.from));
-          add(li, 'div', 'pres-quiet', 'through “' + way.label + '”');
-        });
-      }
-
+      const words = f.title ? f.title.split(' ').length : 0;
+      fact('Title', words + (words === 1 ? ' word' : ' words'));
+      const faultsBlock = add(panel, 'section', 'pres-in-block');
+      if (f.notes) add(block('Notes'), 'div', 'pres-in-note').innerHTML = f.notes;
+      const sources = f.sources.map(s => collapse(fileText(s))).filter(Boolean);
+      if (sources.length) { const el = block('Source line'); sources.forEach(text => add(el, 'p', 'pres-in-line', text)); }
       if (f.questions.length) {
         const list = add(block('Open questions', f.questions.length), 'ul', 'pres-in-questions');
         f.questions.forEach(q => {
@@ -2263,29 +1814,29 @@
       // with neither a comment nor a new text is not stored, so it is gone after a reload.
       const pinBlock = make('section', 'pres-in-block pres-in-pins');
       const review = add(panel, 'section', 'pres-in-review');
-      // Written before the screen changed: shown as stored, held back until confirmed or cleared.
+      // Written before the slide (or the deck's order) changed: shown as stored, held back until confirmed or cleared.
       let held = null;
       if (reviewStore.old(id)) {
         held = add(review, 'div', 'pres-in-held');
         const n = entry.pins.length;
-        const parts = [entry.comment.trim() && 'comment', entry.approved && 'approval',
+        const parts = [entry.comment.trim() && 'comment', entry.approved && 'approval', entry.remove === true && 'removal', placeIn(entry) != null && 'move',
           n && (n === 1 ? 'comment on one element' : 'comments on ' + n + ' elements')].filter(Boolean);
         const many = parts.length > 1 || n > 1;
         const what = 'Your ' + (parts.length > 1 ? parts.slice(0, -1).join(', ') + ' and ' + parts[parts.length - 1] : parts[0]);
-        const head = add(held, 'p', 'pres-in-held-head');
-        head.append(changedMark(), make('span', '', 'Written before this screen changed'));
+        const heading = add(held, 'p', 'pres-in-held-head');
+        heading.append(changedMark(), make('span', '', reviewStore.why(id) === 'deck' ? 'Written before the deck\'s slides changed' : 'Written before this slide changed'));
         add(held, 'p', 'pres-in-held-text', what + (many ? ' are' : ' is') + ' left out of Copy review until you confirm ' + (many ? 'them.' : 'it.'));
         const actions = add(held, 'div', 'pres-in-held-actions');
         const keep = add(actions, 'button', 'pres-button', 'Still applies'), drop = add(actions, 'button', 'pres-button pres-plain', 'Clear');
         keep.type = drop.type = 'button';
         keep.addEventListener('click', () => reviewStore.set(id, {}));
-        drop.addEventListener('click', () => reviewStore.set(id, { comment: '', approved: false, pins: [] }));
+        drop.addEventListener('click', () => reviewStore.set(id, { comment: '', approved: false, pins: [], remove: false, place: null }));
       }
       const field = add(review, 'label', 'pres-in-field');
       add(field, 'span', 'pres-in-label', 'Comment for the agent');
       const box = add(field, 'textarea', 'pres-in-comment');
       box.rows = 3;
-      box.placeholder = 'What should change on this screen?';
+      box.placeholder = 'What should change on this slide?';
       box.value = entry.comment;
       box.addEventListener('input', () => reviewStore.set(id, { comment: box.value }));
       const pickRow = add(review, 'div', 'pres-in-pick');
@@ -2293,13 +1844,37 @@
       pickButton.type = 'button';
       pickButton.append(pinGlyph(), 'Comment on an element');
       const pickNote = add(pickRow, 'p', 'pres-in-pick-note');
+      // The slide itself: taken out of the deck, or moved one place at a time, across a section's edge too.
+      const cutSwitch = add(review, 'label', 'pres-switch pres-in-pin-cut pres-in-slide-cut');
+      const cutBox = add(cutSwitch, 'input');
+      cutBox.type = 'checkbox';
+      cutSwitch.append('Remove this slide');
+      cutBox.addEventListener('change', () => reviewStore.set(id, cutBox.checked ? { remove: true, approved: false } : { remove: false }));
+      const moveRow = add(review, 'div', 'pres-in-pin-move');
+      const steps = [['Move earlier', -1, 'M7.5 2.5 4 6l3.5 3.5'], ['Move later', 1, 'M4.5 2.5 8 6 4.5 9.5']].map(([label, by, d]) => {
+        const b = add(moveRow, 'button', 'pres-button pres-in-pin-step');
+        b.type = 'button';
+        b.innerHTML = `<svg viewBox="0 0 12 12" aria-hidden="true"><path d="${d}" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+        b.append(label);
+        b.setAttribute('aria-label', label + ': slide ' + id);
+        b.addEventListener('click', () => {
+          const s = stepsOf(id), to = by < 0 ? s.earlier : s.later;
+          if (!to) return;
+          moveSlide(id, s.view, to, by);
+          // the focus stays on the control pressed, or goes to the other step once this one has no place left
+          const other = steps[by < 0 ? 1 : 0];
+          if (b.disabled) (other.disabled ? cutBox : other).focus();
+        });
+        return b;
+      });
+      const where = add(review, 'p', 'pres-in-pin-where pres-in-slide-where');
       const approve = add(review, 'label', 'pres-switch');
       const tick = add(approve, 'input');
       tick.type = 'checkbox';
       tick.checked = entry.approved;
       tick.addEventListener('change', () => reviewStore.set(id, { approved: tick.checked }));
-      approve.append('Approve this screen');
-      live = { id, box, tick, stateButtons, held, pinBlock, pickButton, pickNote, pins: entry.pins, quiet: false };
+      approve.append('Approve this slide');
+      live = { id, box, tick, approve, cutBox, steps, where, placeFact, faultsBlock, held, pinBlock, pickButton, pickNote, pins: entry.pins, quiet: false };
       live.sig = pinSig(id);
       pickButton.addEventListener('click', () => {
         if (ui.picking() === id) { ui.unpick(); syncPick(); return; }
@@ -2307,10 +1882,71 @@
       });
       drawPins();
       syncPick();
+      syncSlide();
+      syncFaults();
+    }
+
+    // ---------- The slide's own place: removed, or moved among the slides ----------
+    // The steps a slide can take in the review's order: past the next slide still in the deck, or past
+    // a section's head into the neighbouring section; never in front of the first section.
+    function stepsOf(id) {
+      const view = deckView(deck, true);
+      const steps = view.order.filter(t => typeof t !== 'string' || t === id || !view.removed.has(t));
+      const at = steps.indexOf(id), first = steps.findIndex(t => typeof t !== 'string');
+      return { view, earlier: at > 0 && at - 1 !== first ? steps[at - 1] : null, later: steps[at + 1] || null };
+    }
+    // The slide goes beside a token. Every placed slide is given its place in the new order; a place the
+    // order keeps without is dropped, so moves that cancel leave none.
+    function moveSlide(id, view, by, step) {
+      const next = view.order.filter(t => t !== id);
+      next.splice(next.indexOf(by) + (step > 0 ? 1 : 0), 0, id);
+      const current = deck.ids.filter(s => !reviewStore.old(s));
+      const placed = new Map(current.filter(s => s === id || placeIn(reviewStore.get(s)) != null).map(s => [s, next.indexOf(s)]));
+      [...placed.keys()].forEach(s => {
+        const keep = placed.get(s);
+        placed.delete(s);
+        if (finalOrder(view.kids, placed).some((t, j) => t !== next[j])) placed.set(s, keep);
+      });
+      const patches = {};
+      current.forEach(s => {
+        const had = placeIn(reviewStore.get(s)), now = placed.has(s) ? placed.get(s) : null;
+        if (had !== now) patches[s] = { place: now };
+      });
+      reviewStore.update(patches);
+    }
+    // The slide's controls follow the review, wherever it changed; the line under the steps says where
+    // the slide stands, in the same place whatever it says, so no control shifts.
+    function syncSlide() {
+      if (!live) return;
+      const id = live.id, entry = reviewStore.get(id), old = reviewStore.old(id), removed = entry.remove === true;
+      const s = stepsOf(id), to = s.view.moved.get(id), shown = ui.view();
+      live.cutBox.checked = removed;
+      live.cutBox.disabled = old;
+      live.steps[0].disabled = old || removed || !s.earlier;
+      live.steps[1].disabled = old || removed || !s.later;
+      live.tick.checked = entry.approved && !removed;
+      live.tick.disabled = removed;   // a slide that is to go cannot be approved
+      live.approve.classList.toggle('pres-in-off', removed);
+      const said = removed ? 'Removed from the deck' : to ? 'Now ' + to.side + ' “' + cut(F[to.id].title || to.id) + '”' : 'Not moved';
+      live.where.textContent = said + ((removed || to) && !ui.markers() ? '. Markers is off, so the board shows the file.' : '');
+      const n = shown.numbers.get(id);
+      live.placeFact.textContent = n ? n + ' of ' + shown.shown.length : 'Removed in your review';
+    }
+    // The selected slide's faults, kept current as the check runs again.
+    function syncFaults() {
+      if (!live) { if (!ui.selected()) render(null); return; }
+      const mine = checked.list().filter(f => f.slide === live.id), el = live.faultsBlock;
+      el.textContent = '';
+      el.hidden = !mine.length;
+      if (!mine.length) return;
+      const heading = add(el, 'h2', 'pres-heading', 'Faults');
+      heading.append(' ');
+      add(heading, 'span', 'pres-quiet', mine.length);
+      faultLines(el, mine);
     }
 
     // ---------- Comments on single elements ----------
-    // The pin of a comment on one element: the same drop as on the screen, holding its number.
+    // The pin of a comment on one element: the same drop as on the slide, holding its number.
     function pinGlyph(number) {
       const el = make('span', 'pres-in-pin-mark' + (number == null ? ' pres-in-pin-sign' : ''), number == null ? null : number);
       el.setAttribute('aria-hidden', 'true');
@@ -2324,8 +1960,8 @@
     }
     function picked(el) {
       const f = F[live.id], selector = selectorFor(el, f.el);
-      if (!selector) {   // only on a board whose ids repeat, which the check reports
-        live.pickNote.textContent = 'That element cannot be told apart from another one on the board (an id is used twice), so it cannot take a comment.';
+      if (!selector) {   // only in a deck whose ids repeat, which the check reports
+        live.pickNote.textContent = 'That element cannot be told apart from another one in the deck (an id is used twice), so it cannot take a comment.';
         live.pickNote.hidden = false;   // the pick that just ended hid the note
         live.pickButton.focus();
         return;
@@ -2354,8 +1990,8 @@
       const heading = add(pinBlock, 'h2', 'pres-heading', 'Comments on elements');
       heading.append(' ');
       add(heading, 'span', 'pres-quiet', pins.length);
-      // With Markers off the screens show the file, so what is typed or marked here does not appear there.
-      live.markersOff = add(pinBlock, 'p', 'pres-in-pins-off', 'Markers is off, so the screen shows the file: no pins, new texts, removals or moves.');
+      // With Markers off the slides show the file, so what is typed or marked here does not appear there.
+      live.markersOff = add(pinBlock, 'p', 'pres-in-pins-off', 'Markers is off, so the slide shows the file: no pins, new texts, removals or moves.');
       live.markersOff.hidden = ui.markers();
       const list = add(pinBlock, 'ol', 'pres-in-pins-list');
       const shape = shapeOf(f.el, pins);
@@ -2385,7 +2021,7 @@
         }
         if (!el) {
           const lost = add(body, 'p', 'pres-in-pin-lost');
-          lost.append(changedMark(), make('span', '', 'No longer found on this screen'));
+          lost.append(changedMark(), make('span', '', 'No longer found on this slide'));
         }
         // A text field per thing said, or, while the entry is held back, the words as stored.
         const text = el && onlyText(el) ? collapse(fileText(el)) : '';
@@ -2420,7 +2056,7 @@
         li.addEventListener('focusout', off);
       });
     }
-    // Remove and move, under a pin's comment. Moves step past the siblings shown on the screen now
+    // Remove and move, under a pin's comment. Moves step past the siblings shown on the slide now
     // and stay among the element's own; the line under the buttons says where it stands, in the
     // same place whatever it says, so no control shifts when a value changes.
     function editControls(p, el, shape, body, words) {
@@ -2449,7 +2085,7 @@
       });
       const to = placeIn(p) != null && movedTo(el, shape);
       const name = n => { const q = quoteOf(n); return q ? '“' + q + '”' : n.localName; };
-      add(body, 'p', 'pres-in-pin-where', p.remove ? 'Removed from this screen'
+      add(body, 'p', 'pres-in-pin-where', p.remove ? 'Removed from this slide'
         : to ? 'Now ' + to.side + ' ' + name(to.el) : 'Not moved');
     }
     // The element goes beside a sibling. Every placed element of the parent is given its slot in
@@ -2480,38 +2116,34 @@
       if (target && target.disabled) target = [...item.querySelectorAll('.pres-in-pin-step')].find(b => !b.disabled) || item.querySelector('.pres-in-pin-cut input');
       if (target) target.focus();
     }
-    // The pick control: pressed while a pick is on, and not offered while the entry is held back.
+    // The pick control: pressed while a pick is on, and not offered while the entry is held back or
+    // while the slide is off the board.
     function syncPick() {
       if (!live) return;
-      const on = ui.picking() === live.id, old = reviewStore.old(live.id);
+      const on = ui.picking() === live.id, old = reviewStore.old(live.id), off = ui.view().removed.has(live.id);
       live.pickButton.setAttribute('aria-pressed', String(on));
-      live.pickButton.disabled = old;
+      live.pickButton.disabled = old || off;
       live.pickNote.textContent = old ? 'Confirm or clear the note above first, then comment on an element.'
-        : on ? 'Click an element on the screen, or step through them with the arrow keys and press Enter. Escape stops.' : '';
+        : off ? 'This slide is removed in your review, so it is not on the board to point at.'
+          : on ? 'Click an element on the slide, or step through them with the arrow keys and press Enter. Escape stops.' : '';
       live.pickNote.hidden = !live.pickNote.textContent;
     }
 
     function render(id) {
-      ui.highlight(null);   // a line that is removed never reports the pointer leaving it
-      ui.highlightPin(null);
+      ui.highlightPin(null);   // a line that is removed never reports the pointer leaving it
       ui.showPins(null);
       live = null;
       panel.textContent = '';
       ui.right.scrollTop = 0;
-      if (id && F[id]) renderFrame(id); else renderBoard();
+      if (id && F[id]) renderSlide(id); else renderDeck();
     }
     ui.on('select', render);
     ui.on('pick', syncPick);
     ui.on('markers', on => { if (live && live.markersOff) live.markersOff.hidden = on; });
-    ui.on('state', id => {
-      if (!live || live.id !== id) return;
-      const now = ui.state(id);
-      live.stateButtons.forEach(b => b.setAttribute('aria-pressed', String(b.textContent === now)));
-      // Another state or tab shows other siblings, so the move buttons step past others.
-      if (live.pins.length && !live.pinBlock.contains(ui.root.activeElement)) drawPins();
-    });
+    ui.on('view', () => { syncSlide(); syncPick(); });
+    checked.onChange(syncFaults);
     // The review changed, here or from the top bar (Clear review). The text box is left alone while it is typed in.
-    // The overview's list of changed screens is redrawn; a held note goes once its entry is current
+    // The overview's list of changed slides is redrawn; a held note goes once its entry is current
     // or gone, and the focus it held moves to the comment box. The pins are drawn again when they or
     // the entry's standing changed from anywhere but their own fields.
     reviewStore.onChange(() => {
@@ -2520,7 +2152,6 @@
         return;
       }
       const entry = reviewStore.get(live.id);
-      live.tick.checked = entry.approved;
       if (ui.root.activeElement !== live.box && live.box.value !== entry.comment) live.box.value = entry.comment;
       if (live.held && !reviewStore.old(live.id)) {
         const focused = live.held.contains(ui.root.activeElement);
@@ -2532,31 +2163,34 @@
       if (sig !== live.sig && !live.quiet) {
         live.pins = entry.pins;
         drawPins();
-        syncPick();
       }
       live.sig = sig;
+      syncSlide();
+      syncPick();
     });
     render(ui.selected());
   }
 
 
   // ==========================================================================
-  // 9. Start
+  // 8. Start
   // ==========================================================================
   function start() {
     takePrints();
-    window.presCanvas = { version: VERSION, check, review: reviewText, spec: specText };
-    check().forEach(f => console[f.level === 'error' ? 'error' : 'warn'](
-      'presentation-canvas: ' + (f.frame ? f.frame + ': ' : '') + f.message));
-    const frames = [...document.querySelectorAll('[' + P + 'frame]')];
-    frames.forEach(el => {   // a size given as WIDTHxHEIGHT has no rule in the stylesheet
-      const name = el.getAttribute(P + 'frame'), size = parseSize(name);
-      if (size && !SIZES[name]) { el.style.width = size[0] + 'px'; el.style.height = size[1] + 'px'; }
-    });
-    behaviour.init(frames);
+    window.presCanvas = { version: VERSION, check, review: reviewText, outline: outlineText };
+    checked.run(false);
     const ui = startCanvas();
-    if (!ui) return;
-    renderTopBar(ui); renderLayers(ui); renderInspector(ui);
+    if (ui) { renderTopBar(ui); renderStoryline(ui); renderInspector(ui); }
+    // The check is printed once the page, its fonts and the canvas are in, and again whenever an image
+    // in a slide or a font arrives late and changes it.
+    const loaded = new Promise(done => (document.readyState === 'complete' ? done() : window.addEventListener('load', done, { once: true })));
+    const drawn = ui && new Promise(done => ui.on('ready', done));
+    let settled = false;
+    Promise.all([loaded, document.fonts && document.fonts.ready, drawn]).then(() => { settled = true; checked.run(true); });
+    const late = e => { if (settled && e.target instanceof Element && e.target.closest(sel('slide'))) checked.run(true); };
+    document.addEventListener('load', late, true);
+    document.addEventListener('error', late, true);
+    if (document.fonts) document.fonts.addEventListener('loadingdone', () => { if (settled) checked.run(true); });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 })();
