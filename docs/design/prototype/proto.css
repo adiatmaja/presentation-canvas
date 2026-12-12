@@ -596,3 +596,81 @@
 [data-proto-frame].w-g .lk-mi:active { border-radius: 10px; }
 [data-proto-frame].w-g .lk-mi .i { color: var(--acc-ink); }
 [data-proto-frame].w-g .lk-tip { height: 30px; padding: 0 12px; line-height: 30px; border-radius: 10px; background: var(--tip-bg); color: var(--tip-ink); }
+
+/* ---------- H. Capsule groups: Apple's toolbar guidance and Liquid Glass, on the controls only ---------- */
+[data-proto-frame].w-h {
+  --face: system-ui, -apple-system, "Segoe UI Variable Text", "Segoe UI", sans-serif; --h: 32px; --no-w: 26px; --tb-in: 0px;
+  --tint-ink: #6CB4FF; --tint-fill: #4DA3FF; --on-tint: #0C0D10; --cut: var(--ink-2); --tint: rgb(77 163 255 / .32);
+  --glass: linear-gradient(rgb(255 255 255 / .13), rgb(255 255 255 / .07));
+  --glass-edge: inset 0 1px 0 rgb(255 255 255 / .24), inset 0 0 0 1px rgb(255 255 255 / .06), inset 0 -3px 7px rgb(0 0 0 / .28), 0 1px 2px rgb(0 0 0 / .45);
+  --lozenge: #5E6068; --on-lozenge: #FFFFFF;
+  --lozenge-edge: inset 0 1px 0 rgb(255 255 255 / .3), 0 1px 3px rgb(0 0 0 / .45);
+  --hover: rgb(255 255 255 / .09);
+  --solid: #ECEDF1; --solid-h: #FFFFFF; --on-solid: #14161C;
+  --menu: rgb(40 42 48 / .94); --menu-ink-2: #C3C6CF; --menu-h: rgb(255 255 255 / .1);
+}
+[data-proto-frame].w-h.is-light {
+  --tint-ink: #0060CC; --tint-fill: #0062D1; --on-tint: #FFFFFF; --tint: rgb(0 98 209 / .2);
+  --glass: linear-gradient(rgb(118 118 128 / .1), rgb(118 118 128 / .15));
+  --glass-edge: inset 0 1px 0 rgb(255 255 255 / .9), inset 0 0 0 1px rgb(20 22 28 / .06), inset 0 2px 4px rgb(20 22 28 / .07), 0 1px 1px rgb(255 255 255 / .7);
+  --lozenge: #FFFFFF; --on-lozenge: #14161C;
+  --lozenge-edge: 0 0 0 .5px rgb(20 22 28 / .14), 0 1px 3px rgb(20 22 28 / .2), 0 3px 8px -2px rgb(20 22 28 / .12);
+  --hover: rgb(20 22 28 / .06);
+  --solid: #14161C; --solid-h: #2B2E38; --on-solid: #FFFFFF;
+  --menu: rgb(250 250 252 / .96); --menu-ink-2: #4A4F5B; --menu-h: rgb(20 22 28 / .06);
+}
+[data-proto-frame].w-h :focus-visible { outline: 3px solid var(--tint-fill); outline-offset: 2px; }
+[data-proto-frame].w-h .lk-dn { font-size: 17px; }
+[data-proto-frame].w-h :is(.lk-btn, .lk-tab, .lk-key, .lk-mi) { font-size: 14px; font-weight: 500; }
+
+/* The capsule: a lighter material with a fine bright upper edge and a soft inner shadow. */
+[data-proto-frame].w-h :is(.lk-cap-tools, .lk-cap-theme, .lk-tb, .lk-keys, .lk-meta .lk-tools, .lk-primary) {
+  display: inline-flex; align-items: center; gap: 2px; padding: 4px; border-radius: 999px;
+  background: var(--glass); box-shadow: var(--glass-edge);
+  -webkit-backdrop-filter: blur(14px) saturate(1.5); backdrop-filter: blur(14px) saturate(1.5);
+}
+[data-proto-frame].w-h .lk-tb { height: calc(var(--h) + 8px); }
+[data-proto-frame].w-h .lk-end { gap: 12px; }
+[data-proto-frame].w-h :is(.lk-btn, .lk-ib, .lk-tab, .lk-key) { border-radius: 999px; transition: background-color 160ms linear, color 160ms linear, transform 160ms cubic-bezier(.2, .8, .2, 1); }
+[data-proto-frame].w-h :is(.lk-btn, .lk-ib, .lk-key:not(.on)):hover { background: var(--hover); }
+[data-proto-frame].w-h :is(.lk-btn, .lk-ib, .lk-key):active { transform: scale(.94); }
+[data-proto-frame].w-h .lk-btn { padding: 0 12px; gap: 7px; }
+[data-proto-frame].w-h .lk-btn .i { color: var(--ink); }
+[data-proto-frame].w-h .lk-lead { display: block; }
+[data-proto-frame].w-h .lk-trail { display: none; }
+[data-proto-frame].w-h .lk-count { display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 10px; background: var(--tint-fill); color: var(--on-tint); font-size: 12px; font-weight: 600; }
+[data-proto-frame].w-h .lk-btn.lk-check .i { color: var(--tint-ink); }
+[data-proto-frame].w-h .lk-btn.lk-primary { height: calc(var(--h) + 8px); padding: 0 18px 0 16px; background: var(--solid); color: var(--on-solid); box-shadow: inset 0 1px 0 rgb(255 255 255 / .35), 0 1px 2px rgb(0 0 0 / .35); }
+[data-proto-frame].w-h .lk-btn.lk-primary .i { color: inherit; }
+[data-proto-frame].w-h .lk-btn.lk-primary:hover { background: var(--solid-h); }
+
+/* The chosen item: a lighter lozenge inside its capsule. */
+[data-proto-frame].w-h .lk-tb { --tb-lead: 260ms; --tb-trail: 260ms; --tb-ease: cubic-bezier(.2, .8, .2, 1); }
+[data-proto-frame].w-h .lk-tb-pill { top: 4px; bottom: 4px; border-radius: 999px; background: var(--lozenge); box-shadow: var(--lozenge-edge); }
+[data-proto-frame].w-h .lk-tab { height: var(--h); padding: 0 14px; color: var(--ink-2); }
+[data-proto-frame].w-h .lk-tab:hover { color: var(--ink); }
+[data-proto-frame].w-h .lk-tab[aria-selected="true"] { color: var(--on-lozenge); }
+[data-proto-frame].w-h .lk-key { width: var(--h); height: var(--h); color: var(--ink-2); }
+[data-proto-frame].w-h .lk-key.on { background: var(--lozenge); box-shadow: var(--lozenge-edge); color: var(--on-lozenge); }
+[data-proto-frame].w-h .lk-ib { color: var(--ink); }
+
+[data-proto-frame].w-h .lk-sec-h h3 { font-size: 19px; font-weight: 600; }
+[data-proto-frame].w-h .lk-no { font-size: 15px; font-weight: 600; color: var(--ink-2); }
+[data-proto-frame].w-h .lk-sts { grid-auto-rows: calc(var(--h) + 8px); row-gap: 0; }
+[data-proto-frame].w-h :is(.lk-st, .lk-cut) { font-size: 13px; gap: 6px; color: var(--ink-2); }
+[data-proto-frame].w-h .lk-st.ok { color: var(--ink); }
+[data-proto-frame].w-h .lk-st.ok .i { color: var(--tint-ink); }
+[data-proto-frame].w-h .lk-st.q { color: var(--ink); cursor: help; }
+[data-proto-frame].w-h .lk-st.q .i { color: var(--tint-ink); }
+[data-proto-frame].w-h .lk-cut { color: var(--ink); }
+
+[data-proto-frame].w-h .lk-menu {
+  padding: 6px; border-radius: 18px; background: var(--menu); box-shadow: var(--glass-edge), 0 18px 40px -12px rgb(0 0 0 / .5);
+  -webkit-backdrop-filter: blur(24px) saturate(1.6); backdrop-filter: blur(24px) saturate(1.6);
+}
+[data-proto-frame].w-h .lk-mi { border-radius: 12px; color: var(--ink); }
+[data-proto-frame].w-h .lk-mi:hover { background: var(--menu-h); }
+[data-proto-frame].w-h .lk-tip {
+  height: 28px; padding: 0 12px; line-height: 28px; border-radius: 999px; background: var(--menu); color: var(--ink); font-weight: 500;
+  box-shadow: var(--glass-edge), 0 8px 20px -8px rgb(0 0 0 / .45); -webkit-backdrop-filter: blur(24px); backdrop-filter: blur(24px);
+}
