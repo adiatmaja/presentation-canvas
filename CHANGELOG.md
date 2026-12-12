@@ -16,5 +16,8 @@ The first version.
 - The check, with errors and warnings, run on the rendered page each time the deck opens.
 - The review as text: a comment or an approval per slide, a comment on one element, a slide removed
   or moved, each previewed while Markers is on.
+  A moved slide's line names a slide the review leaves in place (`move before:`, `move after:`), or
+  its section (`move into section:`) when none is left there; slides are listed in the order the
+  review leaves the deck.
 - Present with a presenter window, Read, Save as PDF, and the outline as Markdown.
 - `kit/starter.html` and `kit/starter.css`, a blank deck and its stylesheet.

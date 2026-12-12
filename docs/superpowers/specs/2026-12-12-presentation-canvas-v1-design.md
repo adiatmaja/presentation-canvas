@@ -235,7 +235,8 @@ demo deck must list none.
 As in prototype-canvas, with the same text, so an agent learns one form. For the selected slide: a
 comment box, "Approve this slide", and "Comment on an element" (a comment, a new text, remove, or
 move among its siblings, each previewed while Markers is on). New here: a slide itself can be marked
-`remove`, or `move before` or `move after` another slide, and the canvas and the storyline show the
+`remove`, or `move before` or `move after` a slide the review leaves in place (`move into section`
+when the section it goes to has none), and the canvas and the storyline show the
 deck in that order while Markers is on. That is how a deck is cut from 22 slides to 12 before the
 agent touches the file.
 
