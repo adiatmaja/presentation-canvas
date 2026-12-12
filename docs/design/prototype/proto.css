@@ -308,6 +308,8 @@
 @font-face { font-family: "IBM Plex Mono"; src: url("fonts/IBMPlexMono-Regular.woff2") format("woff2"); font-weight: 400; font-display: block; }
 @font-face { font-family: "IBM Plex Mono"; src: url("fonts/IBMPlexMono-Medium.woff2") format("woff2"); font-weight: 500; font-display: block; }
 @font-face { font-family: "Inter"; src: url("fonts/Inter.woff2") format("woff2"); font-weight: 400 600; font-display: block; }
+@font-face { font-family: "Anton"; src: url("fonts/Anton-Regular.woff2") format("woff2"); font-weight: 400; font-display: block; }
+@font-face { font-family: "Archivo"; src: url("fonts/Archivo.woff2") format("woff2"); font-weight: 400 600; font-display: block; }
 /* Registered so a tab bar's two edges, and a tooltip's place and width, can travel separately. */
 @property --tb-l { syntax: "<length>"; inherits: true; initial-value: 0px; }
 @property --tb-r { syntax: "<length>"; inherits: true; initial-value: 0px; }
@@ -515,4 +517,78 @@
   [data-proto-frame].w-d .lk-sec-h h3 { font-size: 60px; }
   [data-proto-frame].w-d .lk-tt { font-size: 17px; }
 }
+
+/* ---------- Look E: letterpress. pages/press, palette D01 oxblood-cream ---------- */
+[data-proto-frame].w-e {
+  --paper: #fde9d6;                     /* D01 stop 4 */
+  --ox: #5a0104;                        /* D01 stop 1; 12.4:1 on paper */
+  --black: #17110f;                     /* press ink; 15.9:1 on paper */
+  --muted: #665b53;                     /* ink toward paper; 5.6:1 on paper, 5.0:1 on the darkest grain */
+  --h: 38px; --cut: var(--ox); --cut-w: 4px; --tb-in: 0px;
+  --dk-w: 92px; --dk-open-w: 344px;
+  --page: var(--ox); --ground: var(--paper); --ink: var(--black); --tint: #f3c9a8;
+  --display: "Anton", sans-serif; --text: "Archivo", sans-serif;
+  font: 400 15px/1.45 var(--text); color: var(--black);
+}
+[data-proto-frame].w-e .lk-in { border: 10px solid var(--ox); background: var(--paper); }
+[data-proto-frame].w-e .lk-grain { position: absolute; inset: 0; width: 100%; height: 100%; opacity: .5; mix-blend-mode: multiply; pointer-events: none; }
+[data-proto-frame].w-e .lk-bar { top: 0; left: 0; right: 0; height: 78px; padding: 0 28px; border-bottom: 3px solid var(--black); }
+[data-proto-frame].w-e .lk-dn { font: 400 30px/1 var(--display); text-transform: uppercase; letter-spacing: .01em; }
+[data-proto-frame].w-e .lk-file { font-size: 13px; color: var(--muted); }
+[data-proto-frame].w-e :is(.lk-btn, .lk-tab, .lk-dk-toggle, .lk-key) { font: 600 14px/1 var(--text); }
+[data-proto-frame].w-e :is(.lk-btn, .lk-ib, .lk-key) { border: 2px solid var(--black); border-radius: 0; }
+[data-proto-frame].w-e :is(.lk-btn, .lk-ib, .lk-key):hover { background: var(--black); color: var(--paper); }
+[data-proto-frame].w-e .lk-btn.lk-primary { background: var(--ox); border-color: var(--ox); color: var(--paper); }
+[data-proto-frame].w-e .lk-btn.lk-primary:hover { background: var(--black); border-color: var(--black); }
+[data-proto-frame].w-e .lk-count { display: inline-grid; place-items: center; min-width: 22px; height: 22px; padding: 0 5px; background: var(--ox); color: var(--paper); }
+[data-proto-frame].w-e .lk-btn:hover .lk-count { background: var(--paper); color: var(--black); }
+/* Square inked tabs: one joined strip, the chosen tab filled. */
+[data-proto-frame].w-e .lk-seg { display: inline-flex; flex: none; height: var(--h); border: 2px solid var(--black); }
+[data-proto-frame].w-e .lk-seg .lk-tab { height: 100%; }
+[data-proto-frame].w-e .lk-seg .lk-tab + .lk-tab { border-left: 2px solid var(--black); }
+[data-proto-frame].w-e .lk-seg .lk-tab.on { background: var(--black); color: var(--paper); }
+[data-proto-frame].w-e .lk-seg .lk-tab:not(.on):hover { background: var(--tint); }
+[data-proto-frame].w-e :focus-visible { outline: 2px solid var(--ox); outline-offset: 3px; }
+/* Share: the square button grows into an ink card. */
+[data-proto-frame].w-e .lk-dk::before { border: 2px solid var(--black); background: var(--paper); }
+[data-proto-frame].w-e .lk-dk.is-open::before { background: var(--black); box-shadow: 0 22px 40px -18px rgb(58 10 23 / .6); }
+[data-proto-frame].w-e .lk-dk-toggle:hover { background: var(--black); color: var(--paper); }
+[data-proto-frame].w-e .lk-dk.is-open .lk-dk-toggle { color: var(--paper); }
+[data-proto-frame].w-e .lk-dk-toggle .lk-dk-roll { text-align: left; padding-left: 18px; }
+[data-proto-frame].w-e .lk-dk-body { padding: 14px 26px 24px; color: var(--paper); }
+[data-proto-frame].w-e .lk-dk-body li + li { margin-top: 14px; padding-top: 14px; border-top: 1px solid rgb(253 233 214 / .2); }
+[data-proto-frame].w-e .lk-dk-item { cursor: pointer; }
+[data-proto-frame].w-e .lk-dk-mask.big { font: 400 30px/1.1 var(--display); text-transform: uppercase; letter-spacing: .01em; }
+[data-proto-frame].w-e .lk-dk-mask:not(.big) { margin-top: 4px; font-size: 13.5px; line-height: 1.4; color: #e7cdb9; }
+[data-proto-frame].w-e .lk-dk-item:hover .lk-dk-mask.big, [data-proto-frame].w-e .lk-dk-item:focus-visible .lk-dk-mask.big { color: #f3a99a; }
+
+[data-proto-frame].w-e .lk-deck { top: 81px; padding: 0 28px 72px; }
+[data-proto-frame].w-e .lk-head { height: 72px; }
+[data-proto-frame].w-e .lk-sum { font-size: 16px; font-weight: 500; }
+/* Section names are the poster: Anton as large as the sheet allows, worn, the slides laid across their foot. */
+[data-proto-frame].w-e .lk-sec { padding-top: 4px; }
+[data-proto-frame].w-e .lk-sec + .lk-sec { margin-top: 26px; border-top: 3px solid var(--black); padding-top: 14px; }
+[data-proto-frame].w-e .lk-sec-h { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; }
+[data-proto-frame].w-e .lk-sec-h h3 { font: 400 clamp(110px, 11.4cqw, 200px)/.84 var(--display); text-transform: uppercase; letter-spacing: .005em; color: var(--ox); filter: url(#e-worn); }
+[data-proto-frame].w-e .lk-sec-h p { padding-bottom: 46px; font-size: 14px; font-weight: 600; color: var(--muted); }
+[data-proto-frame].w-e .lk-grid { z-index: 1; margin-top: -30px; gap: 34px 26px; }
+[data-proto-frame].w-e .lk-pic img { box-shadow: 0 22px 30px -18px rgb(58 10 23 / .55); }
+[data-proto-frame].w-e .lk-t { gap: 12px; margin-top: 16px; }
+[data-proto-frame].w-e .lk-no { min-width: 40px; font: 400 44px/.8 var(--display); color: var(--ox); }
+[data-proto-frame].w-e .lk-tt { font-size: 15.5px; line-height: 1.38; font-weight: 500; }
+[data-proto-frame].w-e .lk-meta { padding: 8px 0 0 52px; }
+[data-proto-frame].w-e .lk-st { font-size: 13px; font-weight: 600; }
+[data-proto-frame].w-e .lk-st.draft { color: var(--ox); }
+[data-proto-frame].w-e .lk-st.q { font-weight: 500; }
+[data-proto-frame].w-e .lk-grip { cursor: grab; }
+[data-proto-frame].w-e .lk-cut { font-size: 14px; font-weight: 600; color: var(--ox); }
+/* The cut sheet stays opaque over the display type: the paper shows through it, not the letters. */
+[data-proto-frame].w-e .is-cut .lk-pic { background: var(--paper); }
+[data-proto-frame].w-e .is-cut .lk-pic img { opacity: .4; }
+[data-proto-frame].w-e .is-cut .lk-tt { color: var(--muted); text-decoration-thickness: 3px; }
+
+[data-proto-frame].w-e .lk-looks { right: 30px; bottom: 26px; gap: 6px; padding: 6px 6px 6px 14px; background: var(--paper); border: 2px solid var(--black); font: 600 14px/1 var(--text); }
+[data-proto-frame].w-e .lk-looks > span:first-child { margin-right: 6px; }
+[data-proto-frame].w-e .lk-key { width: var(--h); height: var(--h); }
+[data-proto-frame].w-e .lk-key.on { background: var(--black); color: var(--paper); }
 
