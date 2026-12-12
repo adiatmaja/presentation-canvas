@@ -306,6 +306,7 @@
    .is-light flips one frame. Shared geometry lives here; each styling's block sets only its paint. */
 @font-face { font-family: "Albert Sans"; src: url("fonts/AlbertSans.woff2") format("woff2"); font-weight: 400 600; font-display: block; }
 @font-face { font-family: "Google Sans Flex"; src: url("fonts/GoogleSansFlex.woff2") format("woff2"); font-weight: 400 600; font-display: block; }
+@font-face { font-family: "Archivo"; src: url("fonts/Archivo.woff2") format("woff2"); font-weight: 400 600; font-display: block; }
 /* Registered so a switch's two edges, and a tooltip's place and width, can travel separately. */
 @property --tb-l { syntax: "<length>"; inherits: true; initial-value: 0px; }
 @property --tb-r { syntax: "<length>"; inherits: true; initial-value: 0px; }
@@ -674,3 +675,63 @@
   height: 28px; padding: 0 12px; line-height: 28px; border-radius: 999px; background: var(--menu); color: var(--ink); font-weight: 500;
   box-shadow: var(--glass-edge), 0 8px 20px -8px rgb(0 0 0 / .45); -webkit-backdrop-filter: blur(24px); backdrop-filter: blur(24px);
 }
+
+/* ---------- J. Hard edge: neobrutalism, kept to a working tool ---------- */
+[data-proto-frame].w-j {
+  --face: "Archivo", sans-serif; --h: 36px; --no-w: 32px; --tb-in: 0px;
+  --line: #ECEDF1; --face-fill: #1F2127; --hover: #2E3039; --acc: #FFD23F; --acc-h: #FFDD6E; --on-acc: #14161C;
+  --block: #ECEDF1; --on-block: #14161C; --ok-fill: #86DBA6; --ring: #FFD23F;
+  --cut: var(--acc); --tint: rgb(255 210 63 / .35); --menu-ink-2: var(--ink-2); --drop: 3px;
+}
+[data-proto-frame].w-j.is-light {
+  --line: #14161C; --face-fill: #FFFFFF; --hover: #FFF1B8; --acc: #FFD23F; --acc-h: #FFDD6E; --on-acc: #14161C;
+  --block: #14161C; --on-block: #FFFFFF; --ok-fill: #9BE7B5; --ring: #14161C;
+  --cut: #14161C; --tint: rgb(255 210 63 / .5);
+}
+[data-proto-frame].w-j :focus-visible { outline: 3px solid var(--ring); outline-offset: 3px; }
+[data-proto-frame].w-j .lk-dn { font-size: 18px; letter-spacing: -.01em; }
+[data-proto-frame].w-j :is(.lk-btn, .lk-tab, .lk-key, .lk-mi) { font-size: 14px; font-weight: 600; }
+/* What can be pressed stands on a hard offset edge and moves into it when pressed. */
+[data-proto-frame].w-j :is(.lk-btn, .lk-ib, .lk-tb, .lk-keys) {
+  border: 2px solid var(--line); border-radius: 3px; background: var(--face-fill); box-shadow: var(--drop) var(--drop) 0 var(--line);
+  transition: transform 70ms linear, box-shadow 70ms linear, background-color 70ms linear;
+}
+[data-proto-frame].w-j :is(.lk-btn, .lk-ib):hover { background: var(--hover); }
+[data-proto-frame].w-j :is(.lk-btn, .lk-ib):active { transform: translate(var(--drop), var(--drop)); box-shadow: 0 0 0 var(--line); }
+[data-proto-frame].w-j .lk-btn { padding: 0 14px; }
+[data-proto-frame].w-j .lk-btn.lk-primary { background: var(--acc); color: var(--on-acc); }
+[data-proto-frame].w-j .lk-btn.lk-primary:hover { background: var(--acc-h); }
+[data-proto-frame].w-j .lk-count { display: inline-grid; place-items: center; min-width: 22px; height: 22px; padding: 0 5px; margin-right: -4px; border: 2px solid var(--line); border-radius: 2px; background: var(--acc); color: var(--on-acc); font-size: 12px; font-weight: 600; }
+[data-proto-frame].w-j .lk-end { gap: 12px; }
+
+/* The chosen switch item is a solid ink block; the items are parted by ink rules. */
+[data-proto-frame].w-j .lk-tb { --tb-lead: 110ms; --tb-trail: 150ms; --tb-ease: cubic-bezier(.2, .8, .2, 1); }
+[data-proto-frame].w-j .lk-tb-pill { top: 0; bottom: 0; background: var(--block); }
+[data-proto-frame].w-j .lk-tab { height: 100%; padding: 0 14px; }
+[data-proto-frame].w-j .lk-tab + .lk-tab { border-left: 2px solid var(--line); }
+[data-proto-frame].w-j .lk-tab:hover { background: var(--hover); }
+[data-proto-frame].w-j .lk-tab[aria-selected="true"] { color: var(--on-block); background: none; transition: color 0s; }
+[data-proto-frame].w-j .lk-tb .lk-tab:focus-visible { outline-offset: -6px; outline-color: var(--acc); }
+[data-proto-frame].w-j .lk-keys { height: var(--h); }
+[data-proto-frame].w-j .lk-key { width: 32px; height: 100%; }
+[data-proto-frame].w-j .lk-key + .lk-key { border-left: 2px solid var(--line); }
+[data-proto-frame].w-j .lk-key:hover { background: var(--hover); }
+[data-proto-frame].w-j .lk-key.on { background: var(--block); color: var(--on-block); }
+
+[data-proto-frame].w-j .lk-sec-h h3 { font-size: 22px; font-weight: 600; letter-spacing: -.02em; }
+[data-proto-frame].w-j .lk-sec-h p { display: inline-grid; place-items: center; height: 26px; padding: 0 8px; border: 2px solid var(--line); border-radius: 2px; color: var(--ink); font-size: 13px; font-weight: 600; }
+[data-proto-frame].w-j .lk-t { align-items: flex-start; }
+[data-proto-frame].w-j .lk-no { display: inline-grid; place-items: center; width: 32px; height: 30px; border: 2px solid var(--line); border-radius: 2px; background: var(--block); color: var(--on-block); font-size: 15px; font-weight: 600; }
+[data-proto-frame].w-j .lk-tt { padding-top: 3px; }
+[data-proto-frame].w-j :is(.lk-st, .lk-cut) { height: 28px; padding: 0 9px 0 7px; border: 2px solid var(--line); border-radius: 2px; background: var(--face-fill); color: var(--ink); font-weight: 600; }
+[data-proto-frame].w-j .lk-st.ok { background: var(--ok-fill); color: #0C0D10; }
+[data-proto-frame].w-j .lk-st.q { cursor: help; }
+[data-proto-frame].w-j .lk-cut { background: var(--acc); color: var(--on-acc); }
+[data-proto-frame].w-j .lk-meta .lk-tools { gap: 10px; margin-right: var(--drop); }
+
+[data-proto-frame].w-j .lk-menu { border: 2px solid var(--line); border-radius: 3px; background: var(--face-fill); box-shadow: 6px 6px 0 var(--line); }
+[data-proto-frame].w-j .lk-mi { border-radius: 0; color: var(--ink); }
+[data-proto-frame].w-j .lk-mi + .lk-mi { border-top: 2px solid var(--line); }
+[data-proto-frame].w-j .lk-mi:hover { background: var(--acc); color: var(--on-acc); }
+[data-proto-frame].w-j .lk-mi:hover small { color: var(--on-acc); }
+[data-proto-frame].w-j .lk-tip { height: 30px; padding: 0 10px; line-height: 26px; border: 2px solid var(--line); border-radius: 2px; background: var(--block); color: var(--on-block); font-weight: 600; }
