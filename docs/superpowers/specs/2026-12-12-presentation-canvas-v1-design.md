@@ -1,7 +1,9 @@
 # presentation-canvas: design of the first version
 
-Status: proposed on 2026-12-12. The approach and one open question are with the owner; the design
-is not approved and nothing is built.
+Status: the owner said "build the presentation-canvas" on 2026-12-12, after reading the approach.
+The open question below was not answered, so this document's own answer stands until it is. The
+owner then asked for a re-check of the core features against paid tools; what that changed is in
+"What people pay for". The plan is `docs/superpowers/plans/2026-12-12-presentation-canvas-v1.md`.
 
 ## Intent
 
@@ -38,7 +40,8 @@ a slide is cut, moved or sent back.
 3. The slide rules the owner already works by are checked by the deck itself, not remembered.
 4. The owner reviews on the canvas (a slide, or one element of it) and hands the result back to the
    agent as text, in the same form prototype-canvas uses.
-5. The deck is presented from the same page: full screen, with a presenter window.
+5. The deck is presented from the same page: full screen, with a presenter window; and it is sent
+   as a link that opens a reading view, not the owner's review canvas.
 6. The handover file is a PDF, one slide per page, made by the browser's print.
 7. Nothing has to be kept in step by hand: sections, titles, notes and slide numbers are read from
    the markup.
@@ -56,8 +59,9 @@ a slide is cut, moved or sent back.
 - Builds and transitions (an element that appears on a key press). A slide must survive as a still;
   a reserved attribute can be added later without breaking a deck.
 - A slide size other than 1920 x 1080.
-- Themes or layouts for slides. The kit never styles a slide; the look comes from the project's
-  own stylesheet and design system.
+- A theme library. The kit never styles a slide: the look comes from the deck's own stylesheet,
+  which starts as a copy of the kit's starter stylesheet (see "What the repository holds").
+- Knowing who opened a deck and which slides they read. It needs a server that records visits.
 - Notes pages in the PDF, a recording, a remote control, following along on the audience's devices.
 - A command-line checker, a server, tools an agent calls over a protocol.
 
@@ -173,7 +177,7 @@ build spec.
 Built by the kit around the deck's slides; the deck page holds none of it. Its look, controls and
 motion are prototype-canvas's, so the two tools read as one family.
 
-- **Top bar**: the deck's name, Canvas and Present, the markers switch, the theme switch, zoom with
+- **Top bar**: the deck's name, Canvas, Present and Read, the markers switch, the theme switch, zoom with
   "fit", the check badge, "Copy review", and "Save as PDF".
 - **Left panel, the storyline**: the sections and, under each, the numbered titles of its slides
   with their status marks. Read top to bottom it is the deck's argument. Clicking a title goes to
@@ -183,14 +187,18 @@ motion are prototype-canvas's, so the two tools read as one family.
 - **Right panel**, for the selected slide: its title with the word count, section and status; its
   faults; its notes; its source line; open questions; the comments on single elements; then the
   review box. With no slide selected: the deck's name, its slides by status, "Copy outline".
-- **Present**: one slide scaled to the window. Arrow keys, Space, Home and End move; `F` is full
-  screen; `P` opens the presenter window (the current slide, the next slide, the notes, a clock and
+- **Present**: one slide scaled to the window. Arrow keys, Space, Home and End move; a number and
+  Enter jumps to that slide; `B` blanks the screen; `F` is full screen; `P` opens the presenter window (the current slide, the next slide, the notes, a clock and
   the time elapsed), kept in step with the main window; Escape returns to the canvas.
 - **Save as PDF**: opens the browser's print with the page set to the slide's size, one slide per
   page, the canvas's interface left out. Reliable in Chrome and Edge only
   (`docs/research/contract-and-export.md`); the kit says so beside the button in other browsers.
+- **Read**: every slide down one page, scaled to the window's width, with none of the review's
+  tools: the view for someone who was sent the link. The owner's earlier deck engine grew the same
+  view, and reveal.js calls it "the format best suited for consumption".
 - **Links**: `deck.html#slide-id` opens the canvas with that slide selected;
-  `deck.html#present:slide-id` opens Present on it.
+  `deck.html#present:slide-id` opens Present on it; `deck.html#read` opens the reading view, and
+  `deck.html#read:slide-id` opens it at that slide.
 
 ## The check
 
@@ -264,7 +272,7 @@ The same shape as prototype-canvas.
 |---|---|
 | `kit/canvas.js`, `kit/canvas.css` | The canvas. The first line of each carries the version |
 | `kit/README.md` | The rules: every attribute, a worked example, the stylesheet rules, how to read the check, what to do with a pasted review. Written for an agent first |
-| `kit/starter.html` | A blank deck with one section and two slides, to copy |
+| `kit/starter.html`, `kit/starter.css` | A blank deck to copy, and the stylesheet it starts with: a cover, a slide with a title, an exhibit and a source line, a divider and a closing slide, with the type sizes and margins as custom properties. A deck copies both and owns its copy; the kit never reads the stylesheet |
 | `demo/` | The demo deck and its stylesheet, and `faults.html` |
 | `README.md`, `CHANGELOG.md`, `LICENSE` | As in prototype-canvas; MIT |
 | `docs/research/`, `docs/superpowers/` | The research behind each decision; this design and the plan |
@@ -281,6 +289,23 @@ screen as exhibits, all three statuses of a review in play, one open question, a
 slide. Its look draws on the owner's design reference (the slides guide and the guide on avoiding
 generic design); the values are copied into `demo/deck.css`, nothing is linked.
 
+## What people pay for, and where this stands
+
+Read from the paid tools' own plan pages (`docs/research/why-people-pay.md`). Making, presenting and
+exporting a deck is free almost everywhere; payment is for what surrounds the slides.
+
+| What is paid for | Here | How |
+|---|---|---|
+| The deck written for them (AI) | Yes | The owner's coding agent writes the page; the rules and the check make that reliable |
+| Own brand, no vendor mark | Yes | The slides are the deck's own stylesheet and fonts; the kit adds nothing to a slide or to the PDF |
+| Slides that lay themselves out | Partly | The check is the guardrail; the starter stylesheet gives the base layouts. Added after the re-check |
+| Offline, opens anywhere | Yes | One page opened from a file |
+| A link to send | Yes | The reading view. Added after the re-check |
+| An editable PowerPoint file | No | See "Open for the owner" |
+| Knowing who read it | No | Needs a server |
+| Live editing together, a shared library | No | The review as text and the project's version history stand in for it |
+| Animation and transitions | No | The owner's rule is that a slide survives as a still |
+
 ## Calls made here; the owner has not decided these
 
 | Call | Reason |
@@ -289,6 +314,7 @@ generic design); the values are copied into `demo/deck.css`, nothing is linked.
 | Two statuses, `draft` and `approved` | A slide has no "built" stage |
 | A slide can be removed or moved in the review | It is the deck's counterpart of the prototype's arrows: the canvas earns its place by letting the storyline be reshaped before the file is touched |
 | The outline replaces the build spec | A deck is handed to a reader and a speaker, not to a builder |
+| A reading view, a starter stylesheet, a jump key and a blank key | Added after the re-check against paid tools: a link to send, base layouts, and two keys presenters expect |
 | Sections are required | They are the rows of the canvas and the chapters of the storyline |
 | 40 words and 22 px as the limits | 22 px is the owner's own floor; 40 words is a starting figure, to be tried on the demo and on one real deck before `1.0.0` |
 | No builds, one slide size, no notes pages in the PDF | Each can be added later without breaking a deck |
@@ -301,29 +327,27 @@ generic design); the values are copied into `demo/deck.css`, nothing is linked.
    drifts from the HTML the moment someone edits it. If it is needed, it becomes a separate export
    script outside the kit, after this version.
 
-## Not yet proven
+## Probed before the plan
 
-Two goals rest on things that were not measured. Each gets a small probe before the plan is
-written, and the design changes if a probe fails.
+Two goals rested on things that had not been measured. Each was probed on 2026-12-12 with a page
+opened from a file in headless browsers.
 
-| Goal | What is unproven | The probe |
+| Goal | The probe | Result |
 |---|---|---|
-| Save as PDF | The owner's deck that proves the print rules was a plain page. Here the kit scales and places the slides on a canvas, so print must first put them back as full-size pages. Whether a dark slide keeps its ground in the PDF is also unmeasured | A page with three slides inside a scaled canvas, one dark, printed to PDF from Chrome from a file; the PDF's page size and grounds read back |
-| The presenter window | Two windows of a page opened from a file must stay in step, and browsers treat such pages as strangers to each other | The same page opened twice from a file, kept in step first through the opener window, then through shared storage |
+| Save as PDF | Three slides inside a canvas scaled to 30 percent, one dark; print rules that undo the scale, set the page to the slide's size and break after each slide; printed to PDF from Chromium | Three pages, each 1440 x 810 points, which is 1920 x 1080 pixels. The dark slide kept its ground with `print-color-adjust: exact`, with "background graphics" off. Not tried: the print dialog of a browser a person uses, and a real deck's fonts |
+| The presenter window | One page opening a second window of itself; messages sent both ways by three means | Through the opener window (`postMessage`): both ways in Chromium, Firefox and WebKit. Shared storage and `BroadcastChannel` fail in WebKit. The kit uses the opener window |
 
 ## Left to the builder
 
 - Which parts of prototype-canvas's `canvas.js` are copied, and every name not in the contract.
-- How the presenter window is kept in step for a page opened from a file.
 - How "cut off" and "a different place" are measured, and the wording of each fault.
 - The exact look of the storyline panel, within prototype-canvas's two themes.
 - The demo's slides and copy.
 
-## After approval
+## The go-ahead
 
-The owner approves the approach and answers the open question first. Then, in order: the two
-probes above; a second reader goes through this document as the builder would; a small board, made
-with prototype-canvas itself, of this tool's four screens (the canvas, a slide selected, Present,
-the presenter window), because the owner's rule is that an interface is prototyped before it is
-built. The owner's approval of that board and of this document is the approval to build. Then the
-plan, then the build.
+The owner said to build. No separate prototype board is made: the canvas's interface is
+prototype-canvas's own, which the owner has approved, and the three views that are new (the
+storyline panel, Present with its presenter window, Read) are shown to the owner on the demo deck
+before the first tag. That is this session's reading of the owner's prototype-first rule, not the
+owner's words.
