@@ -376,12 +376,12 @@
 [data-proto-frame] .lk-sl { display: flex; flex-direction: column; min-width: 0; }
 [data-proto-frame] .lk-pic { position: relative; display: block; }
 [data-proto-frame] .lk-pic img { width: 100%; height: auto; }
-[data-proto-frame] .lk-t { display: flex; align-items: baseline; gap: 12px; margin-top: 14px; }
-[data-proto-frame] .lk-no { flex: none; min-width: var(--no-w); font-variant-numeric: tabular-nums; }
+[data-proto-frame] .lk-t { display: flex; align-items: flex-start; gap: 12px; margin-top: 14px; }
+[data-proto-frame] .lk-no { flex: none; min-width: 36px; font-variant-numeric: tabular-nums; }
 /* Every title reserves three lines, so the state rows and tools of one grid row stand on one line. */
-[data-proto-frame] .lk-tt { min-height: 3lh; font-size: 15px; line-height: 1.4; }
-[data-proto-frame] .lk-meta { display: flex; align-items: flex-start; gap: 16px; padding: 16px 0 0 calc(var(--no-w) + 12px); }
-[data-proto-frame] .lk-sts { display: grid; grid-auto-rows: var(--h); row-gap: 8px; align-items: center; justify-items: start; min-width: 0; }
+[data-proto-frame] .lk-tt { min-height: calc(3lh + 8px); padding-top: 8px; font-size: 15px; line-height: 1.4; }
+[data-proto-frame] .lk-meta { display: flex; align-items: flex-start; gap: 16px; padding: 16px 0 0 48px; }
+[data-proto-frame] .lk-sts { display: grid; grid-auto-rows: 40px; row-gap: 8px; align-items: center; justify-items: start; min-width: 0; }
 [data-proto-frame] :is(.lk-st, .lk-cut) { display: inline-flex; align-items: center; gap: 6px; height: 26px; white-space: nowrap; font-size: 13px; font-weight: 500; }
 [data-proto-frame] :is(.lk-st, .lk-cut) .i { width: 14px; height: 14px; }
 [data-proto-frame] .lk-meta .lk-tools { margin-left: auto; display: flex; gap: 12px; flex: none; }
@@ -426,7 +426,7 @@
 
 /* ---------- F. Soft pills: design-reference components tab-bar and tooltip-group ---------- */
 [data-proto-frame].w-f {
-  --face: "Albert Sans", sans-serif; --h: 36px; --no-w: 34px; --tb-in: 4px;
+  --face: "Albert Sans", sans-serif; --h: 36px; --tb-in: 4px;
   --acc: #FF9B3D; --on-acc: #14161C; --acc-ink: #FF9B3D; --cut: var(--acc); --tint: rgb(255 155 61 / .35);
   --pri: #ECEDF1; --pri-h: #FFFFFF; --on-pri: #14161C;
   --menu: #24262D; --menu-ink-2: var(--ink-2); --menu-h: #30333B;
@@ -466,7 +466,7 @@
 [data-proto-frame].w-f .lk-key.on { background: var(--acc); color: var(--on-acc); }
 
 [data-proto-frame].w-f .lk-sec-h h3 { font-size: 24px; font-weight: 500; letter-spacing: -.03em; }
-[data-proto-frame].w-f .lk-no { font-size: 28px; font-weight: 500; line-height: .9; letter-spacing: -.04em; }
+[data-proto-frame].w-f .lk-no { padding-top: 3px; font-size: 28px; font-weight: 500; line-height: .9; letter-spacing: -.04em; }
 [data-proto-frame].w-f :is(.lk-st, .lk-cut) { padding: 0 11px 0 9px; border-radius: 999px; background: var(--draft-bg); color: var(--ink-2); }
 [data-proto-frame].w-f .lk-st .i { display: none; }
 [data-proto-frame].w-f .lk-st::before { content: ""; width: 7px; height: 7px; border-radius: 50%; border: 1.5px solid currentColor; }
@@ -535,7 +535,7 @@
 
 /* ---------- G. Expressive: Material 3 Expressive connected button groups and shape morph ---------- */
 [data-proto-frame].w-g {
-  --face: "Google Sans Flex", sans-serif; --h: 40px; --no-w: 36px; --tb-in: 0px;
+  --face: "Google Sans Flex", sans-serif; --h: 40px; --tb-in: 0px;
   --r: 20px; --r-in: 6px; --r-press: 10px;
   --spring: cubic-bezier(.3, 1.45, .55, 1);   /* a short spring with one small overshoot */
   --pri: #FFB0C8; --pri-h: #FFC3D5; --on-pri: #5E1133; --ton: #3E2A33; --ton-h: #4C3440; --on-ton: #FFD9E3;
@@ -581,9 +581,7 @@
 
 [data-proto-frame].w-g .lk-sec-h h3 { font-size: 24px; font-weight: 600; letter-spacing: -.015em; }
 [data-proto-frame].w-g .lk-sec-h p { display: inline-grid; place-items: center; height: 28px; padding: 0 12px; border-radius: 14px; background: var(--ton); color: var(--on-ton); font-size: 13px; font-weight: 500; }
-[data-proto-frame].w-g .lk-t { align-items: flex-start; }
 [data-proto-frame].w-g .lk-no { display: inline-grid; place-items: center; width: 36px; height: 36px; border-radius: 13px; background: var(--ton); color: var(--on-ton); font-size: 16px; font-weight: 600; }
-[data-proto-frame].w-g .lk-tt { padding-top: 6px; }
 [data-proto-frame].w-g :is(.lk-st, .lk-cut) { height: 30px; padding: 0 12px 0 10px; border-radius: 15px; font-size: 13px; }
 [data-proto-frame].w-g .lk-st.ok { background: var(--ok-bg); color: var(--ok-ink); }
 [data-proto-frame].w-g .lk-st.draft { box-shadow: inset 0 0 0 1.5px var(--edge); color: var(--ink-2); }
@@ -601,7 +599,7 @@
 
 /* ---------- H. Capsule groups: Apple's toolbar guidance and Liquid Glass, on the controls only ---------- */
 [data-proto-frame].w-h {
-  --face: system-ui, -apple-system, "Segoe UI Variable Text", "Segoe UI", sans-serif; --h: 32px; --no-w: 26px; --tb-in: 0px;
+  --face: system-ui, -apple-system, "Segoe UI Variable Text", "Segoe UI", sans-serif; --h: 32px; --tb-in: 0px;
   --tint-ink: #6CB4FF; --tint-fill: #4DA3FF; --on-tint: #0C0D10; --cut: var(--ink-2); --tint: rgb(77 163 255 / .32);
   --glass: linear-gradient(rgb(255 255 255 / .13), rgb(255 255 255 / .07));
   --glass-edge: inset 0 1px 0 rgb(255 255 255 / .24), inset 0 0 0 1px rgb(255 255 255 / .06), inset 0 -3px 7px rgb(0 0 0 / .28), 0 1px 2px rgb(0 0 0 / .45);
@@ -657,8 +655,7 @@
 [data-proto-frame].w-h .lk-ib { color: var(--ink); }
 
 [data-proto-frame].w-h .lk-sec-h h3 { font-size: 19px; font-weight: 600; }
-[data-proto-frame].w-h .lk-no { font-size: 15px; font-weight: 600; color: var(--ink-2); }
-[data-proto-frame].w-h .lk-sts { grid-auto-rows: calc(var(--h) + 8px); row-gap: 0; }
+[data-proto-frame].w-h .lk-no { padding-top: 8px; font-size: 15px; font-weight: 600; line-height: 1.4; color: var(--ink-2); }
 [data-proto-frame].w-h :is(.lk-st, .lk-cut) { font-size: 13px; gap: 6px; color: var(--ink-2); }
 [data-proto-frame].w-h .lk-st.ok { color: var(--ink); }
 [data-proto-frame].w-h .lk-st.ok .i { color: var(--tint-ink); }
@@ -679,7 +676,7 @@
 
 /* ---------- J. Hard edge: neobrutalism, kept to a working tool ---------- */
 [data-proto-frame].w-j {
-  --face: "Archivo", sans-serif; --h: 36px; --no-w: 32px; --tb-in: 0px;
+  --face: "Archivo", sans-serif; --h: 36px; --tb-in: 0px;
   --line: #ECEDF1; --face-fill: #1F2127; --hover: #2E3039; --acc: #FFD23F; --acc-h: #FFDD6E; --on-acc: #14161C;
   --block: #ECEDF1; --on-block: #14161C; --ok-fill: #86DBA6; --ring: #FFD23F;
   --cut: var(--acc); --tint: rgb(255 210 63 / .35); --menu-ink-2: var(--ink-2); --drop: 3px;
@@ -721,9 +718,7 @@
 
 [data-proto-frame].w-j .lk-sec-h h3 { font-size: 22px; font-weight: 600; letter-spacing: -.02em; }
 [data-proto-frame].w-j .lk-sec-h p { display: inline-grid; place-items: center; height: 26px; padding: 0 8px; border: 2px solid var(--line); border-radius: 2px; color: var(--ink); font-size: 13px; font-weight: 600; }
-[data-proto-frame].w-j .lk-t { align-items: flex-start; }
-[data-proto-frame].w-j .lk-no { display: inline-grid; place-items: center; width: 32px; height: 30px; border: 2px solid var(--line); border-radius: 2px; background: var(--block); color: var(--on-block); font-size: 15px; font-weight: 600; }
-[data-proto-frame].w-j .lk-tt { padding-top: 3px; }
+[data-proto-frame].w-j .lk-no { display: inline-grid; place-items: center; width: 32px; height: 30px; margin-top: 4px; border: 2px solid var(--line); border-radius: 2px; background: var(--block); color: var(--on-block); font-size: 15px; font-weight: 600; }
 [data-proto-frame].w-j :is(.lk-st, .lk-cut) { height: 28px; padding: 0 9px 0 7px; border: 2px solid var(--line); border-radius: 2px; background: var(--face-fill); color: var(--ink); font-weight: 600; }
 [data-proto-frame].w-j .lk-st.ok { background: var(--ok-fill); color: #0C0D10; }
 [data-proto-frame].w-j .lk-st.q { cursor: help; }
@@ -739,7 +734,7 @@
 
 /* ---------- K. Tactile keys: dimensional controls that sink when pressed ---------- */
 [data-proto-frame].w-k {
-  --face: "IBM Plex Sans", sans-serif; --h: 36px; --no-w: 34px; --tb-in: 3px;
+  --face: "IBM Plex Sans", sans-serif; --h: 36px; --tb-in: 3px;
   --key: linear-gradient(#383B44, #2C2E35); --key-h: linear-gradient(#41444E, #33363E);
   --key-edge: inset 0 1px 0 rgb(255 255 255 / .13), inset 0 -2px 0 #15161A, 0 1px 0 #050607, 0 2px 3px rgb(0 0 0 / .45);
   --key-down: inset 0 1px 0 rgb(255 255 255 / .06), inset 0 -1px 0 #15161A, 0 0 0 #050607, 0 1px 1px rgb(0 0 0 / .4);
@@ -794,10 +789,8 @@
 
 [data-proto-frame].w-k .lk-sec-h h3 { font-size: 19px; font-weight: 600; letter-spacing: -.015em; }
 [data-proto-frame].w-k .lk-sec-h p { display: inline-grid; place-items: center; height: 24px; padding: 0 9px; border-radius: 6px; background: var(--well); box-shadow: var(--well-edge); color: var(--ink-2); font-size: 13px; }
-[data-proto-frame].w-k .lk-t { align-items: flex-start; }
 /* The slide number is engraved in a small recessed plate. */
-[data-proto-frame].w-k .lk-no { display: inline-grid; place-items: center; width: 34px; height: 26px; border-radius: 6px; background: var(--well); box-shadow: var(--well-edge); color: var(--ink); font-size: 14px; font-weight: 600; }
-[data-proto-frame].w-k .lk-tt { padding-top: 2px; }
+[data-proto-frame].w-k .lk-no { display: inline-grid; place-items: center; width: 34px; height: 26px; margin-top: 5px; border-radius: 6px; background: var(--well); box-shadow: var(--well-edge); color: var(--ink); font-size: 14px; font-weight: 600; }
 [data-proto-frame].w-k :is(.lk-st, .lk-cut) { gap: 8px; color: var(--ink-2); font-size: 13px; }
 [data-proto-frame].w-k .lk-st .i { display: none; }
 /* The status lamp: lit for Approved, dark for Draft, so the two differ without colour. */
