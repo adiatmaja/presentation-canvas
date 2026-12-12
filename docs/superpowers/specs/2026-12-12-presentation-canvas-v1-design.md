@@ -165,8 +165,9 @@ as text). Nothing else is public.
 
 **Rules for the slides' own stylesheet**, stated in the kit's rules: a slide is always 1920 x 1080,
 so sizes are plain pixels of that canvas; never `vh`, `vw` or `@media`. Selectors are scoped under
-`[data-pres-slide]`. Slide numbers come from a CSS counter, never typed by hand. Fonts are files
-beside the deck. The print rules belong to the kit.
+`[data-pres-slide]`. Slide numbers come from a CSS counter, never typed by hand. No font comes
+from the network: font files beside the deck, or a stack of fonts already on the machine (the
+starter and the demo use one), which may differ between machines. The print rules belong to the kit.
 
 What prototype-canvas has and this drops, because a deck has no flow: destinations and arrows,
 states, options and waiting buttons, tabs, play paths, side screens, the `built` status and the

@@ -130,7 +130,10 @@ or the zoom. Write the slides' CSS under these rules:
   rule cannot reach anything outside the slides.
 - **Text is 22 px or more.** The check warns about anything smaller.
 - **Slide numbers come from a CSS counter**, never typed by hand.
-- **Fonts are files beside the deck**, loaded with `@font-face`. Keep to two typefaces.
+- **No font from the network.** Either font files beside the deck, loaded with `@font-face`, so the
+  deck looks the same on every machine; or a stack of fonts already on the machine, as the starter
+  uses, which another machine may set in a different face, so check for cut-off text there before
+  presenting from it. Keep to two typefaces.
 - **The print rules belong to the kit.** Do not write your own `@page`: the kit's page size and
   margin win over it.
 - **Copy `starter.css` as `deck.css` and make it yours.** The kit never reads it. It holds the type
