@@ -2188,12 +2188,13 @@
       live.cutBox.disabled = old;
       live.steps[0].disabled = old || removed || !s.earlier;
       live.steps[1].disabled = old || removed || !s.later;
-      // A slide the file already approves has nothing to approve: the switch stays on and still.
-      const inFile = F[id].status === 'approved', mine = approvedHere(F[id], id);
+      // A slide the file approves has nothing to approve: the switch stays on and still, unless the
+      // review still holds an approval of it, which it must be able to withdraw.
+      const inFile = F[id].status === 'approved', mine = approvedHere(F[id], id), still = inFile && !entry.approved;
       live.tick.checked = inFile || (entry.approved && !removed);
-      live.tick.disabled = inFile || removed;   // a slide that is to go cannot be approved
-      live.approve.classList.toggle('pres-in-off', inFile || removed);
-      live.statusFact.replaceChildren(statusMark(F[id].status, mine), make('span', 'pres-in-status', mine ? 'Approved by you; ' + STATUS_WORDS[F[id].status] + ' in the file' : STATUS_WORDS[F[id].status]));
+      live.tick.disabled = still || removed;   // a slide that is to go cannot be approved
+      live.approve.classList.toggle('pres-in-off', still || removed);
+      live.statusFact.replaceChildren(statusMark(F[id].status, mine), make('span', 'pres-in-status', mine ? 'Approved by you' : STATUS_WORDS[F[id].status]));
       const said = removed ? 'Removed from the deck' : to ? 'Now ' + to.side + ' “' + cut(F[to.id].title || to.id) + '”' : 'Not moved';
       live.where.textContent = said + ((removed || to) && !ui.markers() ? '. Markers is off, so the board shows the file.' : '');
       live.where.title = live.where.textContent;
