@@ -239,7 +239,7 @@ html.pres-reading [data-pres-slide] { visibility: visible !important; }
 /* ========================================================================== */
 /* Two layers share the world's transform: one under the slides (the section sheets),
    one over them (titles, marks). Sizes divided by --pres-k, the camera's scale, keep their
-   size on slide at any zoom; sizes in plain px zoom with the slide they belong to. Nothing sized
+   size on screen at any zoom; sizes in plain px zoom with the slide they belong to. Nothing sized
    by --pres-k carries a transition: it would trail behind the zoom. */
 .pres-under, .pres-over { position: absolute; left: 0; top: 0; display: block; width: 0; height: 0; transform-origin: 0 0; pointer-events: none; --pres-k: 1; }
 .pres-under { z-index: 0; }
@@ -305,7 +305,7 @@ html.pres-reading [data-pres-slide] { visibility: visible !important; }
 .pres-spot.pres-lit { background: color-mix(in srgb, var(--pres-mark) 28%, transparent); }
 /* A comment on one element: a pin, a drop whose point stands on the element's top left corner, so
    it covers what is above the element and not the element itself. Outlined where the numbers and
-   questions are filled, so its shape and its fill tell it apart; it keeps its size on slide. Its
+   questions are filled, so its shape and its fill tell it apart; it keeps its size on screen. Its
    number and edge are the mark on the ground (5.52; dark 5.67); against a white slide the edge is
    5.52, and 3.13 in dark, where its ground casing is 17.72. */
 .pres-marks > .pres-pin {
@@ -320,7 +320,7 @@ html.pres-reading [data-pres-slide] { visibility: visible !important; }
 .pres-no-markers .pres-marks { display: none; }
 /* Picking an element: a clear layer over the canvas takes every press, so nothing on a slide fires.
    The element it would take has an outline in the mark (3:1 or more on any slide thanks to its
-   ground casing) and its name in a chip above it; both keep their size on slide and follow the
+   ground casing) and its name in a chip above it; both keep their size on screen and follow the
    pointer without a transition. */
 .pres-catch { position: absolute; inset: 0; z-index: 3; display: block; cursor: crosshair; outline: none; }
 .pres-shell .pres-catch:focus-visible { outline: none; }

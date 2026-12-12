@@ -914,9 +914,10 @@
       if (!layout()) return;
       if (mode === 'present') { if (onBoard(current)) fitPresent(); else if (view.shown[0]) showSlide(view.shown[0]); return; }
       if (was && onBoard(selected) && (was.x !== pos[selected].x || was.y !== pos[selected].y)) fitBox(slideBox(selected), 80, true);
+      else if (was && !onBoard(selected)) fitBox(allBox(), 60, true);   // the selected slide left the board: show the deck without it
     }
 
-    // An element's box in world units. Measured against its own slide's box on slide, so a camera
+    // An element's box in world units. Measured against its own slide's box on screen, so a camera
     // that is still moving cannot skew it. Null when the element is not rendered.
     function rectIn(id, el) {
       if (!el.getClientRects().length) return null;
