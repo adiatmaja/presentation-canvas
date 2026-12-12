@@ -307,6 +307,7 @@
 @font-face { font-family: "Albert Sans"; src: url("fonts/AlbertSans.woff2") format("woff2"); font-weight: 400 600; font-display: block; }
 @font-face { font-family: "Google Sans Flex"; src: url("fonts/GoogleSansFlex.woff2") format("woff2"); font-weight: 400 600; font-display: block; }
 @font-face { font-family: "Archivo"; src: url("fonts/Archivo.woff2") format("woff2"); font-weight: 400 600; font-display: block; }
+@font-face { font-family: "IBM Plex Sans"; src: url("fonts/IBMPlexSans.woff2") format("woff2"); font-weight: 400 600; font-display: block; }
 /* Registered so a switch's two edges, and a tooltip's place and width, can travel separately. */
 @property --tb-l { syntax: "<length>"; inherits: true; initial-value: 0px; }
 @property --tb-r { syntax: "<length>"; inherits: true; initial-value: 0px; }
@@ -735,3 +736,84 @@
 [data-proto-frame].w-j .lk-mi:hover { background: var(--acc); color: var(--on-acc); }
 [data-proto-frame].w-j .lk-mi:hover small { color: var(--on-acc); }
 [data-proto-frame].w-j .lk-tip { height: 30px; padding: 0 10px; line-height: 26px; border: 2px solid var(--line); border-radius: 2px; background: var(--block); color: var(--on-block); font-weight: 600; }
+
+/* ---------- K. Tactile keys: dimensional controls that sink when pressed ---------- */
+[data-proto-frame].w-k {
+  --face: "IBM Plex Sans", sans-serif; --h: 36px; --no-w: 34px; --tb-in: 3px;
+  --key: linear-gradient(#383B44, #2C2E35); --key-h: linear-gradient(#41444E, #33363E);
+  --key-edge: inset 0 1px 0 rgb(255 255 255 / .13), inset 0 -2px 0 #15161A, 0 1px 0 #050607, 0 2px 3px rgb(0 0 0 / .45);
+  --key-down: inset 0 1px 0 rgb(255 255 255 / .06), inset 0 -1px 0 #15161A, 0 0 0 #050607, 0 1px 1px rgb(0 0 0 / .4);
+  --well: #08090B; --well-edge: inset 0 2px 3px rgb(0 0 0 / .7), inset 0 0 0 1px rgb(0 0 0 / .5), 0 1px 0 rgb(255 255 255 / .07);
+  --acc: linear-gradient(#5FD9CF, #3CC6BB); --acc-h: linear-gradient(#73E0D7, #4ACFC4); --on-acc: #0C0D10; --acc-ink: #5FD3C9;
+  --acc-edge: inset 0 1px 0 rgb(255 255 255 / .4), inset 0 -2px 0 #1E8F86, 0 1px 0 #050607, 0 2px 3px rgb(0 0 0 / .45);
+  --lamp-on: radial-gradient(circle at 40% 35%, #D8FFE5 0 18%, #5FE08A 45%, #2EA65A 100%);
+  --lamp-off: radial-gradient(circle at 40% 35%, #3A3D45, #1E2026);
+  --cut: #5FD3C9; --tint: rgb(95 211 201 / .3); --menu-ink-2: var(--ink-2);
+}
+[data-proto-frame].w-k.is-light {
+  --key: linear-gradient(#FFFFFF, #F1F2F5); --key-h: linear-gradient(#FFFFFF, #F8F9FB);
+  --key-edge: inset 0 1px 0 #FFFFFF, inset 0 -2px 0 #C4C8D0, 0 0 0 1px #B9BEC8, 0 2px 2px rgb(20 22 28 / .14);
+  --key-down: inset 0 1px 1px rgb(20 22 28 / .06), inset 0 -1px 0 #C4C8D0, 0 0 0 1px #B9BEC8, 0 0 0 rgb(20 22 28 / 0);
+  --well: #D9DCE3; --well-edge: inset 0 2px 3px rgb(20 22 28 / .2), inset 0 0 0 1px rgb(20 22 28 / .1), 0 1px 0 #FFFFFF;
+  --acc: linear-gradient(#0F7A71, #0B6A62); --acc-h: linear-gradient(#11827A, #0D726A); --on-acc: #FFFFFF; --acc-ink: #0C6B63;
+  --acc-edge: inset 0 1px 0 rgb(255 255 255 / .3), inset 0 -2px 0 #09524C, 0 0 0 1px #0B5E57, 0 2px 2px rgb(20 22 28 / .18);
+  --lamp-on: radial-gradient(circle at 40% 35%, #C8FFD9 0 15%, #2FBF63 50%, #17803F 100%);
+  --lamp-off: radial-gradient(circle at 40% 35%, #FFFFFF, #C9CDD5);
+  --cut: #0C6B63; --tint: rgb(15 122 113 / .2);
+}
+[data-proto-frame].w-k :focus-visible { outline: 2px solid var(--acc-ink); outline-offset: 3px; }
+[data-proto-frame].w-k .lk-dn { font-size: 17px; letter-spacing: -.01em; }
+[data-proto-frame].w-k :is(.lk-btn, .lk-tab, .lk-key, .lk-mi) { font-size: 14px; font-weight: 500; }
+/* A key: top highlight, darker lower edge, a short drop; it sinks 2 px when pressed. */
+[data-proto-frame].w-k :is(.lk-btn, .lk-ib) {
+  border-radius: 8px; background: var(--key); box-shadow: var(--key-edge);
+  transition: transform 60ms linear, box-shadow 60ms linear;
+}
+[data-proto-frame].w-k :is(.lk-btn, .lk-ib):hover { background: var(--key-h); }
+[data-proto-frame].w-k :is(.lk-btn, .lk-ib):active { transform: translateY(2px); box-shadow: var(--key-down); }
+[data-proto-frame].w-k .lk-btn { padding: 0 14px; }
+[data-proto-frame].w-k .lk-btn .i { color: var(--ink-2); }
+[data-proto-frame].w-k .lk-btn.lk-primary { background: var(--acc); box-shadow: var(--acc-edge); color: var(--on-acc); font-weight: 600; }
+[data-proto-frame].w-k .lk-btn.lk-primary .i { color: inherit; }
+[data-proto-frame].w-k .lk-btn.lk-primary:hover { background: var(--acc-h); }
+[data-proto-frame].w-k .lk-count { display: inline-grid; place-items: center; min-width: 22px; height: 20px; padding: 0 6px; border-radius: 5px; background: var(--well); box-shadow: var(--well-edge); color: var(--acc-ink); font-size: 12px; font-weight: 600; }
+[data-proto-frame].w-k .lk-end { gap: 10px; }
+
+/* A switch is a recessed track; the chosen item is a raised thumb that slides in it. */
+[data-proto-frame].w-k :is(.lk-tb, .lk-keys) { border-radius: 10px; background: var(--well); box-shadow: var(--well-edge); }
+[data-proto-frame].w-k .lk-tb { --tb-lead: 170ms; --tb-trail: 230ms; --tb-ease: cubic-bezier(.25, .8, .25, 1); padding: 0 3px; }
+[data-proto-frame].w-k .lk-tb-pill { border-radius: 7px; background: var(--key); box-shadow: var(--key-edge); }
+[data-proto-frame].w-k .lk-tab { height: 100%; padding: 0 14px; color: var(--ink-2); }
+[data-proto-frame].w-k .lk-tab:hover, [data-proto-frame].w-k .lk-tab[aria-selected="true"] { color: var(--ink); }
+[data-proto-frame].w-k .lk-tab:active:not([aria-selected="true"]) { transform: translateY(1px); }
+[data-proto-frame].w-k .lk-tb .lk-tab:focus-visible { outline-offset: -3px; border-radius: 7px; }
+[data-proto-frame].w-k .lk-keys { height: var(--h); padding: 0 3px; gap: 2px; }
+[data-proto-frame].w-k .lk-key { width: 30px; height: 30px; border-radius: 7px; color: var(--ink-2); }
+[data-proto-frame].w-k .lk-key:hover { color: var(--ink); }
+[data-proto-frame].w-k .lk-key.on { background: var(--key); box-shadow: var(--key-edge); color: var(--ink); }
+
+[data-proto-frame].w-k .lk-sec-h h3 { font-size: 19px; font-weight: 600; letter-spacing: -.015em; }
+[data-proto-frame].w-k .lk-sec-h p { display: inline-grid; place-items: center; height: 24px; padding: 0 9px; border-radius: 6px; background: var(--well); box-shadow: var(--well-edge); color: var(--ink-2); font-size: 13px; }
+[data-proto-frame].w-k .lk-t { align-items: flex-start; }
+/* The slide number is engraved in a small recessed plate. */
+[data-proto-frame].w-k .lk-no { display: inline-grid; place-items: center; width: 34px; height: 26px; border-radius: 6px; background: var(--well); box-shadow: var(--well-edge); color: var(--ink); font-size: 14px; font-weight: 600; }
+[data-proto-frame].w-k .lk-tt { padding-top: 2px; }
+[data-proto-frame].w-k :is(.lk-st, .lk-cut) { gap: 8px; color: var(--ink-2); font-size: 13px; }
+[data-proto-frame].w-k .lk-st .i { display: none; }
+/* The status lamp: lit for Approved, dark for Draft, so the two differ without colour. */
+[data-proto-frame].w-k :is(.lk-st.ok, .lk-st.draft)::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--lamp-off); box-shadow: inset 0 1px 2px rgb(0 0 0 / .5), 0 0 0 1.5px var(--edge); }
+[data-proto-frame].w-k .lk-st.ok { color: var(--ink); }
+[data-proto-frame].w-k .lk-st.ok::before { background: var(--lamp-on); box-shadow: inset 0 -1px 1px rgb(0 0 0 / .25), 0 0 0 1.5px var(--edge); }
+[data-proto-frame].w-k .lk-st.q { color: var(--ink); cursor: help; }
+[data-proto-frame].w-k .lk-st.q .i { display: block; color: var(--acc-ink); }
+[data-proto-frame].w-k .lk-cut { padding: 0 10px; border-radius: 6px; background: var(--well); box-shadow: var(--well-edge); color: var(--acc-ink); font-weight: 600; }
+[data-proto-frame].w-k .lk-meta .lk-tools { gap: 8px; }
+[data-proto-frame].w-k .lk-ib { color: var(--ink-2); }
+[data-proto-frame].w-k .lk-ib:hover { color: var(--ink); }
+
+/* The menu is a raised plate; an item under the pointer is pressed into it. */
+[data-proto-frame].w-k .lk-menu { padding: 6px; border-radius: 12px; background: var(--key); box-shadow: var(--key-edge), 0 18px 36px -12px rgb(0 0 0 / .55); }
+[data-proto-frame].w-k .lk-mi { border-radius: 8px; color: var(--ink); }
+[data-proto-frame].w-k .lk-mi:hover { background: var(--well); box-shadow: var(--well-edge); }
+[data-proto-frame].w-k .lk-mi .i { color: var(--acc-ink); }
+[data-proto-frame].w-k .lk-tip { height: 30px; padding: 0 11px; line-height: 30px; border-radius: 7px; background: var(--key); box-shadow: var(--key-edge), 0 8px 18px -8px rgb(0 0 0 / .5); color: var(--ink); }
