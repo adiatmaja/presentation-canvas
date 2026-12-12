@@ -193,14 +193,17 @@ The owner reviews on the canvas and copies the result as text, in this form:
 ```text
 Review of "A second branch for the Tool Library" (deck.html)
 - waiting "One member in three now waits more than a week for a drill": approved
+- ask "We ask the committee for the room and two Saturdays": change
+  move before: cost "The second branch costs less than one year of late fees"
 - cost "The second branch costs less than one year of late fees": change. Lead with the fee figure.
   - p "Source: treasurer's estimate" at `#cost > p:nth-of-type(2)`
     new text: Source: treasurer's ledger, 2025
 - team "Who we are": change
   remove
-- ask "We ask the committee for the room and two Saturdays": change
-  move before: cost "The second branch costs less than one year of late fees"
 ```
+
+The slides come in the order the review leaves the deck, so a moved slide is listed where it will
+stand.
 
 Apply it to the deck:
 
@@ -222,12 +225,18 @@ A slide's own line can be followed by one indented line:
 
 - `remove` means: delete that whole slide, with everything inside it, and nothing else. A removed
   slide has no other line under it; an element inside it gets no line of its own.
-- `move before: <id> "<title>"` (or `move after:`) names another slide. Put the slide directly
-  before (or after) that slide, in its section or in the other slide's section, without changing
-  either. The line states where the slide stands once every `remove` and `move` of the review is
-  done, so act on them all from the slides found at the start.
-- If a slide the line names is not in the deck, do not guess. Change nothing for that line, and
-  tell the owner the slide was not found.
+- `move before: <id> "<title>"` (or `move after:`) names another slide, one the review neither
+  moves nor removes. Put the slide directly before (or after) that slide, in that slide's section,
+  without changing either.
+- `move into section: "<section>"` names a section, the `data-pres-section` with that name. It is
+  used when no slide is left in place in the section the slide moves to. Put the slide in that
+  section, after the slides already there.
+- Act on every `remove` and `move` from the slides found at the start: delete the removed slides,
+  take out every moved one, then put each moved slide where its line says. Slides whose lines name
+  the same slide and the same side, or the same section, stand there side by side in the order of
+  their lines.
+- If a slide the line names is not in the deck, or no section or more than one has the name, do
+  not guess. Change nothing for that line, and tell the owner it was not found.
 
 ### A comment on one element
 

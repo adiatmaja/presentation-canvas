@@ -408,13 +408,8 @@
     return now && !(was && was.side === now.side && was.el === now.el) ? now : null;
   }
 
-  // Pages opened from files share one storage, so the key carries the deck's own path. An entry is
-  // { comment, approved, mark, pins, remove, place, seq }: mark is the slide's print when the owner
-  // last touched the entry; pins are its comments on single elements, each { selector, tag, quote,
-  // comment, wording, remove, place }; remove and place are the slide's own, place stored with seq,
-  // the deck's print, since a place is an index in the deck's order. An entry is old when its slide,
-  // or for a placed slide the deck, has changed since. Old is worked out, never stored, so it lasts
-  // across reloads until the owner confirms or clears it.
+  // Keyed by the deck's path, as file pages share one storage. Entry: { comment, approved, mark, pins, remove,
+  // place, seq }; old, worked out and never stored, when its slide's print (mark) or for a place the deck's (seq) changed.
   const reviewStore = (() => {
     const KEY = 'pres-canvas:review:' + location.pathname;
     const listeners = [];
@@ -454,10 +449,8 @@
     };
   })();
 
-  // The deck in the order the review leaves it. Its order is a list of tokens: each section's head,
-  // then its slides, as the file has them. A slide the review moves is placed in that list as an
-  // element is among its siblings (finalOrder), so it can step past a head into the next section; the
-  // heads never move. withReview false gives the file's own order.
+  // The deck in the order the review leaves it: tokens (section heads, then slides) placed as elements
+  // are among siblings (finalOrder), so a slide can step past a head; heads never move.
   function deckView(deck, withReview) {
     const kids = deck.tokens, places = new Map(), removed = new Set();
     if (withReview) deck.ids.forEach(id => {
@@ -473,12 +466,29 @@
     const numbers = new Map();
     let n = 0;
     sections.forEach(s => s.ids.forEach(id => { if (!removed.has(id)) numbers.set(id, ++n); }));
+    // The review names a moved slide by a slide it leaves in place, or by its section (anchorIn). Slides
+    // on one anchor keep the review's order among them, so if that order changed, every one is named.
+    const fixed = new Set(deck.ids.filter(id => !removed.has(id) && !places.has(id)));
+    const key = a => a.side + ':' + (a.id || a.section), anchors = new Map(), was = new Map();
+    places.forEach((place, id) => { if (!removed.has(id)) { anchors.set(id, anchorIn(id, order, fixed)); was.set(id, key(anchorIn(id, kids, fixed))); } });
     const moved = new Map();
-    places.forEach((place, id) => { const to = slideMovedTo(id, kids, order, removed); if (to) moved.set(id, to); });
-    return { kids, order, sections, removed, numbers, moved, shown: sections.flatMap(s => s.ids).filter(id => !removed.has(id)) };
+    anchors.forEach((to, id) => {
+      const k = key(to), now = order.filter(t => anchors.has(t) && key(anchors.get(t)) === k), then = kids.filter(t => was.get(t) === k);
+      if (now.join('\n') !== then.join('\n')) moved.set(id, slideBy(id, order, removed) || to);
+    });
+    return { kids, order, sections, removed, numbers, moved, anchors, shown: sections.flatMap(s => s.ids).filter(id => !removed.has(id)) };
   }
-  // The slide a slide stands by in an order: the next one left in its section, else the one before;
-  // a slide alone in its section stands by its neighbours in the deck.
+  // The slide left in place that a slide stands by in its section, the next one else the one before;
+  // with none there, its section.
+  function anchorIn(id, order, fixed) {
+    let a = order.indexOf(id), b = a;
+    while (typeof order[a - 1] === 'string') a--;
+    while (typeof order[b + 1] === 'string') b++;
+    const i = order.indexOf(id), after = order.slice(i + 1, b + 1).find(t => fixed.has(t)), before = order.slice(a, i).reverse().find(t => fixed.has(t));
+    return after ? { side: 'before', id: after } : before ? { side: 'after', id: before } : { side: 'into', section: order[a - 1].section };
+  }
+  // The slide a slide stands by in an order, for the canvas's own words: the next one left in its
+  // section, else the one before; a slide alone in its section stands by its neighbours in the deck.
   function slideBy(id, order, removed) {
     const i = order.indexOf(id);
     let a = i, b = i;
@@ -487,14 +497,6 @@
     const keep = t => t === id || (typeof t === 'string' && !removed.has(t));
     const by = list => { const j = list.indexOf(id); return list[j + 1] ? { side: 'before', id: list[j + 1] } : list[j - 1] ? { side: 'after', id: list[j - 1] } : null; };
     return by(order.slice(a, b + 1).filter(keep)) || by(order.filter(keep));
-  }
-  // Where a placed slide now stands, or null when it stands where the file has it. A slide alone in
-  // its section is named by its deck neighbour, so a change of section counts on its own.
-  function slideMovedTo(id, kids, order, removed) {
-    if (removed.has(id)) return null;
-    const sectionIn = list => { for (let i = list.indexOf(id); i >= 0; i--) if (typeof list[i] !== 'string') return list[i].section; return -1; };
-    const now = slideBy(id, order, removed), was = slideBy(id, kids, removed);
-    return now && (sectionIn(order) !== sectionIn(kids) || !(was && was.side === now.side && was.id === now.id)) ? now : null;
   }
 
   // The mark of an old entry, in the left panel and the inspector: a speech bubble holding "!", so
@@ -521,10 +523,8 @@
     if (!reading) return asFile(reviewText);
     const entries = reviewStore.all(), deck = readDeck(), view = deckView(deck, true);
     const named = id => id + ' "' + (deck.slides[id] ? deck.slides[id].title : '') + '"';
-    // A slide's line; under it its removal or its move; then one line per element, and under that the
-    // element's removal, or its move and new wording. A removed slide takes its elements with it, and
-    // an element inside a removed one goes with it and gets no line. A move is named only on a slide
-    // still in the deck: its neighbour is read from the file.
+    // A slide's line, its removal or move, then its element lines. Slides come in the order the review
+    // leaves the deck, which is also the order of slides that share one anchor.
     const described = (tag, quote, selector) => tag + (quote ? ' "' + quote + '"' : '') + ' at `' + selector + '`';
     const pinLines = (pins, slideEl) => {
       const shape = slideEl && shapeOf(slideEl, pins);
@@ -541,13 +541,14 @@
     };
     const line = (id, entry, slideEl) => {
       const comment = (entry.comment || '').replace(/\r?\n/g, ' ').trim(), removed = entry.remove === true;
-      const to = slideEl && view.moved.get(id);
+      const to = slideEl && view.moved.has(id) && view.anchors.get(id);
+      const move = to && (to.id ? '  move ' + to.side + ': ' + named(to.id) : '  move into section: "' + deck.sections[to.section].name + '"');
       return ['- ' + (slideEl ? named(id) : id) + ': ' + (entry.approved && !removed ? 'approved' : 'change') + (comment ? '. ' + comment : '')]
-        .concat(removed ? ['  remove'] : to ? ['  move ' + to.side + ': ' + named(to.id)] : [])
+        .concat(removed ? ['  remove'] : move ? [move] : [])
         .concat(removed ? [] : pinLines(keptPins(entry.pins), slideEl)).join('\n');
     };
     const lines = ['Review of "' + document.title + '" (' + fileName() + ')'];
-    deck.ids.forEach(id => { if (entries[id] && !reviewStore.old(id)) lines.push(line(id, entries[id], deck.slides[id].el)); });
+    view.order.forEach(id => { if (typeof id === 'string' && entries[id] && !reviewStore.old(id)) lines.push(line(id, entries[id], deck.slides[id].el)); });
     const gone = Object.keys(entries).filter(id => !deck.slides[id]);
     if (gone.length) lines.push('Slides no longer in the deck:', ...gone.map(id => line(id, entries[id], null)));
     if (lines.length === 1) lines.push('No comments yet.');
