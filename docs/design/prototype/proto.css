@@ -22,12 +22,12 @@
 [data-proto-frame].lk {
   --face: "Albert Sans", sans-serif; --h: 36px; --tb-in: 4px;
   --bar: #17181D; --area: #0C0D10; --ink: #ECEDF1; --ink-2: #B9BCC6; --ink-3: #989CA9; --rule: #2A2D35; --edge: #7A7F8C;
-  --ok: #86DBA6; --err: #FF8A80; --warn: #F2C94C; --cut-w: 2px;
+  --ok: #86DBA6; --err: #FFB4AB; --warn: #F2C94C; --cut-w: 2px;
   --acc: #FF9B3D; --acc-ink: #FF9B3D; --cut: var(--acc); --tint: rgb(255 155 61 / .35);
   --pri: #ECEDF1; --pri-h: #FFFFFF; --on-pri: #14161C;
   --menu-ink-2: var(--ink-2); --menu-h: #30333B;
   --ok-bg: rgb(134 219 166 / .13); --draft-bg: rgb(236 237 241 / .07); --acc-bg: rgb(255 155 61 / .14);
-  --err-bg: rgb(255 138 128 / .13); --warn-bg: rgb(242 201 76 / .12);
+  --err-bg: rgb(255 180 171 / .12); --warn-bg: rgb(242 201 76 / .12);
   --shade: 0 18px 40px -14px rgb(0 0 0 / .45); --goo-shadow: drop-shadow(0 0 0 transparent);
   --fill: #1F2126; --fill-h: #2A2C33; --pill: #3D404A;
   color-scheme: dark; font: 400 15px/1.45 var(--face); color: var(--ink); background: var(--area);
@@ -53,7 +53,7 @@
 /* ---------- The bar: docked full width, flush to the top ---------- */
 [data-proto-frame] .lk-bar {
   position: absolute; z-index: 3; top: 0; left: 0; right: 0; height: 64px;
-  display: flex; align-items: center; gap: 24px; padding: 0 20px 0 24px; border-bottom: 1px solid var(--rule);
+  display: flex; align-items: center; gap: 24px; padding: 0 24px; border-bottom: 1px solid var(--rule);
 }
 [data-proto-frame] .lk-name { flex: 0 1 auto; min-width: 0; display: flex; align-items: baseline; gap: 12px; white-space: nowrap; overflow: hidden; }
 [data-proto-frame] .lk-dn { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: 18px; font-weight: 600; letter-spacing: -.01em; }
@@ -80,7 +80,7 @@
 [data-proto-frame] :is(.lk-btn, .lk-field):disabled { color: var(--ink-3); background: var(--fill); cursor: default; }
 [data-proto-frame] .lk-btn:disabled .i { color: var(--ink-3); }
 [data-proto-frame] .lk-ib { position: relative; display: inline-grid; place-items: center; flex: none; width: var(--h); height: var(--h); padding: 0; }
-[data-proto-frame] .lk-count { font-variant-numeric: tabular-nums; color: var(--acc-ink); font-weight: 600; }
+[data-proto-frame] .lk-count { display: inline-block; min-width: 1ch; text-align: center; font-variant-numeric: tabular-nums; color: var(--acc-ink); font-weight: 600; }
 [data-proto-frame] .lk-count.is-zero { color: var(--ink-2); font-weight: 500; }
 [data-proto-frame] .lk-lead { display: none; }
 [data-proto-frame] .lk-theme .lk-to-dark, .lk-light [data-proto-frame] .lk-theme .lk-to-light { display: none; }
@@ -186,12 +186,12 @@
 [data-proto-frame] .lk-row .lk-tools { margin-left: 0; }
 /* Titles density: number, title, status, picture, tools. */
 [data-proto-frame] .lk-rows.lk-titles .lk-row { grid-template-columns: 48px minmax(0, 1fr) 200px 112px 84px; }
-[data-proto-frame] .lk-rows.lk-titles .lk-sts { grid-auto-rows: 26px; row-gap: 8px; padding-top: 4px; }
+[data-proto-frame] .lk-rows.lk-titles .lk-sts { grid-auto-rows: 26px; row-gap: 12px; padding-top: 4px; }
 
 /* ---------- Tray: a column beside the deck on the raised surface, parted by a hairline ---------- */
 [data-proto-frame] .lk-tray { position: relative; display: flex; flex-direction: column; flex: none; width: 400px; min-height: 0; border-left: 1px solid var(--rule); }
 [data-proto-frame] .lk-tray.lk-wide { width: 520px; }
-[data-proto-frame] .lk-tray-h { display: flex; align-items: center; gap: 16px; flex: none; padding: 20px 20px 20px 24px; }
+[data-proto-frame] .lk-tray-h { display: flex; align-items: center; gap: 16px; flex: none; padding: 20px 24px; }
 [data-proto-frame] .lk-tray-h h2 { font-size: 20px; font-weight: 600; line-height: 1.2; letter-spacing: -.02em; }
 [data-proto-frame] .lk-tray-h p { color: var(--ink-2); font-size: 14px; font-variant-numeric: tabular-nums; }
 [data-proto-frame] .lk-tray-h .lk-tg { margin-left: auto; }
@@ -199,26 +199,27 @@
 [data-proto-frame] .lk-tray-f { flex: none; display: grid; gap: 16px; padding: 20px 24px 24px; border-top: 1px solid var(--rule); }
 [data-proto-frame] .lk-tray-f .lk-btns { display: flex; gap: 12px; }
 /* A note in the review: number, what it is about, undo. */
-[data-proto-frame] .lk-notes .lk-row { grid-template-columns: 40px minmax(0, 1fr) 36px; column-gap: 16px; }
+[data-proto-frame] .lk-notes .lk-row { grid-template-columns: 32px minmax(0, 1fr) 36px; column-gap: 24px; }
 [data-proto-frame] .lk-notes .lk-no { font-size: 22px; min-width: 0; }
 [data-proto-frame] .lk-notes .lk-tt { padding-top: 0; font-size: 15px; }
 [data-proto-frame] .lk-what { display: block; margin-top: 4px; font-size: 14px; color: var(--ink-2); }
 /* Notice: one fixed slot that holds the hint, then what just happened. */
-[data-proto-frame] .lk-slot { display: grid; min-height: 44px; align-items: center; }
+/* Tall enough for the notice, so the footer keeps its height when the hint gives way to it. */
+[data-proto-frame] .lk-slot { display: grid; min-height: 60px; align-items: center; }
 [data-proto-frame] .lk-hint { font-size: 14px; color: var(--ink-2); }
 [data-proto-frame] .lk-notice { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 8px 16px 8px 12px; border-radius: 22px; background: var(--pill); font-size: 14px; font-weight: 500; }
 [data-proto-frame] .lk-notice .i { color: var(--ink); }
 
 /* ---------- The check's list: one group per slide, deck-wide faults first ---------- */
 [data-proto-frame] .lk-intro { margin-bottom: 16px; font-size: 14px; color: var(--ink-2); }
-[data-proto-frame] .lk-faults .lk-row { grid-template-columns: 96px minmax(0, 1fr) 36px; column-gap: 16px; }
+[data-proto-frame] .lk-faults .lk-row { grid-template-columns: 96px minmax(0, 1fr) 36px; column-gap: 24px; }
 [data-proto-frame] .lk-faults .lk-pic { width: 96px; }
 [data-proto-frame] .lk-faults .lk-whole > div { grid-column: 1 / 3; }
 [data-proto-frame] .lk-faults .lk-whole > span:first-child { display: none; }
 [data-proto-frame] .lk-fg-h { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
 [data-proto-frame] .lk-fg-h .lk-no { min-width: 0; font-size: 20px; }
 [data-proto-frame] .lk-fg-h .lk-tt { padding-top: 0; font-size: 15px; font-weight: 500; }
-[data-proto-frame] .lk-fl { display: grid; gap: 12px; margin-top: 12px; }
+[data-proto-frame] .lk-fl { display: grid; gap: 12px; margin-top: 16px; }
 [data-proto-frame] .lk-fl li { font-size: 14px; line-height: 1.45; }
 [data-proto-frame] .lk-fl .lk-lv { margin-right: 8px; vertical-align: -2px; }
 [data-proto-frame] .lk-fl code { font: inherit; color: var(--ink-2); }
@@ -233,7 +234,7 @@
   transition: opacity 120ms linear, transform 170ms cubic-bezier(.5, 0, .6, 1), visibility 0s 170ms;
 }
 [data-proto-frame] .lk-share.is-open .lk-menu { visibility: visible; opacity: 1; transform: none; transition: opacity 120ms linear, transform 250ms cubic-bezier(.22, 1, .36, 1), visibility 0s; }
-[data-proto-frame] .lk-mi { display: grid; grid-template-columns: 16px 1fr; column-gap: 12px; row-gap: 6px; align-items: start; width: 100%; padding: 12px 14px; border-radius: 16px; text-align: left; line-height: 1.3; }
+[data-proto-frame] .lk-mi { display: grid; grid-template-columns: 16px 1fr; column-gap: 12px; row-gap: 4px; align-items: start; width: 100%; padding: 12px 14px; border-radius: 16px; text-align: left; line-height: 1.4; }
 [data-proto-frame] .lk-mi:hover { background: var(--menu-h); }
 [data-proto-frame] .lk-mi .i { grid-row: span 2; color: var(--acc-ink); }
 [data-proto-frame] .lk-mi b { font-weight: 600; }
@@ -247,7 +248,8 @@
 /* Two rows of the same height whatever they hold, so picking an element moves nothing. */
 [data-proto-frame] .lk-tools2 { display: grid; grid-template-rows: var(--h) var(--h); row-gap: 12px; margin-top: 24px; flex: none; }
 [data-proto-frame] .lk-tl { display: flex; align-items: center; gap: 12px; min-width: 0; }
-[data-proto-frame] .lk-tl .lk-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+/* One label width for both second rows, so the field starts at one x whichever row shows. */
+[data-proto-frame] .lk-tl .lk-label { width: 172px; margin-right: 4px; overflow: hidden; text-overflow: ellipsis; }
 [data-proto-frame] .lk-film { display: flex; gap: 24px; margin-top: 24px; flex: none; }
 [data-proto-frame] .lk-film ol { display: flex; gap: 8px; }
 [data-proto-frame] .lk-film a { display: grid; justify-items: center; gap: 6px; width: 64px; font-size: 13px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
@@ -273,7 +275,7 @@
 [data-proto-frame] .lk-side .lk-tray-b { padding-top: 4px; }
 [data-proto-frame] .lk-side-h { display: flex; align-items: flex-start; gap: 16px; padding: 24px 24px 20px; flex: none; }
 [data-proto-frame] .lk-side-h .lk-no { font-size: 44px; min-width: 0; padding-top: 2px; }
-[data-proto-frame] .lk-side-h p { display: grid; gap: 8px; flex: 1; min-width: 0; }
+[data-proto-frame] .lk-side-h p { display: grid; gap: 12px; flex: 1; min-width: 0; }
 [data-proto-frame] .lk-side-h .lk-sts { display: flex; flex-wrap: wrap; gap: 8px; grid-auto-rows: auto; }
 [data-proto-frame] .lk-part { padding: 20px 0; border-top: 1px solid var(--rule); }
 [data-proto-frame] .lk-part h3 { display: flex; align-items: center; gap: 8px; margin-bottom: 16px; font-size: 14px; font-weight: 600; color: var(--ink-2); }
@@ -302,7 +304,7 @@
 [data-proto-frame] .lk-pr-main { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 32px; padding: 24px 32px; min-height: 0; }
 [data-proto-frame] .lk-pr-slides { display: grid; align-content: start; gap: 20px; min-height: 0; }
 [data-proto-frame] .lk-pr-slides img { width: 100%; height: auto; }
-[data-proto-frame] .lk-pr-next { display: grid; grid-template-columns: 50%; gap: 12px; }
+[data-proto-frame] .lk-pr-next { display: grid; grid-template-columns: 50%; gap: 16px; }
 [data-proto-frame] .lk-pr-next figcaption { font-size: 14px; color: var(--ink-2); }
 [data-proto-frame] .lk-pr-notes { overflow: auto; font-size: 22px; line-height: 1.5; }
 [data-proto-frame] .lk-pr-notes p + p { margin-top: 16px; }
