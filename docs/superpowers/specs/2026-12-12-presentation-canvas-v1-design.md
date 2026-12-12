@@ -346,8 +346,16 @@ opened from a file in headless browsers.
 
 ## The go-ahead
 
-The owner said to build. No separate prototype board is made: the canvas's interface is
-prototype-canvas's own, which the owner has approved, and the three views that are new (the
-storyline panel, Present with its presenter window, Read) are shown to the owner on the demo deck
-before the first tag. That is this session's reading of the owner's prototype-first rule, not the
-owner's words.
+The owner said to build. The first build made no prototype board: it took prototype-canvas's
+interface as already approved and ported it. The owner saw the result on 2026-12-12 and rejected
+that: "seems like its just re using whats in the prototype canvas including the design. you can
+make your own, adjusted to the requirement. protoype for an app is different with a presentation."
+
+So the interface is designed again from what a deck needs, as a prototype the owner approves before
+it is built. What that changes and what it leaves:
+
+- **Kept, and frozen while the interface changes**: the contract (every `data-pres-*` name), the
+  check, the review text, the outline, the print rules, the presenter window's sync and the links.
+- **Open again**: the views and how the owner moves between them, the layout, the controls and
+  the look. "The canvas" above describes the first build, not the approved design; it is rewritten
+  when the prototype is approved.
