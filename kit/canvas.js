@@ -1932,6 +1932,7 @@
       live.approve.classList.toggle('pres-in-off', removed);
       const said = removed ? 'Removed from the deck' : to ? 'Now ' + to.side + ' “' + cut(F[to.id].title || to.id) + '”' : 'Not moved';
       live.where.textContent = said + ((removed || to) && !ui.markers() ? '. Markers is off, so the board shows the file.' : '');
+      live.where.title = live.where.textContent;
       const n = shown.numbers.get(id);
       live.placeFact.textContent = n ? n + ' of ' + shown.shown.length : 'Removed in your review';
     }

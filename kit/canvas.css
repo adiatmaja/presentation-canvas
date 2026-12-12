@@ -599,7 +599,10 @@ html.pres-reading [data-pres-slide] { visibility: visible !important; }
 .pres-right .pres-in-pin-out .pres-in-pin-what > .pres-in-label { text-decoration: line-through; text-decoration-thickness: 1.5px; }
 /* The slide's own remove and move stand in the review box in the same family as an element's. A slide
    that is to go cannot be approved: its switch is there, and off. */
-.pres-right .pres-in-review .pres-in-pin-where { margin-bottom: .2em; }
+/* Two lines kept for the slide's where-line whatever it says, so the steps above it never move. */
+.pres-right .pres-in-review .pres-in-slide-where {
+  display: -webkit-box; min-height: 2.8em; margin-bottom: .2em; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2;
+}
 .pres-right .pres-in-off { color: var(--pres-ink-3); cursor: default; }
 
 
