@@ -413,9 +413,11 @@
   const reviewStore = (() => {
     const KEY = 'pres-canvas:review:' + location.pathname;
     const listeners = [];
-    let memory = {};
+    // Null-prototype tables, so a slide id such as "constructor" or "__proto__" is only a key.
+    const table = from => Object.assign(Object.create(null), from);
+    let memory = null;
     try { memory = JSON.parse(localStorage.getItem(KEY)); } catch { memory = null; }
-    if (!memory || typeof memory !== 'object' || Array.isArray(memory)) memory = {};
+    memory = table(memory && typeof memory === 'object' && !Array.isArray(memory) ? memory : {});
     const save = () => {
       try { localStorage.setItem(KEY, JSON.stringify(memory)); } catch { /* kept for this visit only */ }
       listeners.forEach(fn => fn());
@@ -443,8 +445,8 @@
       update(patches) { Object.keys(patches).forEach(id => write(id, patches[id])); save(); },
       why,
       old: id => !!why(id),
-      all: () => JSON.parse(JSON.stringify(memory)),
-      clear() { memory = {}; save(); },
+      all: () => table(JSON.parse(JSON.stringify(memory))),
+      clear() { memory = table({}); save(); },
       onChange(fn) { listeners.push(fn); },
     };
   })();
@@ -1910,12 +1912,12 @@
     };
     const story = block('Storyline'), list = make('div', 'pres-left-list');
     story.appendChild(list);
-    let rows = {};
+    let rows = Object.create(null);
     // Built again whenever what it shows changes: the order, the review, the check.
     function build() {
       const view = ui.view(), faults = checked.list();
       list.textContent = '';
-      rows = {};
+      rows = Object.create(null);
       view.sections.forEach(section => {
         const name = make('h3', 'pres-left-section', section.name);
         name.title = section.name;
@@ -2172,7 +2174,7 @@
         placed.delete(s);
         if (finalOrder(view.kids, placed).some((t, j) => t !== next[j])) placed.set(s, keep);
       });
-      const patches = {};
+      const patches = Object.create(null);
       current.forEach(s => {
         const had = placeIn(reviewStore.get(s)), now = placed.has(s) ? placed.get(s) : null;
         if (had !== now) patches[s] = { place: now };
