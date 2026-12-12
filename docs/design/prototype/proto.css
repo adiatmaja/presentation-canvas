@@ -286,6 +286,9 @@
 [data-proto-frame] .lk-part .lk-clean .i { color: var(--ink-2); }
 [data-proto-frame] .lk-mine { display: flex; align-items: center; gap: 16px; }
 [data-proto-frame] .lk-mine p { flex: 1; min-width: 0; }
+/* A note row can be shown for one state only: flex would override [hidden]. */
+[data-proto-frame] .lk-mine[hidden] { display: none; }
+[data-proto-frame] .lk-mine + .lk-mine { margin-top: 12px; }
 
 /* ---------- Present and the presenter window: always dark, a room with the lights down ---------- */
 [data-proto-frame] .lk-show { position: absolute; inset: 0; background: #000; }
