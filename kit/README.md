@@ -131,7 +131,8 @@ or the zoom. Write the slides' CSS under these rules:
 - **Text is 22 px or more.** The check warns about anything smaller.
 - **Slide numbers come from a CSS counter**, never typed by hand.
 - **Fonts are files beside the deck**, loaded with `@font-face`. Keep to two typefaces.
-- **The print rules belong to the kit.** Do not write your own `@page`.
+- **The print rules belong to the kit.** Do not write your own `@page`: the kit's page size and
+  margin win over it.
 - **Copy `starter.css` as `deck.css` and make it yours.** The kit never reads it. It holds the type
   sizes and margins as custom properties and the base layouts: the default slide, `.cover`,
   `.divider` and `.closing`.

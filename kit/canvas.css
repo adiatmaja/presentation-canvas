@@ -38,7 +38,7 @@ html.pres-on.pres-reading [data-pres-slide][data-pres-slide] { visibility: visib
    whatever the canvas, Present, Read or the review shows. The kit's boxes give way (display: contents
    drops the camera's transform with them) and its interface is not printed (section B). */
 @media print {
-  @page { size: 1920px 1080px; margin: 0; }
+  @page { size: 1920px 1080px !important; margin: 0 !important; }   /* the kit loads first, so a deck's own @page would win */
   html.pres-on, html.pres-on > body { height: auto !important; overflow: visible !important; }
   html.pres-on .pres-host, html.pres-on .pres-world { display: contents !important; }
   html.pres-on [data-pres-slide][data-pres-slide] {   /* weighs more than the hiding rules above */
