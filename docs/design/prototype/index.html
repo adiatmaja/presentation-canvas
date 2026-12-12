@@ -712,5 +712,115 @@
     </div>
   </section>
 </div>
+
+<script>
+// The moving controls of looks D, E and F (design-reference components tab-bar, dock-menu,
+// tooltip-group). Plain script; the board works without it.
+(() => {
+  const still = matchMedia('(prefers-reduced-motion: reduce)');
+
+  // Tab bar: the block's two edges travel at different speeds, the one facing the new tab first.
+  document.querySelectorAll('.lk-tb').forEach(bar => {
+    const tabs = [...bar.querySelectorAll('.lk-tab')];
+    let current = tabs.findIndex(t => t.getAttribute('aria-selected') === 'true');
+    const place = (i, animate) => {
+      if (!animate) bar.classList.add('is-placing');
+      bar.classList.toggle('is-back', i < current);
+      bar.style.setProperty('--tb-l', tabs[i].offsetLeft + 'px');
+      bar.style.setProperty('--tb-r', tabs[i].offsetLeft + tabs[i].offsetWidth + 'px');
+      if (!animate) { bar.offsetWidth; bar.classList.remove('is-placing'); }
+    };
+    const select = (i, focus) => {
+      place(i, true);
+      current = i;
+      tabs.forEach((t, k) => { t.setAttribute('aria-selected', String(k === i)); t.tabIndex = k === i ? 0 : -1; });
+      if (focus) tabs[i].focus();
+    };
+    tabs.forEach((t, i) => t.addEventListener('click', () => select(i, false)));
+    bar.addEventListener('keydown', e => {
+      const n = tabs.length;
+      const to = { ArrowRight: (current + 1) % n, ArrowLeft: (current - 1 + n) % n, Home: 0, End: n - 1 }[e.key];
+      if (to !== undefined) { e.preventDefault(); select(to, true); }
+    });
+    // A frame hidden by the board (Play shows one at a time) has no layout; place again when it returns.
+    new ResizeObserver(() => place(current, false)).observe(bar);
+    document.fonts.ready.then(() => place(current, false));
+  });
+
+  // Dock menu: the Share button grows into a card, its lines rise one after another.
+  document.querySelectorAll('.lk-dk').forEach(root => {
+    const body = root.querySelector('.lk-dk-body'), toggle = root.querySelector('.lk-dk-toggle');
+    const isOpen = () => root.classList.contains('is-open');
+    const open = focusInside => {
+      root.style.setProperty('--dk-h', body.offsetHeight + toggle.offsetHeight + 'px');
+      root.classList.add('is-open');
+      body.inert = false;
+      toggle.setAttribute('aria-expanded', 'true');
+      toggle.setAttribute('aria-label', 'Close Share');
+      if (focusInside) body.querySelector('a').focus();
+    };
+    const close = focusToggle => {
+      if (!isOpen()) return;
+      root.classList.remove('is-open');
+      body.inert = true;
+      toggle.setAttribute('aria-expanded', 'false');
+      toggle.setAttribute('aria-label', 'Share');
+      if (focusToggle) toggle.focus();
+    };
+    toggle.addEventListener('click', e => isOpen() ? close(false) : open(e.detail === 0));
+    root.addEventListener('keydown', e => {
+      if (e.key === 'Escape' && isOpen()) { e.stopPropagation(); close(true); }
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        const links = [...body.querySelectorAll('a')], i = links.indexOf(document.activeElement);
+        if (i === -1) return;
+        e.preventDefault();
+        links[(i + (e.key === 'ArrowDown' ? 1 : -1) + links.length) % links.length].focus();
+      }
+    });
+    root.addEventListener('focusout', e => { if (e.relatedTarget && !root.contains(e.relatedTarget)) close(false); });
+    document.addEventListener('pointerdown', e => { if (!root.contains(e.target)) close(false); });
+  });
+
+  // Tooltip group: one tooltip per slide's tools rises out of a button and hops to its neighbour.
+  document.querySelectorAll('.lk-tg').forEach(root => {
+    const btns = [...root.querySelectorAll('.lk-ib')], tip = root.querySelector('.lk-tg-tip');
+    const ruler = document.createElement('span');
+    ruler.className = 'lk-tg-measure'; ruler.setAttribute('aria-hidden', 'true'); root.append(ruler);
+    let current = -1, swap = 0;
+    const text = i => btns[i].dataset.tip;
+    const place = i => {
+      ruler.textContent = text(i);
+      const w = Math.ceil(ruler.offsetWidth) + 28;
+      root.style.setProperty('--tg-w', w + 'px');
+      root.style.setProperty('--tg-x', btns[i].offsetLeft + btns[i].offsetWidth / 2 - w / 2 + 'px');
+    };
+    const show = i => {
+      if (current === i) return;
+      clearTimeout(swap);
+      if (current === -1) {
+        root.classList.add('is-placing'); place(i); tip.textContent = text(i); root.offsetWidth; root.classList.remove('is-placing');
+        root.classList.add('is-open');
+      } else {
+        place(i);
+        root.classList.remove('is-hopping'); root.offsetWidth; root.classList.add('is-hopping');
+        swap = setTimeout(() => { tip.textContent = text(i); }, still.matches ? 0 : 76);   // 38 % of the 200 ms hop
+      }
+      current = i;
+    };
+    const hide = () => { clearTimeout(swap); current = -1; root.classList.remove('is-open', 'is-hopping'); };
+    btns.forEach((b, i) => {
+      b.addEventListener('pointerenter', () => show(i));
+      b.addEventListener('focus', () => show(i));
+      b.addEventListener('blur', () => { if (!root.matches(':hover')) hide(); });
+    });
+    root.addEventListener('pointerleave', () => {
+      const f = btns.indexOf(document.activeElement);
+      if (f !== -1 && btns[f].matches(':focus-visible')) show(f); else hide();
+    });
+    root.addEventListener('animationend', () => root.classList.remove('is-hopping'));
+    root.addEventListener('keydown', e => { if (e.key === 'Escape' && current !== -1) { e.stopPropagation(); hide(); } });
+  });
+})();
+</script>
 </body>
 </html>

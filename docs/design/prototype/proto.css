@@ -1,6 +1,7 @@
 /* The mock interface inside the board's frames. The board itself is kit/canvas.css.
-   .w-c is the running order (.w-c.dark: Present and the presenter window), the look the owner
-   rejected; it stays on every frame until a new look is picked. */
+   .w-c is the first look, the running order, which the owner rejected (.w-c.dark: Present and the
+   presenter window); it stays on every frame but the three new looks until one is picked.
+   Looks D, E and F (.w-d, .w-e, .w-f) are at the end of the file, each with its own block. */
 
 [data-proto-frame] {
   --sans: "Segoe UI", "Helvetica Neue", Helvetica, Arial, sans-serif;
@@ -299,3 +300,139 @@
 [data-proto-frame] .rsec h2 { padding: 26px 0 14px; font: 700 18px/1.2 var(--sans); }
 [data-proto-frame] .rsec ol { display: grid; gap: 28px; }
 [data-proto-frame] .rsec img { width: 900px; height: auto; border: 1px solid var(--edge); }
+
+/* ---------- Looks D, E and F: one Deck screen on three design-reference worlds ----------
+   Shared mechanics under .lk; each look's block below sets its world. The moving parts follow
+   design-reference components/tab-bar, dock-menu and tooltip-group, with their measured timings. */
+/* Registered so a tab bar's two edges, and a tooltip's place and width, can travel separately. */
+@property --tb-l { syntax: "<length>"; inherits: true; initial-value: 0px; }
+@property --tb-r { syntax: "<length>"; inherits: true; initial-value: 0px; }
+@property --tg-x { syntax: "<length>"; inherits: true; initial-value: 0px; }
+@property --tg-w { syntax: "<length>"; inherits: true; initial-value: 0px; }
+
+[data-proto-frame].lk { background: var(--page); }
+[data-proto-frame] .lk-in { position: absolute; inset: 0; overflow: hidden; }
+[data-proto-frame] .lk-bar { position: absolute; z-index: 3; display: flex; align-items: center; gap: 24px; }
+[data-proto-frame] .lk-name { flex: 0 1 auto; min-width: 0; display: flex; align-items: baseline; gap: 12px; white-space: nowrap; overflow: hidden; }
+[data-proto-frame] .lk-dn { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+[data-proto-frame] .lk-file { flex: none; }
+[data-proto-frame] .lk-end { margin-left: auto; display: flex; align-items: center; gap: 10px; flex: none; }
+[data-proto-frame] :is(.lk-btn, .lk-ib, .lk-tab, .lk-key, .lk-dk-toggle) { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+[data-proto-frame] .lk-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: var(--h); padding: 0 14px; white-space: nowrap; }
+[data-proto-frame] .lk-ib { display: inline-grid; place-items: center; flex: none; width: var(--h); height: var(--h); padding: 0; }
+[data-proto-frame] .lk-count { font-variant-numeric: tabular-nums; }
+[data-proto-frame] .lk-deck { position: absolute; inset: 0; overflow: auto; }
+[data-proto-frame] .lk-head { display: flex; align-items: center; gap: 24px; }
+[data-proto-frame] .lk-sum { margin-right: auto; }
+[data-proto-frame] .lk-sec { position: relative; }
+[data-proto-frame] .lk-grid { position: relative; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+[data-proto-frame] .lk-sl { display: flex; flex-direction: column; min-width: 0; }
+[data-proto-frame] .lk-pic { position: relative; display: block; }
+[data-proto-frame] .lk-pic img { width: 100%; height: auto; }
+[data-proto-frame] .lk-t { display: flex; align-items: baseline; }
+[data-proto-frame] .lk-no { flex: none; font-variant-numeric: tabular-nums; }
+/* Every title reserves three lines, so the state rows and tools of one grid row stand on one line. */
+[data-proto-frame] .lk-tt { min-height: 3lh; }
+[data-proto-frame] .lk-meta { display: flex; align-items: flex-start; gap: 12px; }
+[data-proto-frame] .lk-sts { display: grid; grid-auto-rows: var(--h); align-items: center; justify-items: start; min-width: 0; }
+[data-proto-frame] :is(.lk-st, .lk-cut) { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+[data-proto-frame] .lk-meta > .lk-cut { align-self: center; }
+[data-proto-frame] .lk-st .i, [data-proto-frame] .lk-cut .i { width: 14px; height: 14px; }
+[data-proto-frame] .lk-tools { margin-left: auto; display: flex; gap: 8px; flex: none; }
+[data-proto-frame].lk .is-cut .lk-pic::after {
+  content: ""; position: absolute; inset: 0;
+  background:
+    linear-gradient(to top right, transparent calc(50% - var(--cut-w) / 2), var(--cut) calc(50% - var(--cut-w) / 2) calc(50% + var(--cut-w) / 2), transparent calc(50% + var(--cut-w) / 2)),
+    linear-gradient(to bottom right, transparent calc(50% - var(--cut-w) / 2), var(--cut) calc(50% - var(--cut-w) / 2) calc(50% + var(--cut-w) / 2), transparent calc(50% + var(--cut-w) / 2));
+}
+[data-proto-frame].lk .is-cut .lk-tt { text-decoration: line-through; text-decoration-color: var(--cut); text-decoration-thickness: 2px; }
+[data-proto-frame] .lk-looks { position: absolute; z-index: 4; display: flex; align-items: center; }
+[data-proto-frame] .lk-key { display: inline-grid; place-items: center; }
+
+/* Tab bar: lead edge 180 ms, trail edge 280 ms, cubic-bezier(.3, .7, .2, 1). */
+[data-proto-frame] .lk-tb {
+  --tb-lead: 180ms; --tb-trail: 280ms; --tb-ease: cubic-bezier(.3, .7, .2, 1);
+  position: relative; display: inline-flex; flex: none; height: var(--h);
+  transition: --tb-l var(--tb-trail) var(--tb-ease), --tb-r var(--tb-lead) var(--tb-ease);
+}
+[data-proto-frame] .lk-tb.is-back { transition: --tb-l var(--tb-lead) var(--tb-ease), --tb-r var(--tb-trail) var(--tb-ease); }
+[data-proto-frame] .lk-tb.is-placing { transition: none; }
+[data-proto-frame] .lk-tb-pill { position: absolute; top: var(--tb-in); bottom: var(--tb-in); left: var(--tb-l); width: calc(var(--tb-r) - var(--tb-l)); pointer-events: none; }
+[data-proto-frame] .lk-tab { position: relative; display: inline-flex; align-items: center; padding: 0 14px; white-space: nowrap; transition: color 160ms linear; }
+[data-proto-frame] .lk-tb .lk-tab { height: 100%; }
+
+/* Dock menu: open 220 ms, lines 420 ms each 45 ms apart, close 360 ms after 70 ms, label roll 260 ms. */
+[data-proto-frame] .lk-dk {
+  --dk-open: 220ms; --dk-open-ease: cubic-bezier(.2, .8, .2, 1); --dk-line: 420ms; --dk-step: 45ms;
+  --dk-close: 360ms; --dk-close-delay: 70ms; --dk-close-ease: cubic-bezier(.6, 0, .3, 1);
+  --dk-fade: 200ms; --dk-roll: 260ms; --dk-ease: cubic-bezier(.22, 1, .36, 1);
+  position: relative; flex: none; width: var(--dk-w); height: var(--h);
+}
+[data-proto-frame] .lk-dk::before {
+  content: ""; position: absolute; top: 0; right: 0; box-sizing: border-box; width: var(--dk-w); height: var(--h);
+  transition: width var(--dk-close) var(--dk-close-ease) var(--dk-close-delay), height var(--dk-close) var(--dk-close-ease) var(--dk-close-delay),
+    background-color var(--dk-close) linear var(--dk-close-delay);
+}
+[data-proto-frame] .lk-dk.is-open::before {
+  width: var(--dk-open-w); height: var(--dk-h, 300px);
+  transition: width var(--dk-open) var(--dk-open-ease), height var(--dk-open) var(--dk-open-ease), background-color var(--dk-open) linear;
+}
+[data-proto-frame] .lk-dk-toggle { position: relative; z-index: 1; width: 100%; height: var(--h); padding: 0; transition: color var(--dk-close) linear var(--dk-close-delay); }
+[data-proto-frame] .lk-dk.is-open .lk-dk-toggle { transition: color var(--dk-open) linear; }
+[data-proto-frame] .lk-dk-roll { display: block; height: 20px; line-height: 20px; overflow: hidden; }
+[data-proto-frame] .lk-dk-roll span { display: block; transition: transform var(--dk-roll) var(--dk-ease); }
+[data-proto-frame] .lk-dk.is-open .lk-dk-roll span { transform: translateY(-100%); }
+[data-proto-frame] .lk-dk-body {
+  position: absolute; z-index: 1; top: var(--h); right: 0; width: var(--dk-open-w);
+  opacity: 0; visibility: hidden; transition: opacity var(--dk-fade) linear, visibility 0s var(--dk-fade);
+}
+[data-proto-frame] .lk-dk.is-open .lk-dk-body { opacity: 1; visibility: visible; transition: opacity 80ms linear, visibility 0s; }
+[data-proto-frame] .lk-dk-item { display: block; }
+[data-proto-frame] .lk-dk-mask { display: block; overflow: hidden; }
+[data-proto-frame] .lk-dk-line { display: block; transform: translateY(105%); transition: transform 0s var(--dk-fade); }
+[data-proto-frame] .lk-dk.is-open .lk-dk-line { transform: none; transition: transform var(--dk-line) var(--dk-ease) calc(110ms + var(--i) * var(--dk-step)); }
+
+/* Tooltip group: show 150 ms, hide 130 ms, hop 200 ms, cubic-bezier(.22, 1, .36, 1). */
+[data-proto-frame] .lk-tg {
+  --tg-show: 150ms; --tg-hide: 130ms; --tg-hop: 200ms; --tg-ease: cubic-bezier(.22, 1, .36, 1);
+  --tg-tip-h: 32px; --tg-lift: 8px; --tg-gap: 12px;
+  position: relative; gap: var(--tg-gap);
+  transition: --tg-x var(--tg-hop) var(--tg-ease), --tg-w var(--tg-hop) var(--tg-ease);
+}
+[data-proto-frame] .lk-tg.is-placing { transition: none; }
+/* Shapes only: the filter welds the tooltip and its button into one mass while they touch. */
+[data-proto-frame] .lk-tg-goo { position: absolute; top: -60px; left: -100px; width: calc(100% + 200px); height: calc(100% + 80px); filter: url(#f-goo); pointer-events: none; }
+[data-proto-frame] .lk-tg-goo i { position: absolute; background: var(--tg-surface); }
+[data-proto-frame] .lk-tg-btnshape { top: 60px; left: calc(100px + var(--i) * (var(--h) + var(--tg-gap))); width: var(--h); height: var(--h); border-radius: 50%; }
+[data-proto-frame] .lk-tg-tipshape {
+  top: calc(60px - var(--tg-tip-h) - var(--tg-lift)); left: calc(100px + var(--tg-x)); width: var(--tg-w); height: var(--tg-tip-h); border-radius: 16px;
+  transform: translateY(calc(var(--tg-tip-h) + var(--tg-lift))) scale(.4, .6); visibility: hidden;
+  transition: transform var(--tg-hide) var(--tg-ease), visibility 0s var(--tg-hide);
+}
+[data-proto-frame] .lk-tg.is-open .lk-tg-tipshape { transform: none; visibility: visible; transition: transform var(--tg-show) var(--tg-ease), visibility 0s; }
+[data-proto-frame] .lk-tg.is-hopping .lk-tg-tipshape { animation: lk-dip var(--tg-hop) var(--tg-ease); }
+@keyframes lk-dip { 40% { transform: translateY(calc(var(--tg-tip-h) + var(--tg-lift) - 6px)) scale(.7, .7); } }
+[data-proto-frame] .lk-tg .lk-ib { position: relative; z-index: 1; border-radius: 50%; }
+[data-proto-frame] .lk-tg-tip {
+  position: absolute; z-index: 2; top: calc(-1 * (var(--tg-tip-h) + var(--tg-lift))); left: var(--tg-x); width: var(--tg-w); height: var(--tg-tip-h);
+  line-height: var(--tg-tip-h); text-align: center; white-space: nowrap; overflow: hidden; font-size: 13px; pointer-events: none;
+  opacity: 0; filter: blur(5px); transform: translateY(14px); visibility: hidden;
+  transition: opacity 50ms linear, filter 50ms linear, transform var(--tg-hide) var(--tg-ease), visibility 0s var(--tg-hide);
+}
+[data-proto-frame] .lk-tg.is-open .lk-tg-tip { opacity: 1; filter: none; transform: none; visibility: visible; transition: opacity var(--tg-show) linear 30ms, filter var(--tg-show) linear 30ms, transform var(--tg-show) var(--tg-ease), visibility 0s; }
+[data-proto-frame] .lk-tg.is-hopping .lk-tg-tip { animation: lk-swap var(--tg-hop) linear; }
+@keyframes lk-swap { 30%, 45% { opacity: 0; filter: blur(5px); transform: translateY(12px); } }
+[data-proto-frame] .lk-tg-measure { position: absolute; visibility: hidden; white-space: nowrap; font-size: 13px; }
+
+@media (prefers-reduced-motion: reduce) {
+  [data-proto-frame] :is(.lk-tb, .lk-tb.is-back, .lk-tab, .lk-dk-roll span, .lk-dk-line, .lk-dk.is-open .lk-dk-line, .lk-tg) { transition: none; }
+  /* A pseudo-element is not allowed inside :is(), so the card gets its own rule. */
+  [data-proto-frame] .lk-dk::before, [data-proto-frame] .lk-dk.is-open::before { transition: none; }
+  [data-proto-frame] :is(.lk-dk-body, .lk-dk.is-open .lk-dk-body) { transition: opacity 80ms linear, visibility 0s; }
+  [data-proto-frame] .lk-dk-line { transform: none; }
+  [data-proto-frame] .lk-tg-goo { filter: none; }
+  [data-proto-frame] :is(.lk-tg-tipshape, .lk-tg.is-open .lk-tg-tipshape, .lk-tg-tip, .lk-tg.is-open .lk-tg-tip) { transform: none; filter: none; animation: none; transition: opacity 80ms linear, visibility 0s; }
+  [data-proto-frame] .lk-tg-tipshape { opacity: 0; }
+  [data-proto-frame] .lk-tg.is-open .lk-tg-tipshape { opacity: 1; }
+}
+
