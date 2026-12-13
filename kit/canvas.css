@@ -385,7 +385,7 @@ textarea.pres-field { height: auto; min-height: 88px; padding: 9px 16px; border-
    itself, the chosen slide's pane takes the rest. Without it the column's box gives way. */
 .pres-deck-col { display: contents; }
 .pres-split { display: flex; overflow: hidden; }
-.pres-split > .pres-deck-col { display: block; flex: none; width: 900px; overflow: hidden auto; }
+.pres-split > .pres-deck-col { display: block; flex: none; width: 900px; overflow: hidden auto; scrollbar-width: thin; }
 .pres-split .pres-titles { max-width: none; }
 /* A row is chosen by a click. Its fill reaches 16 px past the row and lies under the row's parts
    without a stacking context of its own, so the live slide's picture keeps its button and cut above it. */
@@ -406,7 +406,7 @@ textarea.pres-field { height: auto; min-height: 88px; padding: 9px 16px; border-
    outgrow it, and keeps the scroll bar's gutter either way, so the bar coming or going moves nothing. */
 .pres-pane {
   flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; padding: 24px 32px;
-  border-left: 1px solid var(--pres-rule); overflow: hidden auto; scrollbar-gutter: stable;
+  border-left: 1px solid var(--pres-rule); overflow: hidden auto; scrollbar-gutter: stable; scrollbar-width: thin;
 }
 /* One column edge: the pane's width, unless the window is too low for about 320 px of parts under the
    picture. Measured on the window: a container query would put style containment above the slides. */

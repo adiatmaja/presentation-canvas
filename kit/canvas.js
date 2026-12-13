@@ -1849,6 +1849,8 @@
     const rowOf = e => (split && !e.target.closest('.pres-tools') ? e.target.closest('.pres-row') : null);
     list.addEventListener('click', e => { const li = rowOf(e); if (li) choose(li.dataset.id); });
     list.addEventListener('dblclick', e => { const li = rowOf(e); if (li) ui.show('slide', li.dataset.id); });
+    // The second press of a double click would select the word under it, still marked on the way back from Slide.
+    list.addEventListener('mousedown', e => { if (e.detail > 1 && rowOf(e)) e.preventDefault(); });
     // The keys act on the row itself; the grip and the other tools keep their own.
     list.addEventListener('keydown', e => {
       const li = split && e.target.matches('.pres-row') ? e.target : null, by = { ArrowDown: 1, ArrowUp: -1 }[e.key];

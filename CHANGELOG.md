@@ -3,7 +3,7 @@
 Versions follow [Semantic Versioning](https://semver.org/). The public interface is the attribute
 contract in [`kit/README.md`](kit/README.md); every change to it gets a line here.
 
-## 0.4.0 (2026-12-13)
+## 0.4.0 (2026-12-14)
 
 No change to the contract.
 
