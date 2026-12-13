@@ -1,11 +1,11 @@
-/* presentation-canvas 0.3.3 | MIT | the rules are in README.md beside this file */
+/* presentation-canvas 0.3.4 | MIT | the rules are in README.md beside this file */
 (() => {
   'use strict';
 
   // ==========================================================================
   // 1. Contract
   // ==========================================================================
-  const VERSION = '0.3.3';
+  const VERSION = '0.3.4';
   const P = 'data-pres-';
   const DECK_ATTRS = ['section', 'slide', 'status', 'notes', 'title', 'exhibit', 'source', 'question', 'bleed'];
   const KIT_ATTRS = ['theme'];
