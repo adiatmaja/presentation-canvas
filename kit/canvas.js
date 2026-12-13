@@ -2181,7 +2181,7 @@
     let showing = false, printing = false;
     function wantedPreviews() {
       const want = new Map(), id = ui.current();
-      if (!showing || printing || !id || !F[id] || reviewStore.old(id) || (!ui.withReview() && mode !== 'note')) return want;
+      if (!showing || printing || !id || !F[id] || reviewStore.old(id)) return want;
       const pins = mode === 'note' ? draftPins() : reviewStore.get(id).pins, shape = shapeOf(F[id].el, pins);
       pins.forEach((p, i) => {
         const t = shape.targets[i], words = collapse(p.wording);
@@ -2223,7 +2223,7 @@
         };
         const shown = n => n && n.isConnected && f.el.contains(n) && n.getClientRects().length;
         const target = mode === 'note' ? picked : mode === 'pick' ? hovered : null;
-        if (!reviewStore.old(id) && (ui.withReview() || mode === 'note')) {
+        if (!reviewStore.old(id)) {
           const pins = mode === 'note' ? draftPins() : reviewStore.get(id).pins, shape = shapeOf(f.el, pins);
           pins.forEach((p, i) => {
             const t = shape.targets[i];
@@ -2265,12 +2265,13 @@
     let mode = 'off', hovered = null, picked = null, kind = 'comment', basePins = [], movedPins = [], at = -1, ownText = '';
     const typed = { comment: '', wording: '' };
     const clonePins = pins => pins.map(p => ({ ...p }));
-    // The slide's pins as they would be stored: the stored ones, with this element's pin given the kind chosen.
+    // The slide's pins as they would be stored: one pin carries the comment, new text and move typed on
+    // any tab, so switching tabs loses nothing; removal is kept to its own tab.
     function draftPins() {
-      const list = clonePins(kind === 'move' ? movedPins : basePins), p = list[at];
+      const list = clonePins(movedPins), p = list[at];
       if (!p) return list;
-      if (kind === 'comment') p.comment = typed.comment;
-      if (kind === 'wording' && onlyText(picked)) p.wording = ownText && collapse(typed.wording) === ownText ? '' : typed.wording;
+      p.comment = typed.comment;
+      if (onlyText(picked)) p.wording = ownText && collapse(typed.wording) === ownText ? '' : typed.wording;
       if (kind === 'remove') p.remove = true;
       return list;
     }
@@ -2622,27 +2623,35 @@
         if ((right && canR) || !canL) b++; else a--;
         right = !right;
       }
-      const shown = order.slice(a, b + 1), key = id + '|' + shown.map(o => o.id + ':' + o.s + ':' + (v.numbers.get(o.id) || 'x')).join(',');
-      if (key === filmKey) return;
-      filmKey = key;
+      const shown = order.slice(a, b + 1), key = shown.map(o => o.id + ':' + o.s + ':' + (v.numbers.get(o.id) || 'x')).join(',');
       const focused = film.contains(ui.root.activeElement);
+      if (key !== filmKey) build(shown, v);
+      filmKey = key;
+      // Stepping inside the window only moves the mark, so the thumbnails are not cloned again.
+      film.querySelectorAll('li').forEach(li => {
+        const on = li.dataset.id === id, btn = li.firstChild;
+        li.classList.toggle('pres-on', on);
+        if (on) btn.setAttribute('aria-current', 'true'); else btn.removeAttribute('aria-current');
+      });
+      if (focused) { const cur = film.querySelector('[aria-current]'); if (cur) cur.focus({ preventScroll: true }); }
+    }
+    function build(shown, v) {
       const groups = [];
       shown.forEach((o, k) => {
         if (!k || o.s !== shown[k - 1].s) groups.push(make('ol'));
         const n = v.numbers.get(o.id), title = F[o.id].title || o.id, li = make('li', n ? null : 'pres-is-cut'), btn = make('button', 'pres-sl-fb');
         btn.type = 'button';
+        li.dataset.id = o.id;
         btn.setAttribute('aria-label', (n ? 'Slide ' + n : 'Cut') + ': ' + title);
         hint(btn, (n ? n + '. ' : 'Cut: ') + title);
         const no = make('span', 'pres-sl-fn');
         if (n) no.textContent = String(n); else no.append(icon('cut'));
         btn.append(ui.picture(o.id, THUMB), no);
         btn.addEventListener('click', () => go(o.id));
-        if (o.id === id) { li.classList.add('pres-on'); btn.setAttribute('aria-current', 'true'); }
         li.append(btn);
         groups[groups.length - 1].append(li);
       });
       film.replaceChildren(...groups);
-      if (focused) { const cur = film.querySelector('[aria-current]'); if (cur) cur.focus({ preventScroll: true }); }
     }
 
     // ---------- Showing a slide, stepping, and keeping it all current ----------
