@@ -1022,7 +1022,7 @@
   let tipEl = null, tipFor = null;
   const hinted = new WeakSet();
   function showHint(el) {
-    if (!tipEl || (el.dataset.tipCut && el.scrollWidth <= el.clientWidth)) return;
+    if (!tipEl || (el.dataset.tipCut && el.scrollWidth <= el.clientWidth && el.scrollHeight <= el.clientHeight)) return;
     tipFor = el;
     tipEl.textContent = el.dataset.tip;
     const b = el.getBoundingClientRect(), w = tipEl.offsetWidth, h = tipEl.offsetHeight;
@@ -1449,6 +1449,7 @@
     let density = prefs.get('density', 'slides') === 'titles' ? 'titles' : 'slides';
     const densityTabs = tabs('Density', [['titles', 'Titles'], ['slides', 'Slides']], density, v => { density = v; prefs.set('density', v); render(); }, list.id);
     head.append(sum, shownAs.el, densityTabs.el);
+    if (!deck.ids.length) shownAs.el.hidden = densityTabs.el.hidden = true;
     const drop = make('span', 'pres-drop pres-ui');
     drop.hidden = true;
     inner.append(head, list, drop);
@@ -1530,6 +1531,7 @@
       const title = F[id].title || id, tools = toolsOf(id, view, withReview, n), sts = make('span', 'pres-sts');
       sts.append(...chipsOf(id, view, withReview));
       const no = make('span', 'pres-no', cut ? '' : String(n)), tt = make(density === 'titles' ? 'p' : 'span', 'pres-tt', title);
+      if (density !== 'titles') hint(tt, title, true);   // a grid title stops at three lines, so its row stays on one line
       let li;
       if (density === 'titles') {
         li = make('li', 'pres-row');
