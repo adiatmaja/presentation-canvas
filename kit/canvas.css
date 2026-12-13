@@ -530,7 +530,8 @@ textarea.pres-field { height: auto; min-height: 88px; padding: 9px 16px; border-
   font-size: 12px; font-weight: 600; line-height: 1; color: var(--pres-ink-2); box-shadow: inset 0 0 0 1px var(--pres-edge);
 }
 .pres-btn.pres-primary .pres-kbd { color: inherit; box-shadow: inset 0 0 0 1px currentColor; }
-.pres-btn[aria-pressed="true"] .pres-kbd { color: var(--pres-ink); }   /* 4.5:1 on the pressed fill */
+/* On the lighter hover and pressed fills the cap's ring takes the text colour, to keep 3:1. */
+.pres-btn:not(.pres-primary):hover .pres-kbd, .pres-btn[aria-pressed="true"] .pres-kbd { color: var(--pres-ink); box-shadow: inset 0 0 0 1px var(--pres-ink-2); }
 .pres-pos { margin: 0; min-width: 72px; text-align: center; font-size: 15px; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .pres-pos > b { font-weight: 600; }
 .pres-pos > span { color: var(--pres-ink-2); }
