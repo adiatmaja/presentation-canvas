@@ -6,6 +6,8 @@
 
 ![The demo deck in Deck: the slides of each section as pictures with their titles and status, and the review's notes open on the right](docs/demo.png)
 
+[Live demo](https://adiatmaja.github.io/presentation-canvas/demo/) ·
+[A broken deck, showing every fault](https://adiatmaja.github.io/presentation-canvas/demo/faults.html) ·
 [Rules for the agent](kit/README.md) · [Changelog](CHANGELOG.md)
 
 | | |
@@ -100,6 +102,7 @@ kit/              the tool: copy this folder into a project
   starter.css     the stylesheet that deck starts with: base layouts, type sizes, margins
 demo/             an invented tool library's deck, and a broken deck that shows every fault
 docs/             the design, the plan and the research behind the decisions
+index.html        the entry page of the hosted demo; a deck never needs it
 CHANGELOG.md      every change to the contract, by version
 ```
 
