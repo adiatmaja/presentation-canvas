@@ -3,6 +3,16 @@
 Versions follow [Semantic Versioning](https://semver.org/). The public interface is the attribute
 contract in [`kit/README.md`](kit/README.md); every change to it gets a line here.
 
+## 0.2.1 (2026-12-13)
+
+No change to the contract.
+
+- Deck in Slides: a row of tiles is as tall as its longest title needs. Every tile used to keep
+  room for three title lines, which left an empty band under short titles.
+- Slide: where the filmstrip cuts off on a long deck, each end says how many slides lie beyond it.
+- `kit/README.md` said Read is scaled to the window's width. It is a column as wide as the window
+  up to 1024 px.
+
 ## 0.2.0 (2026-12-13)
 
 The interface is rebuilt. The contract is unchanged: every attribute, `check()`, `review()`,
