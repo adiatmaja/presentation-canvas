@@ -1,11 +1,11 @@
-/* presentation-canvas 0.2.1 | MIT | the rules are in README.md beside this file */
+/* presentation-canvas 0.3.0 | MIT | the rules are in README.md beside this file */
 (() => {
   'use strict';
 
   // ==========================================================================
   // 1. Contract
   // ==========================================================================
-  const VERSION = '0.2.1';
+  const VERSION = '0.3.0';
   const P = 'data-pres-';
   const DECK_ATTRS = ['section', 'slide', 'status', 'notes', 'title', 'exhibit', 'source', 'question', 'bleed'];
   const KIT_ATTRS = ['theme'];
@@ -469,6 +469,15 @@
       if (entry.mark && prints.has(id) && entry.mark !== prints.get(id)) return 'slide';
       return placeIn(entry) != null && entry.seq !== deckPrint ? 'deck' : null;
     };
+    // The same deck open in another tab: its notes are taken up as it saves them, so neither tab
+    // writes over the other's.
+    window.addEventListener('storage', e => {
+      if (e.key !== KEY && e.key !== null) return;
+      let from = null;
+      try { from = JSON.parse(e.newValue); } catch { from = null; }
+      memory = table(from && typeof from === 'object' && !Array.isArray(from) ? from : {});
+      listeners.forEach(fn => fn());
+    });
     return {
       get: id => { const entry = { comment: '', approved: false, ...memory[id] }; entry.pins = keptPins(entry.pins); return entry; },
       set(id, patch) { write(id, patch); save(); },
@@ -829,6 +838,8 @@
     blank: '<rect x="2" y="3.5" width="12" height="9" fill="currentColor"/>',
     full: '<path d="M2.5 6V2.5H6M10 2.5h3.5V6M13.5 10v3.5H10M6 13.5H2.5V10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>',
     pause: '<path d="M5.5 3v10M10.5 3v10" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
+    smaller: '<path d="M2.2 12.6 5.6 3.4 9 12.6M3.5 9.4h4.2M11 8h3.8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>',
+    larger: '<path d="M2.2 12.6 5.6 3.4 9 12.6M3.5 9.4h4.2M11 8h3.8M12.9 6.1v3.8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>',
     restart: '<path d="M3 8a5 5 0 1 0 1.6-3.7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M4.4 1.8v2.8h2.8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>',
     sun: '<circle cx="8" cy="8" r="2.9" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 1.6v1.6M8 12.8v1.6M1.6 8h1.6M12.8 8h1.6M3.5 3.5l1.1 1.1M11.4 11.4l1.1 1.1M3.5 12.5l1.1-1.1M11.4 4.6l1.1-1.1" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>',
     moon: '<path d="M13.2 9.9A5.6 5.6 0 0 1 6.1 2.8a5.6 5.6 0 1 0 7.1 7.1z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>',
@@ -3075,14 +3086,25 @@
     const prevButton = keyed(pill('Previous', { icon: 'left', click: () => go(-1) }), '←');
     const nextButton = keyed(pill('Next', { after: 'right', primary: true, click: () => go(1) }), '→');
     const endButton = keyed(pill('End the presentation', { click: () => end() }), 'Esc');
-    foot.append(prevButton, nextButton, state, endButton);
+    const NOTE_PX = [18, 22, 26, 32, 40];
+    let notePx = clamp(prefs.get('notes', 1), 0, NOTE_PX.length - 1);
+    const smaller = iconButton('Smaller notes', 'smaller', () => sizeNotes(-1)), larger = iconButton('Larger notes', 'larger', () => sizeNotes(1));
+    function sizeNotes(by) {
+      notePx = clamp(notePx + by, 0, NOTE_PX.length - 1);
+      notes.style.fontSize = NOTE_PX[notePx] + 'px';
+      smaller.disabled = notePx === 0;
+      larger.disabled = notePx === NOTE_PX.length - 1;
+      if (by) prefs.set('notes', notePx);
+    }
+    sizeNotes(0);
+    foot.append(prevButton, nextButton, state, tipGroup('Notes size', [smaller, larger]), endButton);
     const lone = make('div', 'pres-pv-alone pres-ui');
     lone.append(make('p', null, 'This window shows the notes while you present: open it from Present by pressing P.'),
       pill('Open the deck', { primary: true, click: () => location.assign(location.href.split('#')[0]) }));   // no hash: a new page, not a jump
     const slides = make('div', 'pres-pv-slides');
     slides.appendChild(make('slot'));
     // A click leaves the focus where it was, so Space and Enter still move the slides.
-    if (!alone) [pause, restart, prevButton, nextButton, endButton].forEach(b => b.addEventListener('pointerdown', e => e.preventDefault()));
+    if (!alone) [pause, restart, prevButton, nextButton, smaller, larger, endButton].forEach(b => b.addEventListener('pointerdown', e => e.preventDefault()));
     // Alone, the slides still lie in the page, hidden and parked small, so the check can measure them.
     if (alone) shell.append(bar, lone, slides, defs);
     else shell.append(bar, main, foot, slides, defs);

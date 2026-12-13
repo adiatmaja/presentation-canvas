@@ -1,4 +1,4 @@
-/* presentation-canvas 0.2.1 | MIT */
+/* presentation-canvas 0.3.0 | MIT */
 
 /* ========================================================================== */
 /* A. Slides in the page */
@@ -566,9 +566,10 @@ textarea.pres-field { height: auto; min-height: 88px; padding: 9px 16px; border-
   display: flex; align-items: center; gap: 16px; padding: 6px 6px 6px 20px; border-radius: 24px; font-weight: 500; box-shadow: var(--pres-shade);
 }
 
-/* Read: every slide down one page, numbered, section by section, up to the board's width. */
+/* Read: every slide down one page, numbered, section by section. A slide grows until one whole slide
+   and the gap to the next fill a page of the Page Down key: the window less the 64 px bar and 80 px. */
 .pres-read-in { padding: 8px 32px 72px; }
-.pres-read-sec { width: min(100%, 1024px); margin: 32px auto 0; }
+.pres-read-sec { width: min(100%, max(1024px, (100vh - 176px) * 16 / 9 + 64px)); margin: 32px auto 0; }
 .pres-read-sec > h2 { display: flex; align-items: center; min-height: 32px; margin: 0 0 20px; font-size: 24px; font-weight: 500; line-height: 1.2; letter-spacing: -.03em; overflow-wrap: anywhere; }
 .pres-read-list { display: grid; gap: 32px; }
 .pres-read-list > li { display: grid; grid-template-columns: 48px minmax(0, 1fr); column-gap: 16px; }
@@ -607,6 +608,7 @@ textarea.pres-field { height: auto; min-height: 88px; padding: 9px 16px; border-
 .pres-pv-f { grid-row: 3; display: flex; align-items: center; gap: 12px; min-width: 0; padding: 0 24px; border-top: 1px solid var(--pres-rule); }
 .pres-pv-state { flex: 1; min-width: 0; margin: 0 4px; font-size: 14px; line-height: 1.35; font-weight: 600; color: var(--pres-err); }
 .pres-pv-state.pres-pv-typed { color: var(--pres-ink); }
+.pres-pv-f > .pres-tg { flex: none; margin-right: 12px; }
 .pres-pv-alone { grid-row: 2 / 4; display: grid; place-content: center; justify-items: center; gap: 24px; padding: 24px; text-align: center; }
 .pres-pv-alone > p { margin: 0; max-width: 36em; font-size: 17px; }
 .pres-pv-slides { position: absolute; inset: 0; z-index: 1; display: block; pointer-events: none; }
