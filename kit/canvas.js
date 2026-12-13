@@ -477,6 +477,8 @@
       old: id => !!why(id),
       all: () => table(JSON.parse(JSON.stringify(memory))),
       clear() { memory = table({}); save(); },
+      // Puts back a value all() gave, stamps and all, so an undo never confirms a held-back entry.
+      restore(from) { memory = table(JSON.parse(JSON.stringify(from || {}))); save(); },
       onChange(fn) { listeners.push(fn); },
     };
   })();
@@ -1758,31 +1760,243 @@
   // ==========================================================================
   // The bar calls trays.check, trays.review, trays.share and trays.pdf with the button pressed.
   region('trays', ui => {
-    let opener = null;
+    const { deck, F } = ui;
+    let opener = null, live = null;   // live: the open tray's redraw
     function toggle(name, button, build) {
       if (ui.trayName() === name) { ui.tray(null); button.focus(); return; }
       opener = button;
-      const t = build(() => { ui.tray(null); if (opener) opener.focus(); });
+      const close = () => { ui.tray(null); if (opener && opener.isConnected) opener.focus(); };
+      const t = build(close);
+      t.el.addEventListener('keydown', e => { if (e.key === 'Escape' && !e.defaultPrevented) { e.stopPropagation(); close(); } });
       ui.tray(name, t.el);
+      live = t.redraw;
       ui.layout();
-      t.close.focus();
+      // The focus goes to the tray's heading: on Close, its tooltip would lie over the first row.
+      const heading = t.head.querySelector('h2');
+      heading.tabIndex = -1;
+      heading.focus({ preventScroll: true });
     }
-    function check(button) {
-      toggle('check', button, close => {
-        const t = trayShell('The check', { onClose: close }), list = checked.list();
-        t.line.textContent = list.length ? count(list.length, 'fault') : 'No faults';
-        t.body.append(make('p', 'pres-stub', list.length ? list.map(f => (f.slide ? f.slide + ': ' : '') + f.message).join('\n') : 'The deck keeps every rule the check knows.'));
+    ui.on('tray', name => { if (!name) live = null; });
+    // The review tray's footer: the hint, the copied notice, or the cleared notice with Undo (the
+    // review it puts back). Any other change to the review ends the last two.
+    let foot = 'hint', cleared = null, quiet = false;
+    ui.on('review', () => { if (!quiet) { foot = 'hint'; cleared = null; } });
+    ['review', 'view', 'check'].forEach(type => ui.on(type, () => { if (live) live(type); }));
+    // Read is for someone sent the link and Present covers everything: no tray stays behind them.
+    ui.on('screen', name => { if (ui.trayName() && (name === 'read' || name === 'present')) ui.tray(null); });
+
+    const cut40 = text => (text.length > 40 ? text.slice(0, 39) + '…' : text);
+    const titleOf = id => (F[id] ? F[id].title || id : id);
+    // An element as a person names it: by its part in the contract, else by what it is.
+    const PARTS = [['title', 'Title'], ['source', 'Source line'], ['exhibit', 'Exhibit']];
+    const TAGS = { p: 'Paragraph', li: 'List item', ul: 'List', ol: 'List', img: 'Picture', figure: 'Figure', figcaption: 'Caption', table: 'Table', tr: 'Table row', blockquote: 'Quote', svg: 'Drawing', a: 'Link', span: 'Text' };
+    function partName(tag, el) {
+      const part = el && PARTS.find(([a]) => el.hasAttribute(P + a));
+      if (part) return part[1];
+      if (/^h[1-6]$/.test(tag)) return 'Heading';
+      return TAGS[tag] || (tag ? tag.charAt(0).toUpperCase() + tag.slice(1) : 'Element');
+    }
+    // What a note does, in the words the board uses: "Cut", "Moved before 8, ...", "Comment: ...".
+    function noteWhat(note, view) {
+      const slideEl = F[note.id] && F[note.id].el;
+      if (note.kind === 'cut') return 'Cut';
+      if (note.kind === 'approval') return 'Approved';
+      if (note.kind === 'comment') return 'Comment: ' + note.text;
+      if (note.kind === 'move') {
+        const to = note.to;
+        if (!to) return 'Moved';
+        if (!to.id) return 'Moved into section "' + deck.sections[to.section].name + '"';
+        const n = view.numbers.get(to.id);
+        return 'Moved ' + to.side + ' ' + (n ? n + ', ' : '') + '"' + cut40(titleOf(to.id)) + '"';
+      }
+      const pin = note.pin, el = slideEl && pinTarget(pin, slideEl), parts = [];
+      if (collapse(pin.comment)) parts.push('comment: ' + collapse(pin.comment));
+      if (pin.remove) parts.push('removed');
+      else {
+        const pins = reviewStore.get(note.id).pins, shape = el && asFile(() => shapeOf(slideEl, pins));
+        const to = el && placeIn(pin) != null && asFile(() => movedTo(el, shape));
+        if (to) parts.push('moved ' + to.side + ' ' + partName(to.el.localName, to.el).toLowerCase() + ' "' + asFile(() => quoteOf(to.el)) + '"');
+        if (collapse(pin.wording)) parts.push('new text: ' + collapse(pin.wording));
+      }
+      return partName(pin.tag, el) + (parts.length ? ', ' + parts.join('; ') : ' "' + pin.quote + '"');
+    }
+    // The stored value without one note. Written back as it was stamped, so a held-back slide's
+    // other notes stay held back.
+    function withoutNote(note) {
+      const all = reviewStore.all(), e = all[note.id];
+      if (!e) return;
+      if (note.kind === 'cut') delete e.remove;
+      if (note.kind === 'approval') e.approved = false;
+      if (note.kind === 'comment') e.comment = '';
+      if (note.kind === 'move') { delete e.place; delete e.seq; }
+      if (note.kind === 'element') { const pins = keptPins(e.pins); pins.splice(note.index, 1); e.pins = pins; }
+      if (!collapse(e.comment) && !e.approved && !keptPins(e.pins).length && e.remove !== true && placeIn(e) == null) delete all[note.id];
+      reviewStore.restore(all);
+    }
+
+    // ---------- The review tray ----------
+    function review(button) {
+      toggle('review', button, close => {
+        const t = trayShell('Review', { onClose: close });
+        relabel(t.close, 'Close the review');
+        const list = make('ol', 'pres-notes'), empty = make('div', 'pres-nt-empty');
+        empty.append(make('p', null, 'The review is empty.'),
+          make('p', null, 'Cut or move a slide in Deck, or open a slide to approve it, comment on it or add a note on one of its elements.'));
+        t.body.append(list, empty);
+        const slot = make('div', 'pres-rv-slot'), hintLine = make('p', 'pres-rv-hint', 'Copy it and paste it to the agent. The file changes only when the agent applies it.');
+        const notice = make('p', 'pres-rv-notice'), noticeWords = make('span');
+        notice.append(icon('check'), noticeWords);
+        slot.append(hintLine, notice);
+        const copy = pill('Copy review', { icon: 'copy' }), clear = pill(null, { icon: 'close' }), clearWords = make('span', null, 'Clear review');
+        clear.append(clearWords);
+        const btns = make('div', 'pres-rv-btns');
+        btns.append(copy, clear);
+        t.foot.append(slot, btns);
+        if (!cleared) foot = 'hint';
+
+        copy.addEventListener('click', () => copyOut(copy, reviewText(), 'review').then(done => {
+          if (!done) return;
+          foot = 'copied';
+          redraw();
+          ui.say('Review copied');
+        }));
+        clear.addEventListener('click', () => {
+          const back = cleared;
+          if (!back) clear.style.minWidth = clear.getBoundingClientRect().width + 'px';   // Undo takes Clear's place at Clear's width
+          cleared = back ? null : reviewStore.all();
+          foot = back ? 'hint' : 'cleared';
+          quiet = true;
+          if (back) reviewStore.restore(back); else reviewStore.clear();
+          quiet = false;
+          redraw();
+          ui.say(back ? 'Review put back' : 'Review cleared');
+        });
+
+        function row(note, view, i) {
+          const li = make('li', 'pres-nt' + (note.held ? ' pres-nt-held' : '')), name = titleOf(note.id);
+          const n = view.numbers.get(note.id);
+          const text = make('p', 'pres-nt-t');
+          text.append(make('span', 'pres-nt-title', name),
+            make('span', 'pres-nt-what', (F[note.id] ? '' : 'No longer in the deck. ') + noteWhat(note, view)));
+          const main = make('div', 'pres-nt-main');
+          main.append(text);
+          const where = n ? 'slide ' + n : '"' + cut40(name) + '"';
+          const buttons = [];
+          if (note.held) {
+            const changed = note.held === 'slide' ? 'the slide changed' : 'the deck\'s order changed';
+            const mark = chip('warn', 'Held back', 'warning');
+            hint(mark, 'Written before ' + changed + ', so it is left out of Copy review until you confirm it.');
+            mark.tabIndex = 0;   // its reason is in its tooltip, so it is reached by the keyboard too
+            main.append(mark);
+            buttons.push(iconButton('Confirm the held-back notes on ' + where, 'check', () => {
+              reviewStore.set(note.id, {});   // a write stamps the entry with the slide and the deck as they are now
+              ui.say('Notes confirmed');
+              focusRow(i);
+            }, 'Still applies: confirm'));
+          }
+          buttons.push(iconButton('Undo this note on ' + where, 'undo', () => {
+            withoutNote(note);
+            ui.say('Note undone');
+            focusRow(i);
+          }, 'Undo this note'));
+          li.append(make('span', 'pres-nt-no', n ? String(n) : ''), main, tipGroup('Note', buttons));
+          return li;
+        }
+        // After a row goes, the focus goes to the row now in its place, else the one before, else the heading.
+        function focusRow(i) {
+          const rows = list.children, at = rows[Math.min(i, rows.length - 1)];
+          const b = at && at.querySelector('.pres-ib:last-of-type');
+          (b || t.head.querySelector('h2')).focus();
+        }
+        function redraw() {
+          const view = ui.view(), notes = ui.notes(), held = notes.filter(x => x.held).length, sent = notes.length - held;
+          const top = t.body.scrollTop;
+          list.replaceChildren(...notes.map((note, i) => row(note, view, i)));
+          list.hidden = !notes.length;
+          empty.hidden = !!notes.length;
+          t.line.textContent = notes.length ? count(sent, 'note') + ' for the agent' + (held ? ', ' + held + ' held back' : '') : '';
+          t.body.scrollTop = top;
+          hintLine.hidden = foot !== 'hint';
+          notice.hidden = foot === 'hint';
+          noticeWords.textContent = foot === 'copied' ? 'Copied. Paste it to the agent; the review stays here until you clear it.'
+            : 'The review is cleared. Undo brings every note back.';
+          copy.disabled = !sent;
+          clear.disabled = !cleared && !Object.keys(reviewStore.all()).length;
+          clear.firstChild.replaceWith(icon(cleared ? 'undo' : 'close'));
+          clearWords.textContent = cleared ? 'Undo' : 'Clear review';
+          clear.setAttribute('aria-label', cleared ? 'Undo the clear: put every note back' : 'Clear review');
+          if (!cleared) clear.style.minWidth = '';
+        }
+        t.redraw = redraw;
+        redraw();
         return t;
       });
     }
-    function review(button) {
-      toggle('review', button, close => {
-        const t = trayShell('Review', { onClose: close }), n = ui.notes().filter(x => !x.held).length;
-        t.line.textContent = n ? count(n, 'note') : '';
-        t.body.append(make('p', 'pres-stub', reviewText()));
-        const copy = pill('Copy review', { icon: 'copy', primary: true });
-        copy.addEventListener('click', () => copyOut(copy, reviewText(), 'review').then(done => { if (done) ui.say('Review copied'); }));
-        t.foot.append(copy);
+
+    // ---------- The check tray ----------
+    function check(button) {
+      toggle('check', button, close => {
+        const t = trayShell('The check', { onClose: close });
+        t.el.classList.add('pres-check-tray');
+        relabel(t.close, 'Close the check');
+        let drawn = '';
+        function group(id, faults, view) {
+          const li = make('li', 'pres-fg' + (id ? '' : ' pres-fg-deck')), body = make('div');
+          const n = id && view.numbers.get(id);
+          let title = 'The deck';
+          if (id && F[id]) title = titleOf(id);
+          else if (id) {
+            const el = document.getElementById(id), tEl = el && el.querySelector(sel('title'));
+            title = (tEl && collapse(fileText(tEl))) || id;
+          }
+          const head = make('p', 'pres-fg-h');
+          head.append(make('span', 'pres-fg-no', n ? String(n) : ''), make('span', 'pres-fg-title', title));
+          const ul = make('ul', 'pres-ck-fl');
+          faults.forEach(f => {
+            const item = make('li'), err = f.level === 'error', lv = make('span', 'pres-lv pres-' + (err ? 'err' : 'warn'));
+            lv.append(icon(f.level), err ? 'Error' : 'Warning');
+            const words = make('span');
+            // The check writes a selector between backticks; it is set apart as code.
+            f.message.split('`').forEach((part, k) => words.append(k % 2 ? make('code', 'pres-ck-code', part) : part));
+            item.append(lv, words);
+            ul.append(item);
+          });
+          body.append(head, ul);
+          if (!id) { li.append(body); return li; }
+          const pic = make('span', 'pres-fg-pic');
+          if (F[id]) pic.append(ui.picture(id, 96));
+          li.append(pic, body);
+          // A slide the deck does not list (outside every section) has nowhere to open.
+          if (F[id]) li.append(tipGroup('Slide', [iconButton('Open ' + (n ? 'slide ' + n : '"' + cut40(title) + '"') + ' in Slide', 'right', () => {
+            ui.tray(null);
+            ui.show('slide', id);
+          }, 'Open the slide')]));
+          return li;
+        }
+        function redraw() {
+          const list = checked.list(), view = ui.view();
+          const key = JSON.stringify([list, view.order, [...view.numbers]]);
+          if (key === drawn) return;
+          drawn = key;
+          const groups = new Map([[null, []]]);
+          const slidesInPage = [...document.querySelectorAll(sel('slide'))].map(el => el.id);
+          const unlisted = [...new Set(list.map(f => f.slide).filter(id => id && !F[id]))].sort((a, b) => slidesInPage.indexOf(a) - slidesInPage.indexOf(b));
+          unlisted.concat(view.order.filter(x => typeof x === 'string')).forEach(id => groups.set(id, []));
+          list.forEach(f => (groups.get(f.slide && groups.has(f.slide) ? f.slide : null)).push(f));
+          const top = t.body.scrollTop;
+          if (!list.length) {
+            const clean = make('p', 'pres-ck-clean');
+            clean.append(icon('ok'), make('span', null, 'No faults. The deck keeps every rule the check knows.'));
+            t.body.replaceChildren(clean);
+          } else {
+            const ol = make('ol', 'pres-fgs');
+            groups.forEach((faults, id) => { if (faults.length) ol.append(group(id, faults, view)); });
+            t.body.replaceChildren(make('p', 'pres-ck-intro', 'Correct each error; correct or confirm each warning.'), ol);
+          }
+          t.body.scrollTop = top;
+        }
+        t.redraw = redraw;
+        redraw();
         return t;
       });
     }
@@ -1798,36 +2012,100 @@
       popover(anchor, box);
       requestAnimationFrame(() => setTimeout(() => window.print()));   // after the box is painted
     }
-    function share(button) {
-      const menu = make('div');
+    // Share: a menu button (WAI-ARIA APG, docs/research/accessibility-patterns.md). The menu lies
+    // under the button's right edge; what an item copied is told in a box at the same place.
+    let menuOpen = null;
+    function told(anchor, heading, words) {
+      const box = make('div', 'pres-top-ask');
+      box.append(make('div', 'pres-heading', heading), make('p', 'pres-top-text', words));
+      popover(anchor, box);
+      underRight(anchor, box.parentElement);
+    }
+    function underRight(anchor, box) {
+      if (!box || !box.isConnected) return;
+      const a = anchor.getBoundingClientRect();
+      box.style.left = clamp(a.right - box.offsetWidth, 8, Math.max(8, window.innerWidth - box.offsetWidth - 8)) + 'px';
+      box.style.top = a.bottom + 12 + 'px';
+      box.classList.add('pres-under-right');
+    }
+    function share(button, last) {
+      if (openPopover && openPopover !== menuOpen) openPopover.close();   // a box an item opened gives way to the menu
+      const menu = make('div', 'pres-share-menu');
+      menu.id = 'pres-share-menu';
       menu.setAttribute('role', 'menu');
       menu.setAttribute('aria-label', 'Share');
-      const close = () => { if (openPopover) openPopover.close(); };
+      const close = () => { if (menuOpen) menuOpen.close(); };
+      const fromFile = location.protocol === 'file:';
       const items = [
-        menuItem('read', 'Read', 'The deck as one page, for someone you send the link to.', () => { close(); ui.show('read'); }),
+        menuItem('read', 'Read', 'The deck as one page, for someone you send the link to.', () => { close(); ui.tray(null); ui.show('read'); }),
         menuItem('link', 'Copy the link to Read', 'To paste into a message or an email.', () => {
           close();
-          copyOut(button, location.href.split('#')[0] + '#read', 'link').then(done => { if (done) ui.say('Link copied'); });
+          copyOut(button, location.href.split('#')[0] + '#read', 'link').then(done => {
+            if (!done) return;
+            ui.say('Link copied');
+            told(button, 'Link copied', fromFile
+              ? 'It names a file on this computer, so it opens only here. To share the deck, send its folder instead.'
+              : 'Whoever opens it reads the deck as one page.');
+          });
         }),
-        menuItem('pdf', 'Save as PDF', 'One slide per page, as the file is written.', () => { close(); pdf(button); }),
+        // Only Chromium-based browsers expose userAgentData, and only they save the page at the slide's size.
+        menuItem('pdf', 'Save as PDF', 'One slide per page, as the file is written.' + (navigator.userAgentData ? '' : ' The page size holds in Chrome and Edge only.'), () => { close(); pdf(button); }),
         menuItem('outline', 'Copy outline', 'The deck as Markdown, for a second reader.', () => {
           close();
-          copyOut(button, outlineText(), 'outline').then(done => { if (done) ui.say('Outline copied'); });
+          copyOut(button, outlineText(), 'outline').then(done => {
+            if (!done) return;
+            ui.say('Outline copied');
+            told(button, 'Outline copied', 'The deck as Markdown, slide by slide, ready to paste for a second reader.');
+          });
         }),
       ];
-      items.forEach(b => b.setAttribute('role', 'menuitem'));
+      items.forEach(b => { b.setAttribute('role', 'menuitem'); b.tabIndex = -1; });
       menu.append(...items);
       const open = popover(button, menu);
-      button.setAttribute('aria-expanded', String(openPopover === open));
+      if (openPopover !== open) { menuOpen = null; return; }   // Share pressed while its menu was open: it closed
+      menuOpen = open;
+      underRight(button, menu.parentElement);
+      button.setAttribute('aria-expanded', 'true');
+      button.setAttribute('aria-controls', menu.id);
       const was = open.close;
-      open.close = () => { was(); button.setAttribute('aria-expanded', 'false'); };
+      open.close = () => {
+        was();
+        if (menuOpen === open) menuOpen = null;
+        button.setAttribute('aria-expanded', 'false');
+        button.removeAttribute('aria-controls');
+      };
+      if (last) items[items.length - 1].focus({ preventScroll: true });
       menu.addEventListener('keydown', e => {
-        const i = items.indexOf(ui.root.activeElement), to = { ArrowDown: i + 1, ArrowUp: i - 1, Home: 0, End: items.length - 1 }[e.key];
+        const i = items.indexOf(ui.root.activeElement), n = items.length;
+        if (e.key === 'Tab') {
+          // Tab closes the menu and moves on from Share, as if the focus had never left it.
+          e.preventDefault();
+          open.close();
+          const all = [...ui.bar.querySelectorAll('button, [tabindex="0"]')].filter(b => !b.disabled && b.getClientRects().length && b.tabIndex >= 0);
+          const next = all[all.indexOf(button) + (e.shiftKey ? -1 : 1)];
+          (next || button).focus();
+          return;
+        }
+        let to = { ArrowDown: i + 1, ArrowUp: i - 1, Home: 0, End: n - 1 }[e.key];
+        if (to === undefined && e.key.length === 1 && /\S/.test(e.key)) {
+          const k = e.key.toLowerCase();
+          for (let s = 1; s <= n && to === undefined; s++) if (items[(i + s) % n].textContent.trim().toLowerCase().startsWith(k)) to = i + s;
+        }
         if (to === undefined) return;
         e.preventDefault();
-        items[(to + items.length) % items.length].focus();
+        items[(to + n) % n].focus();
       });
     }
+    // The arrows on Share open its menu too: Down at the first item, Up at the last.
+    ui.on('ready', () => {
+      const button = ui.bar.querySelector('[aria-haspopup="menu"]');
+      if (button) button.addEventListener('keydown', e => {
+        if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+        e.preventDefault();
+        if (menuOpen) menuOpen.close();
+        share(button, e.key === 'ArrowUp');
+      });
+    });
     return { check, review, share, pdf };
   });
 
