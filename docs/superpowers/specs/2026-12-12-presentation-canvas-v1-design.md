@@ -494,5 +494,12 @@ put them to the owner beside the 1320 px limit the board draws. The owner's choi
 way: "back to narrow single list. what about when clicking an entry, it will open the slide in the
 right side? so it opens the entry details." So Titles is one list no wider than 1320 px, as on the
 board, with every part of a row centred. The second sentence is a proposal for the empty side of a
-wide window: a slide's details beside the list. It is not designed or built; it starts with a
-prototype the owner approves.
+wide window: a slide's details beside the list. It is drawn as a proposal in
+`docs/design/prototype/titles-detail.html` (open it from a file and press Play) and is not approved
+or built. The owner's part of it is the slide beside the list on a click. The rest are calls open to
+the owner: the pane only in Titles and only on a window of about 1600 px or more with no tray open;
+a list of 900 px beside it; what the pane holds (the picture, number, title and status, then the
+notes, source line, open question, check and review, read only); a click or the arrow keys choose,
+and Enter, a double click or Open in Slide open Slide; a slide is always chosen; the pane scrolls by
+itself when the notes outgrow it. Not drawn: the check's faults in the pane, and the window with a
+tray open.
