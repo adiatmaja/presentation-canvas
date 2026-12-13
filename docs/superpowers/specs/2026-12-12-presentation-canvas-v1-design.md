@@ -1,9 +1,11 @@
 # presentation-canvas: design of the first version
 
-Status: the owner said "build the presentation-canvas" on 2026-12-12, after reading the approach.
-The open question below was not answered, so this document's own answer stands until it is. The
-owner then asked for a re-check of the core features against paid tools; what that changed is in
-"What people pay for". The plan is `docs/superpowers/plans/2026-12-12-presentation-canvas-v1.md`.
+Status: the owner said "build the presentation-canvas" on 2026-12-12. The first build's interface was
+rejected and designed again as a prototype, which the owner approved on 2026-12-13 ("The go-ahead").
+"The canvas" below describes that approved design. The open question below was not answered, so
+this document's own answer stands until it is. What the re-check against paid tools changed is in
+"What people pay for". Plans: `docs/superpowers/plans/2026-12-12-presentation-canvas-v1.md` (the
+first build) and `docs/superpowers/plans/2026-12-13-interface-f.md` (the approved interface).
 
 ## Intent
 
@@ -136,7 +138,7 @@ line in `CHANGELOG.md`. Anything else that starts with `data-pres-` is reported 
 |---|---|
 | `<title>` | The deck's name in the top bar |
 | `<html lang>` | The deck's language; the check reads it for the word "and". Two languages are covered: English ("and") and Indonesian ("dan"). In any other language that one rule is skipped |
-| `<div data-pres-section="Name">` | A section: a row of the canvas and a group in the storyline. Every slide sits inside one |
+| `<div data-pres-section="Name">` | A section: a group of slides in Deck and a chapter of the storyline. Every slide sits inside one |
 
 **On a slide**
 
@@ -176,31 +178,82 @@ build spec.
 
 ## The canvas
 
-Built by the kit around the deck's slides; the deck page holds none of it. Its look, controls and
-motion are prototype-canvas's, so the two tools read as one family.
+Built by the kit around the deck's slides; the deck page holds none of it. **The approved design is
+the prototype board** `docs/design/prototype/index.html` (frozen, `docs/approved-surfaces.md`): where
+this section and the board differ on what a screen looks like, the board wins. This section adds
+what a still board cannot show.
 
-- **Top bar**: the deck's name, Canvas, Present and Read, the markers switch, the theme switch, zoom with
-  "fit", the check badge, "Copy review", and "Save as PDF".
-- **Left panel, the storyline**: the sections and, under each, the numbered titles of its slides
-  with their status marks. Read top to bottom it is the deck's argument. Clicking a title goes to
-  the slide.
-- **The board**: each section is a row of slides in document order, wrapping after six. Each slide
-  carries its number and title above it. Pan, zoom, fit and the keys are prototype-canvas's.
-- **Right panel**, for the selected slide: its title with the word count, section and status; its
-  faults; its notes; its source line; open questions; the comments on single elements; then the
-  review box. With no slide selected: the deck's name, its slides by status, "Copy outline".
-- **Present**: one slide scaled to the window. Arrow keys, Space, Home and End move; a number and
-  Enter jumps to that slide; `B` blanks the screen; `F` is full screen; `P` opens the presenter window (the current slide, the next slide, the notes, a clock and
-  the time elapsed), kept in step with the main window; Escape returns to the canvas.
-- **Save as PDF**: opens the browser's print with the page set to the slide's size, one slide per
-  page, the canvas's interface left out. Reliable in Chrome and Edge only
-  (`docs/research/contract-and-export.md`); the kit says so beside the button in other browsers.
-- **Read**: every slide down one page, scaled to the window's width, with none of the review's
-  tools: the view for someone who was sent the link. The owner's earlier deck engine grew the same
-  view, and reveal.js calls it "the format best suited for consumption".
-- **Links**: `deck.html#slide-id` opens the canvas with that slide selected;
-  `deck.html#present:slide-id` opens Present on it; `deck.html#read` opens the reading view, and
-  `deck.html#read:slide-id` opens it at that slide.
+**The look** is styling F on a plain ground: the light and dark theme of prototype-canvas with no
+drawn background; borderless pills and round icon buttons 36 px high in Albert Sans; a chosen pill
+that slides inside its switch, with a thin ring; one tooltip per group of icon buttons that hops to
+its neighbour; neutral grey fills one step off the ground; orange for the Review count, an open
+question, a cut and the focus ring; green only for Approved; Present as the one inverted pill. The
+bar is docked to the top edge. The kit ships one font file, `AlbertSans.woff2` (SIL Open Font
+License), beside `canvas.css`; without it the interface falls back to the system face. Present and
+the presenter window are always dark.
+
+**The screens**
+
+- **The bar**, on every owner screen: the deck's name and file; the switch Deck / Slide; the check
+  ("No faults", or its counts); Review with the number of notes; Share; the theme button; Present.
+- **Deck**, where the owner starts: every slide, section by section, in two densities. *Slides*: a
+  grid of slide pictures large enough to judge, each with its number, title, status and two tools.
+  *Titles*: the titles in order, set to read as sentences, each with its status and a small picture;
+  this is the storyline. A second switch shows the deck *with your review* or *as the file is*.
+- **Slide**: one slide as large as the window allows; beside it its notes, source line, open
+  question and what the check found on it; under it Approve, Note on an element and a comment for
+  the agent; a filmstrip of the deck with the sections as gaps.
+- **A note on one element**: with the tool on, a click on the slide picks the element under the
+  pointer and rings it; the row under the slide names it and offers the four kinds of note the
+  review knows (a comment, new text, remove, move among its siblings). New text shows at once on
+  the slide, in place, inside a dashed orange edge.
+- **The review tray**, beside the deck: what the review holds, each note with its own undo, then
+  Copy review and Clear review. Clear review empties it and offers Undo in its place.
+- **The check tray**, beside the deck: every fault in the check's own words, grouped by slide in
+  the deck's order, faults of the whole deck first. The arrow on a group opens its slide.
+- **Share**: a menu with the ways the deck leaves the owner's hands: Read, Copy the link to Read,
+  Save as PDF, Copy outline. Copy review is not here: it goes to the agent.
+- **Present**: the slide and nothing else, on black. A strip at the foot shows when the pointer
+  moves and goes after two seconds still; each control shows its key. Arrow keys, Space, Home and
+  End move; a number and Enter jumps to that slide; `B` blanks the screen; `F` is full screen; `P`
+  opens the presenter window; Escape ends.
+- **The presenter window**: the slide on the screen, the next slide, the notes large enough to read
+  at arm's length, a clock and the time elapsed with pause, kept in step with Present. Opened by
+  its address with no Present behind it, it says so and offers one button, Open the deck.
+- **Read**: every slide down one page, numbered, section by section, as wide as the window allows
+  up to a comfortable size, with Save as PDF and Present and none of the owner's tools. It shows
+  the file as written. reveal.js calls the same view "the format best suited for consumption".
+- **Save as PDF**: the browser's print with the page set to the slide's size, one slide per page,
+  the interface left out, the file as written. Reliable in Chrome and Edge only
+  (`docs/research/contract-and-export.md`); the kit says so beside the action in other browsers.
+
+**The owner's ruling on scrolling, 2026-12-13**: "dont make the page able to be scrolled
+horizontally." No screen and no area inside one scrolls sideways. In the kit this is measured, not
+hidden: on every screen `scrollWidth` is no larger than `clientWidth` for the page and for each
+scroll area, at window widths 1024, 1366, 1920 and 2560 (Read and Present also at 360). The
+owner's screens are designed for windows 1024 px wide and up.
+
+**What the board does not draw; the session's calls, open to the owner**
+
+| Case | What the kit does |
+|---|---|
+| Slide numbers | With the review, a cut slide carries no number and the slides after it close up (the rule the review text already uses). The cut slide stays in its place, struck through, with Undo the cut |
+| Drag to move | The grip moves a slide by pointer drag, within a section or into another, in both densities; with the grip focused the arrow keys move it one place. A move is a review note, shown at once with Undo the move |
+| Cut | The scissors make a review note; the slide is struck in place and its tools give way to Undo the cut |
+| A tool used while the deck shows "as the file is" | The note is added and the switch goes to "with your review", so its result shows |
+| Approve | Toggles the owner's approval of the slide in the review; the slide reads "Approved by you" until the agent sets the status in the file |
+| Previous and next in Slide | Step through every slide in the review's order, cut ones included, so a cut can be looked at and undone. Present skips cut slides |
+| Present, which order | Started from Deck or Slide: the deck as the review leaves it. Started from Read, or opened by a link: the file as written. The presenter window's next slide follows the same order |
+| An empty review | Review shows no number, in a slot that keeps its width; the tray says the review is empty and how a note is made; Copy review and Clear review cannot be pressed |
+| A long deck | Deck and the trays scroll down. The filmstrip in Slide shows the slides that fit around the current one and is moved by the arrows and keys, never by a sideways scroll |
+| A long title or deck name | A title wraps; the deck's name in the bar is cut with an ellipsis and read in full from its tooltip |
+| A tooltip near an edge | Stays inside its area: moved left at the right edge, opened downward under the top edge |
+| Share while open | Escape, a click outside or Share again closes it |
+
+**Links**: `deck.html` opens Deck; `deck.html#slide-id` opens Slide on that slide;
+`deck.html#present:slide-id` opens Present on it; `deck.html#read` opens Read, and
+`deck.html#read:slide-id` opens it at that slide. The density, the review or file switch and the
+theme are remembered in the browser, not in the link.
 
 ## The check
 
@@ -234,13 +287,12 @@ demo deck must list none.
 
 ## The review
 
-As in prototype-canvas, with the same text, so an agent learns one form. For the selected slide: a
-comment box, "Approve this slide", and "Comment on an element" (a comment, a new text, remove, or
-move among its siblings, each previewed while Markers is on). New here: a slide itself can be marked
-`remove`, or `move before` or `move after` a slide the review leaves in place (`move into section`
-when the section it goes to has none), and the canvas and the storyline show the
-deck in that order while Markers is on. That is how a deck is cut from 22 slides to 12 before the
-agent touches the file.
+As in prototype-canvas, with the same text, so an agent learns one form. On a slide: a comment for
+the agent, Approve, and Note on an element (a comment, a new text, remove, or move among its
+siblings, each shown on the slide at once). New here: a slide itself can be marked `remove`, or
+`move before` or `move after` a slide the review leaves in place (`move into section` when the
+section it goes to has none), and Deck shows the deck in that order under "with your review". That
+is how a deck is cut from 22 slides to 12 before the agent touches the file.
 
 ```text
 Review of "A second branch for the Tool Library" (deck.html)
@@ -318,7 +370,7 @@ exporting a deck is free almost everywhere; payment is for what surrounds the sl
 | A slide can be removed or moved in the review | It is the deck's counterpart of the prototype's arrows: the canvas earns its place by letting the storyline be reshaped before the file is touched |
 | The outline replaces the build spec | A deck is handed to a reader and a speaker, not to a builder |
 | A reading view, a starter stylesheet, a jump key and a blank key | Added after the re-check against paid tools: a link to send, base layouts, and two keys presenters expect |
-| Sections are required | They are the rows of the canvas and the chapters of the storyline |
+| Sections are required | They are the groups of Deck and the chapters of the storyline |
 | 40 words and 22 px as the limits | 22 px is the owner's own floor; 40 words is a starting figure, to be tried on the demo and on one real deck before `1.0.0` |
 | No builds, one slide size, no notes pages in the PDF | Each can be added later without breaking a deck |
 
@@ -342,9 +394,10 @@ opened from a file in headless browsers.
 
 ## Left to the builder
 
-- Which parts of prototype-canvas's `canvas.js` are copied, and every name not in the contract.
+- Every name not in the contract, and how the screens are put together inside `kit/canvas.js`.
 - How "cut off" and "a different place" are measured, and the wording of each fault.
-- The exact look of the storyline panel, within prototype-canvas's two themes.
+- Anything a screen needs that neither the board nor "The canvas" settles: the builder takes the
+  nearest thing the board draws, and lists the case in its report.
 - The demo's slides and copy.
 
 ## The go-ahead
@@ -360,8 +413,7 @@ it is built. What that changes and what it leaves:
 - **Kept, and frozen while the interface changes**: the contract (every `data-pres-*` name), the
   check, the review text, the outline, the print rules, the presenter window's sync and the links.
 - **Open again**: the views and how the owner moves between them, the layout, the controls and
-  the look. "The canvas" above describes the first build, not the approved design; it is rewritten
-  when the prototype is approved.
+  the look. "The canvas" above was rewritten from the prototype once the owner approved it.
 
 The first prototype board (`docs/design/prototype/`) drew the Deck screen in three looks: a light
 table, a projection booth and a running order. The owner saw them on 2026-12-12 and rejected the
@@ -393,6 +445,13 @@ edge, K tactile keys; sources in `docs/research/component-styling.md`). The owne
 2026-12-13: "still f." So **the interface's controls are styling F**: borderless pills and round
 icon buttons, Albert Sans, a chosen pill that slides, one tooltip shared by neighbours, orange for
 the count, the cut and the focus ring, green only for Approved. G, H, J and K do not come back.
-Every other screen of the prototype is redrawn in F; the owner approves that board before the
-build is planned. F needs Albert Sans, so the kit ships that one font file (SIL Open Font License)
-unless the owner says otherwise.
+Every other screen of the prototype was then redrawn in F (ten screens, three play paths). The
+owner's answer, 2026-12-13: "approved. dont make the page able to be scrolled horizontally. in the
+current state it can be scrolled horizontally while there are no more component on the right side".
+The cause was the tooltip group's drawing box, which added 68 to 76 px of empty width to the deck
+area and the tray; it is removed on the board, and the ruling is written into "The canvas". The
+board is frozen (`docs/approved-surfaces.md`) and the kit's interface is built to follow it.
+
+Listed for the owner beside the board and not answered, so each stands as written until they say
+otherwise: the kit ships the Albert Sans font file (SIL Open Font License) that F needs; the
+contract keeps `data-pres-bleed`; and the session's calls in "The canvas".
