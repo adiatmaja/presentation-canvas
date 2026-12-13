@@ -959,6 +959,7 @@
       const a = area(), g = root.getBoundingClientRect(), b = buttons[i].getBoundingClientRect();
       ruler.textContent = buttons[i].dataset.tip;
       const w = Math.ceil(ruler.offsetWidth) + 28, below = !!down || g.top - a.t < TIP_H + LIFT + 4;
+      ruler.textContent = '';   // a measured word left in place would widen the group past its buttons
       const top = below ? g.top - ROOM : g.top - TIP_H - LIFT - ROOM;
       root.classList.toggle('pres-down', below);
       set('--pres-tg-vl', a.l); set('--pres-tg-vt', top); set('--pres-tg-vw', a.r - a.l); set('--pres-tg-vh', g.height + TIP_H + LIFT + 2 * ROOM);
