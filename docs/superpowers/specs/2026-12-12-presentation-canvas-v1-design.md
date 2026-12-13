@@ -496,12 +496,17 @@ right side? so it opens the entry details." So Titles is one list no wider than 
 board, with every part of a row centred. The second sentence is a proposal for the empty side of a
 wide window: a slide's details beside the list. It is drawn as a proposal in
 `docs/design/prototype/titles-detail.html` (open it from a file and press Play), and the owner
-approved that page as drawn ("approved", 2026-12-13); the build follows it. The owner's own part of
+approved that page as drawn ("approved", 2026-12-13); the kit has it since 0.4.0. The owner's own part of
 it is the slide beside the list on a click. The rest were the session's and the builder's calls,
 which his approval of the page covers as drawn: the pane only in Titles and only on a window of about 1600 px or more with no tray open;
 a list of 900 px beside it; what the pane holds (the picture, number, title and status, then the
 notes, source line, open question, check and review, read only); a click or the arrow keys choose,
 and Enter, a double click or Open in Slide open Slide; a slide is always chosen; the pane scrolls by
-itself when the notes outgrow it. Not drawn, so the build's own calls: the check's faults in the
-pane (listed as Slide's column lists them), and the window with a tray open (no pane while the room
-left is under the 1600 px).
+itself when the notes outgrow it. Not drawn, so the build's own calls, each open to the owner: the
+check's faults in the pane (worded as in Slide; a fault pushes down the part under it); the pane
+goes by the room the Deck screen has, so a tray open on a 2560 px window keeps it and on a 1920 px
+window removes it; the row's picture chooses the slide while the pane shows; a slide moved becomes
+the chosen one; "As the file is" still lists the notes in the review, as Slide does; on a window
+lower than the frames drawn, the pane's column keeps 840 px or the pane's width and the pane
+scrolls for the lower parts. Left out: a cut or a move of an element is not drawn on the pane's
+picture; "In your review" names it.
