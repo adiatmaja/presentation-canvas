@@ -1,0 +1,501 @@
+<!doctype html>
+<!-- presentation-canvas: Titles with the chosen slide beside it, a proposal on a prototype-canvas board.
+     It reuses the interface prototype's look (proto.css) and adds titles-detail.css. Every name and figure is the invented demo deck's. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>presentation-canvas: Titles with the slide beside it</title>
+<link rel="stylesheet" href="kit/canvas.css">
+<link rel="stylesheet" href="proto.css">
+<link rel="stylesheet" href="titles-detail.css">
+<script src="kit/canvas.js" defer></script>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <filter id="f-goo" color-interpolation-filters="sRGB">
+      <feGaussianBlur in="SourceGraphic" stdDeviation="4" result="b"/>
+      <feColorMatrix in="b" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 20 -8"/>
+    </filter>
+  </defs>
+  <symbol id="i-check" viewBox="0 0 16 16"><path d="M3 8.4 6.4 11.6 13 4.6" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-ok" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.2" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M5.2 8.3 7.2 10.2 10.9 6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-error" viewBox="0 0 16 16"><rect x="3" y="3" width="10" height="10" fill="currentColor"/></symbol>
+  <symbol id="i-warning" viewBox="0 0 16 16"><path d="M8 2.4 14.2 13.2H1.8z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M8 6.6v3.2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="8" cy="11.4" r=".9" fill="currentColor"/></symbol>
+  <symbol id="i-question" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.2" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M6.2 6.3a1.9 1.9 0 1 1 2.6 1.8c-.6.3-.8.6-.8 1.3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="11.4" r=".85" fill="currentColor"/></symbol>
+  <symbol id="i-cut" viewBox="0 0 16 16"><circle cx="4.3" cy="11.7" r="2.1" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="11.7" cy="11.7" r="2.1" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M5.8 10.2 11.8 2M10.2 10.2 4.2 2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></symbol>
+  <symbol id="i-grip" viewBox="0 0 16 16"><g fill="currentColor"><circle cx="6" cy="3.5" r="1.2"/><circle cx="10" cy="3.5" r="1.2"/><circle cx="6" cy="8" r="1.2"/><circle cx="10" cy="8" r="1.2"/><circle cx="6" cy="12.5" r="1.2"/><circle cx="10" cy="12.5" r="1.2"/></g></symbol>
+  <symbol id="i-undo" viewBox="0 0 16 16"><path d="M5.5 3.2 2.6 6.1l2.9 2.9" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M2.9 6.1h6.6a3.6 3.6 0 0 1 0 7.2H6.8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+  <symbol id="i-play" viewBox="0 0 16 16"><path d="M4.5 2.8v10.4L13 8z" fill="currentColor"/></symbol>
+  <symbol id="i-left" viewBox="0 0 16 16"><path d="M10 3 5 8l5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-right" viewBox="0 0 16 16"><path d="m6 3 5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-down" viewBox="0 0 16 16"><path d="m3.5 6 4.5 4.5L12.5 6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-pick" viewBox="0 0 16 16"><path d="M2.5 5.5v-3h3M10.5 2.5h3v3M13.5 10.5v3h-3M5.5 13.5h-3v-3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><path d="M6.4 6.4 12 8.3l-2.5 1.2-1.2 2.5z" fill="currentColor"/></symbol>
+  <symbol id="i-close" viewBox="0 0 16 16"><path d="m3.8 3.8 8.4 8.4M12.2 3.8l-8.4 8.4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 16 16"><rect x="5.2" y="5.2" width="8.3" height="8.3" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10.8 3.2V2.5H2.5v8.3h.7" fill="none" stroke="currentColor" stroke-width="1.5"/></symbol>
+  <symbol id="i-link" viewBox="0 0 16 16"><path d="M6.8 9.2a2.6 2.6 0 0 0 3.7 0l2.4-2.4a2.6 2.6 0 0 0-3.7-3.7l-.9.9M9.2 6.8a2.6 2.6 0 0 0-3.7 0L3.1 9.2a2.6 2.6 0 0 0 3.7 3.7l.9-.9" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></symbol>
+  <symbol id="i-read" viewBox="0 0 16 16"><path d="M2.5 2.5h11M2.5 13.5h11" stroke="currentColor" stroke-width="1.5"/><rect x="3.5" y="5.2" width="9" height="5.6" fill="none" stroke="currentColor" stroke-width="1.5"/></symbol>
+  <symbol id="i-pdf" viewBox="0 0 16 16"><path d="M4 1.8h5.6L12.5 4.7v9.5H4z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M8 6.5v4.6M5.9 9.1 8 11.2l2.1-2.1" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-outline" viewBox="0 0 16 16"><path d="M2.5 3.5h11M5.5 6.5h8M5.5 9.5h8M2.5 12.5h11" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></symbol>
+  <symbol id="i-presenter" viewBox="0 0 16 16"><rect x="1.8" y="2.8" width="7.6" height="5.4" fill="none" stroke="currentColor" stroke-width="1.4"/><rect x="10.6" y="2.8" width="3.6" height="2.6" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M1.8 11h12.4M1.8 13.4h8" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></symbol>
+  <symbol id="i-blank" viewBox="0 0 16 16"><rect x="2" y="3.5" width="12" height="9" fill="currentColor"/></symbol>
+  <symbol id="i-full" viewBox="0 0 16 16"><path d="M2.5 6V2.5H6M10 2.5h3.5V6M13.5 10v3.5H10M6 13.5H2.5V10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 16 16"><path d="M5.5 3v10M10.5 3v10" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="i-restart" viewBox="0 0 16 16"><path d="M3 8a5 5 0 1 0 1.6-3.7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M4.4 1.8v2.8h2.8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="i-sun" viewBox="0 0 16 16"><circle cx="8" cy="8" r="2.9" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 1.6v1.6M8 12.8v1.6M1.6 8h1.6M12.8 8h1.6M3.5 3.5l1.1 1.1M11.4 11.4l1.1 1.1M3.5 12.5l1.1-1.1M11.4 4.6l1.1-1.1" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 16 16"><path d="M13.2 9.9A5.6 5.6 0 0 1 6.1 2.8a5.6 5.6 0 1 0 7.1 7.1z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></symbol>
+  <symbol id="i-share" viewBox="0 0 16 16"><path d="M8 1.9v8M5.2 4.6 8 1.9l2.8 2.7" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M5.6 6.6H3.8v7.3h8.4V6.6h-1.8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></symbol>
+  <symbol id="i-review" viewBox="0 0 16 16"><path d="M2.6 3h10.8v7.6H8.2L5 13.2v-2.6H2.6z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></symbol>
+  <symbol id="i-dot" viewBox="0 0 16 16"><circle cx="8" cy="8" r="4.2" fill="none" stroke="currentColor" stroke-width="1.6"/></symbol>
+</svg>
+
+<nav data-proto-paths>
+  <a href="#td-1920" title="Picks a slide, picks another, and opens it in Slide">Owner reads the titles</a>
+  <a href="#td-2560" title="The same on a 2560 x 1440 window">Owner on a large screen</a>
+  <a href="#td-1366" title="No room for the pane: a click opens Slide">Owner on a small window</a>
+</nav>
+
+<div data-proto-section="Titles with the slide beside it">
+  <section id="td-1920" data-proto-frame="1920x1080" data-proto-name="Titles with the slide beside it, 1920" class="lk lk-td" data-proto-states="first draft cut">
+    <template data-proto-note><p><b>What this screen is for.</b> Reading the argument and each slide together. On a wide window the list keeps a narrow width and the slide the owner picks shows beside it: its picture, its number, title and status, then what Slide's column holds, read only: the notes, the source line, the open question, the check and the notes already in the review.</p><p><b>Pick a slide</b>: a click on a row (not on its grip or scissors) or Arrow Up and Down. Enter, a double click on a row or Open in Slide opens Slide, where approving, commenting and a note on one element live. Titles never opens with nothing chosen: it picks the first slide, or the slide last opened.</p><p>The list scrolls; the pane stays. Nothing in the pane moves when the choice changes: a part with nothing in it says so in one line. <b>First</b>, <b>draft</b> and <b>cut</b> are the first slide, slide 8 and the cut slide chosen; every other row can be clicked too.</p><p>The list is 900 px wide with the pane and the pane takes the rest. Without room for it (a window under about 1600 px, or with the review or the check open) there is no pane and a click opens Slide, as today. Check, Review, Share's items, Present, As the file is and Slides lead to screens on the main board.</p></template>
+    <div class="lk-in">
+    <header class="lk-bar">
+      <p class="lk-name"><span class="lk-dn">A second branch for the Tool Library</span> <span class="lk-file">index.html</span></p>
+      <div class="lk-tb" role="tablist" aria-label="View"><span class="lk-tb-pill" aria-hidden="true"></span><button type="button" class="lk-tab" role="tab" aria-selected="true">Deck</button><button type="button" class="lk-tab" role="tab" aria-selected="false" tabindex="-1" data-proto-to="td-slide">Slide</button></div>
+      <div class="lk-end"><button type="button" class="lk-btn lk-check"><svg class="i" aria-hidden="true"><use href="#i-ok"/></svg><span>No faults</span></button><button type="button" class="lk-btn lk-review"><span>Review</span><span class="lk-count">5</span></button><div class="lk-share"><button type="button" class="lk-btn lk-share-btn" aria-haspopup="menu" aria-expanded="false" aria-controls="td-1920-share"><span>Share</span><svg class="i" aria-hidden="true"><use href="#i-down"/></svg></button><div class="lk-menu lk-raised" id="td-1920-share" role="menu" aria-label="Share" inert><a class="lk-mi" role="menuitem" tabindex="0"><svg class="i" aria-hidden="true"><use href="#i-read"/></svg><b>Read</b> <small>The deck as one page, for someone you send the link to.</small></a><button type="button" class="lk-mi" role="menuitem"><svg class="i" aria-hidden="true"><use href="#i-link"/></svg><b>Copy the link to Read</b> <small>To paste into a message or an email.</small></button><button type="button" class="lk-mi" role="menuitem"><svg class="i" aria-hidden="true"><use href="#i-pdf"/></svg><b>Save as PDF</b> <small>One slide per page, as the file is written.</small></button><button type="button" class="lk-mi" role="menuitem"><svg class="i" aria-hidden="true"><use href="#i-outline"/></svg><b>Copy outline</b> <small>The deck as Markdown, for a second reader.</small></button></div></div><div class="lk-tools lk-tg lk-tg-down" role="group" aria-label="Theme"><div class="lk-tg-goo" aria-hidden="true"><i class="lk-tg-tipshape"></i><i class="lk-tg-btnshape" style="--i:0"></i></div><button type="button" class="lk-ib lk-theme" aria-label="Light theme" data-tip="Light theme"><svg class="i lk-to-light" aria-hidden="true"><use href="#i-sun"/></svg><svg class="i lk-to-dark" aria-hidden="true"><use href="#i-moon"/></svg></button><span class="lk-tg-tip" aria-hidden="true"></span></div><button type="button" class="lk-btn lk-primary"><svg class="i" aria-hidden="true"><use href="#i-play"/></svg><span>Present</span></button></div>
+    </header>
+    <div class="lk-body">
+    <main class="lk-deck lk-td-list" aria-label="Titles">
+      <div class="lk-head"><p class="lk-sum">9 slides, 7 approved, 2 draft</p><div class="lk-tb" role="tablist" aria-label="Show the deck"><span class="lk-tb-pill" aria-hidden="true"></span><button type="button" class="lk-tab" role="tab" aria-selected="true">With your review</button><button type="button" class="lk-tab lk-td-elsewhere" role="tab" aria-selected="false" tabindex="-1">As the file is</button></div><div class="lk-tb" role="tablist" aria-label="Density"><span class="lk-tb-pill" aria-hidden="true"></span><button type="button" class="lk-tab" role="tab" aria-selected="true">Titles</button><button type="button" class="lk-tab lk-td-elsewhere" role="tab" aria-selected="false" tabindex="-1">Slides</button></div></div>
+      <section class="lk-sec">
+        <header class="lk-sec-h"><h3>Why now</h3><p>4 slides</p></header>
+        <ol class="lk-rows lk-titles">
+          <li class="lk-row lk-td-row lk-td-on" data-td="01" tabindex="0" aria-current="true"><span class="lk-no">1</span><p class="lk-tt">Our members need a second branch by spring</p><span class="lk-sts"><span class="lk-st ok"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>Approved</span></span><span class="lk-pic"><img src="slides/01.png" alt="" width="1920" height="1080"></span><div class="lk-tools lk-tg" role="group" aria-label="Slide 1"><div class="lk-tg-goo" aria-hidden="true"><i class="lk-tg-tipshape"></i><i class="lk-tg-btnshape" style="--i:0"></i><i class="lk-tg-btnshape" style="--i:1"></i></div><button type="button" class="lk-ib lk-grip" aria-label="Drag to move slide 1" data-tip="Drag to move the slide"><svg class="i" aria-hidden="true"><use href="#i-grip"/></svg></button><button type="button" class="lk-ib" aria-label="Cut slide 1" data-tip="Cut this slide"><svg class="i" aria-hidden="true"><use href="#i-cut"/></svg></button><span class="lk-tg-tip" aria-hidden="true"></span></div></li>
+          <li class="lk-row lk-td-row" data-td="02" tabindex="-1"><span class="lk-no">2</span><p class="lk-tt">Loans per month have doubled in two years, from 310 to 640</p><span class="lk-sts"><span class="lk-st ok"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>Approved</span></span><span class="lk-pic"><img src="slides/02.png" alt="" width="1920" height="1080"></span><div class="lk-tools lk-tg" role="group" aria-label="Slide 2"><div class="lk-tg-goo" aria-hidden="true"><i class="lk-tg-tipshape"></i><i class="lk-tg-btnshape" style="--i:0"></i><i class="lk-tg-btnshape" style="--i:1"></i></div><button type="button" class="lk-ib lk-grip" aria-label="Drag to move slide 2" data-tip="Drag to move the slide"><svg class="i" aria-hidden="true"><use href="#i-grip"/></svg></button><button type="button" class="lk-ib" aria-label="Cut slide 2" data-tip="Cut this slide"><svg class="i" aria-hidden="true"><use href="#i-cut"/></svg></button><span class="lk-tg-tip" aria-hidden="true"></span></div></li>
+          <li class="lk-row lk-td-row" data-td="03" tabindex="-1"><span class="lk-no">3</span><p class="lk-tt">One request in three now waits more than a week for its tool</p><span class="lk-sts"><span class="lk-st ok"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>Approved</span></span><span class="lk-pic"><img src="slides/03.png" alt="" width="1920" height="1080"></span><div class="lk-tools lk-tg" role="group" aria-label="Slide 3"><div class="lk-tg-goo" aria-hidden="true"><i class="lk-tg-tipshape"></i><i class="lk-tg-btnshape" style="--i:0"></i><i class="lk-tg-btnshape" style="--i:1"></i></div><button type="button" class="lk-ib lk-grip" aria-label="Drag to move slide 3" data-tip="Drag to move the slide"><svg class="i" aria-hidden="true"><use href="#i-grip"/></svg></button><button type="button" class="lk-ib" aria-label="Cut slide 3" data-tip="Cut this slide"><svg class="i" aria-hidden="true"><use href="#i-cut"/></svg></button><span class="lk-tg-tip" aria-hidden="true"></span></div></li>
+          <li class="lk-row lk-td-row" data-td="04" tabindex="-1"><span class="lk-no">4</span><p class="lk-tt">Three in four long waits fall on members across the canal</p><span class="lk-sts"><span class="lk-st ok"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>Approved</span></span><span class="lk-pic"><img src="slides/04.png" alt="" width="1920" height="1080"></span><div class="lk-tools lk-tg" role="group" aria-label="Slide 4"><div class="lk-tg-goo" aria-hidden="true"><i class="lk-tg-tipshape"></i><i class="lk-tg-btnshape" style="--i:0"></i><i class="lk-tg-btnshape" style="--i:1"></i></div><button type="button" class="lk-ib lk-grip" aria-label="Drag to move slide 4" data-tip="Drag to move the slide"><svg class="i" aria-hidden="true"><use href="#i-grip"/></svg></button><button type="button" class="lk-ib" aria-label="Cut slide 4" data-tip="Cut this slide"><svg class="i" aria-hidden="true"><use href="#i-cut"/></svg></button><span class="lk-tg-tip" aria-hidden="true"></span></div></li>
+        </ol>
+      </section>
+      <section class="lk-sec">
+        <header class="lk-sec-h"><h3>The plan</h3><p>4 slides</p></header>
+        <ol class="lk-rows lk-titles">
+          <li class="lk-row lk-td-row" data-td="05" tabindex="-1"><span class="lk-no">5</span><p class="lk-tt">A room at Osier Wharf puts 600 members within a ten-minute walk</p><span class="lk-sts"><span class="lk-st ok"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>Approved</span></span><span class="lk-pic"><img src="slides/05.png" alt="" width="1920" height="1080"></span><div class="lk-tools lk-tg" role="group" aria-label="Slide 5"><div class="lk-tg-goo" aria-hidden="true"><i class="lk-tg-tipshape"></i><i class="lk-tg-btnshape" style="--i:0"></i><i class="lk-tg-btnshape" style="--i:1"></i></div><button type="button" class="lk-ib lk-grip" aria-label="Drag to move slide 5" data-tip="Drag to move the slide"><svg class="i" aria-hidden="true"><use href="#i-grip"/></svg></button><button type="button" class="lk-ib" aria-label="Cut slide 5" data-tip="Cut this slide"><svg class="i" aria-hidden="true"><use href="#i-cut"/></svg></button><span class="lk-tg-tip" aria-hidden="true"></span></div></li>
+          <li class="lk-row is-cut lk-td-row" data-td="06" tabindex="-1"><span class="lk-no"></span><p class="lk-tt">Members pick the nearer branch in the request they send today</p><span class="lk-sts"><span class="lk-cut"><svg class="i" aria-hidden="true"><use href="#i-cut"/></svg>Cut</span></span><span class="lk-pic"><img src="slides/06.png" alt="" width="1920" height="1080"></span><div class="lk-tools lk-tg" role="group" aria-label="Slide, cut"><div class="lk-tg-goo" aria-hidden="true"><i class="lk-tg-tipshape"></i><i class="lk-tg-btnshape" style="--i:0"></i></div><button type="button" class="lk-ib" aria-label="Undo the cut of the cut slide" data-tip="Undo the cut"><svg class="i" aria-hidden="true"><use href="#i-undo"/></svg></button><span class="lk-tg-tip" aria-hidden="true"></span></div></li>
+          <li class="lk-row lk-td-row" data-td="07" tabindex="-1"><span class="lk-no">6</span><p class="lk-tt">Volunteers have offered more hours than the second room needs</p><span class="lk-sts"><span class="lk-st ok"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>Approved by you</span></span><span class="lk-pic"><img src="slides/07.png" alt="" width="1920" height="1080"></span><div class="lk-tools lk-tg" role="group" aria-label="Slide 6"><div class="lk-tg-goo" aria-hidden="true"><i class="lk-tg-tipshape"></i><i class="lk-tg-btnshape" style="--i:0"></i><i class="lk-tg-btnshape" style="--i:1"></i></div><button type="button" class="lk-ib lk-grip" aria-label="Drag to move slide 6" data-tip="Drag to move the slide"><svg class="i" aria-hidden="true"><use href="#i-grip"/></svg></button><button type="button" class="lk-ib" aria-label="Cut slide 6" data-tip="Cut this slide"><svg class="i" aria-hidden="true"><use href="#i-cut"/></svg></button><span class="lk-tg-tip" aria-hidden="true"></span></div></li>
+          <li class="lk-row lk-td-row" data-td="09" tabindex="-1"><span class="lk-no">7</span><p class="lk-tt">Osier Wharf can open on Thursday 4 March, seven weeks after a yes</p><span class="lk-sts"><span class="lk-st draft"><svg class="i" aria-hidden="true"><use href="#i-dot"/></svg>Draft</span><span class="lk-st rv"><svg class="i" aria-hidden="true"><use href="#i-grip"/></svg>Moved here from The ask</span></span><span class="lk-pic"><img src="slides/09.png" alt="" width="1920" height="1080"></span><div class="lk-tools lk-tg" role="group" aria-label="Slide 7"><div class="lk-tg-goo" aria-hidden="true"><i class="lk-tg-tipshape"></i><i class="lk-tg-btnshape" style="--i:0"></i></div><button type="button" class="lk-ib" aria-label="Undo the move of slide 7" data-tip="Undo the move"><svg class="i" aria-hidden="true"><use href="#i-undo"/></svg></button><span class="lk-tg-tip" aria-hidden="true"></span></div></li>
+          <li class="lk-row lk-td-row" data-td="08" tabindex="-1"><span class="lk-no">8</span><p class="lk-tt">Two thirds of the £6,200 first-year cost is already funded</p><span class="lk-sts"><span class="lk-st draft"><svg class="i" aria-hidden="true"><use href="#i-dot"/></svg>Draft</span><span class="lk-st q" tabindex="0" data-tip="Is the van quote of £420 still good after the new year?"><svg class="i" aria-hidden="true"><use href="#i-question"/></svg>1 open question</span><span class="lk-st rv"><svg class="i" aria-hidden="true"><use href="#i-review"/></svg>2 notes in your review</span></span><span class="lk-pic"><img src="slides/08.png" alt="" width="1920" height="1080"></span><div class="lk-tools lk-tg" role="group" aria-label="Slide 8"><div class="lk-tg-goo" aria-hidden="true"><i class="lk-tg-tipshape"></i><i class="lk-tg-btnshape" style="--i:0"></i><i class="lk-tg-btnshape" style="--i:1"></i></div><button type="button" class="lk-ib lk-grip" aria-label="Drag to move slide 8" data-tip="Drag to move the slide"><svg class="i" aria-hidden="true"><use href="#i-grip"/></svg></button><button type="button" class="lk-ib" aria-label="Cut slide 8" data-tip="Cut this slide"><svg class="i" aria-hidden="true"><use href="#i-cut"/></svg></button><span class="lk-tg-tip" aria-hidden="true"></span></div></li>
+        </ol>
+      </section>
+      <section class="lk-sec">
+        <header class="lk-sec-h"><h3>The ask</h3><p>1 slide</p></header>
+        <ol class="lk-rows lk-titles">
+          <li class="lk-row lk-td-row" data-td="10" tabindex="-1"><span class="lk-no">9</span><p class="lk-tt">We ask the committee to release £2,000 from reserves tonight</p><span class="lk-sts"><span class="lk-st ok"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>Approved</span></span><span class="lk-pic"><img src="slides/10.png" alt="" width="1920" height="1080"></span><div class="lk-tools lk-tg" role="group" aria-label="Slide 9"><div class="lk-tg-goo" aria-hidden="true"><i class="lk-tg-tipshape"></i><i class="lk-tg-btnshape" style="--i:0"></i><i class="lk-tg-btnshape" style="--i:1"></i></div><button type="button" class="lk-ib lk-grip" aria-label="Drag to move slide 9" data-tip="Drag to move the slide"><svg class="i" aria-hidden="true"><use href="#i-grip"/></svg></button><button type="button" class="lk-ib" aria-label="Cut slide 9" data-tip="Cut this slide"><svg class="i" aria-hidden="true"><use href="#i-cut"/></svg></button><span class="lk-tg-tip" aria-hidden="true"></span></div></li>
+        </ol>
+      </section>
+    </main>
+    <aside class="lk-td-pane" aria-label="The chosen slide">
+      <figure class="lk-pic lk-td-pic"><img class="lk-td-img" src="slides/01.png" alt="" width="1920" height="1080"><span class="lk-qmark" style="left:50%;top:52.6%" tabindex="0" data-tip="Is the van quote of £420 still good after the new year?" aria-label="Open question: Is the van quote of £420 still good after the new year?" hidden><svg class="i" aria-hidden="true"><use href="#i-question"/></svg></span><span class="lk-preview" style="left:4.4%;top:89.8%;width:26.4%;height:3.8%" hidden>Source: treasurer&#x27;s ledger, January 2027</span></figure>
+      <div class="lk-td-head">
+        <span class="lk-no">1</span>
+        <h2 class="lk-tt lk-td-title">Our members need a second branch by spring</h2>
+        <span class="lk-sts"><span class="lk-st ok"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>Approved</span></span>
+        <button type="button" class="lk-btn lk-td-open" data-proto-to="td-slide" data-proto-action="Opens the chosen slide in Slide, where approve, comment and a note on an element live">Open in Slide</button>
+      </div>
+      <div class="lk-td-parts">
+        <div class="lk-td-col"><section class="lk-part"><h3>Notes</h3><div class="lk-td-notes"><p>Thank you for the time tonight. I am here for the desk volunteers, and I have one thing to ask: a second room, open by spring.</p><p>Seven slides on why and how, then the ask. Please keep questions on the money for the cost slide.</p></div></section></div>
+        <div class="lk-td-col"><section class="lk-part"><h3>Source line</h3><p class="lk-td-source lk-td-none">No source line on this slide.</p></section><section class="lk-part"><h3>Open question</h3><p class="lk-td-q lk-td-none">No open question on this slide.</p></section></div>
+        <div class="lk-td-col"><section class="lk-part"><h3>Check</h3><p class="lk-clean"><svg class="i" aria-hidden="true"><use href="#i-ok"/></svg>Nothing to correct on this slide.</p></section><section class="lk-part"><h3>In your review</h3><div class="lk-td-mine"><p class="lk-td-none">Nothing in your review on this slide.</p></div></section></div>
+      </div>
+    </aside>
+    </div>
+    <span class="lk-tip" aria-hidden="true"></span>
+    </div>
+  </section>
+  <section id="td-2560" data-proto-frame="2560x1440" data-proto-name="Titles with the slide beside it, 2560" class="lk lk-td">
+    <template data-proto-note><p><b>The same on a 2560 x 1440 window</b>, with slide 8 chosen. The list keeps its 900 px; the pane takes the extra width, so the picture grows and the reading parts get wider columns. Click a row or use Arrow Up and Down here too.</p></template>
+    <div class="lk-in">
+    <header class="lk-bar">
+      <p class="lk-name"><span class="lk-dn">A second branch for the Tool Library</span> <span class="lk-file">index.html</span></p>
+      <div class="lk-tb" role="tablist" aria-label="View"><span class="lk-tb-pill" aria-hidden="true"></span><button type="button" class="lk-tab" role="tab" aria-selected="true">Deck</button><button type="button" class="lk-tab" role="tab" aria-selected="false" tabindex="-1" data-proto-to="td-slide">Slide</button></div>
+      <div class="lk-end"><button type="button" class="lk-btn lk-check"><svg class="i" aria-hidden="true"><use href="#i-ok"/></svg><span>No faults</span></button><button type="button" class="lk-btn lk-review"><span>Review</span><span class="lk-count">5</span></button><div class="lk-share"><button type="button" class="lk-btn lk-share-btn" aria-haspopup="menu" aria-expanded="false" aria-controls="td-2560-share"><span>Share</span><svg class="i" aria-hidden="true"><use href="#i-down"/></svg></button><div class="lk-menu lk-raised" id="td-2560-share" role="menu" aria-label="Share" inert><a class="lk-mi" role="menuitem" tabindex="0"><svg class="i" aria-hidden="true"><use href="#i-read"/></svg><b>Read</b> <small>The deck as one page, for someone you send the link to.</small></a><button type="button" class="lk-mi" role="menuitem"><svg class="i" aria-hidden="true"><use href="#i-link"/></svg><b>Copy the link to Read</b> <small>To paste into a message or an email.</small></button><button type="button" class="lk-mi" role="menuitem"><svg class="i" aria-hidden="true"><use href="#i-pdf"/></svg><b>Save as PDF</b> <small>One slide per page, as the file is written.</small></button><button type="button" class="lk-mi" role="menuitem"><svg class="i" aria-hidden="true"><use href="#i-outline"/></svg><b>Copy outline</b> <small>The deck as Markdown, for a second reader.</small></button></div></div><div class="lk-tools lk-tg lk-tg-down" role="group" aria-label="Theme"><div class="lk-tg-goo" aria-hidden="true"><i class="lk-tg-tipshape"></i><i class="lk-tg-btnshape" style="--i:0"></i></div><button type="button" class="lk-ib lk-theme" aria-label="Light theme" data-tip="Light theme"><svg class="i lk-to-light" aria-hidden="true"><use href="#i-sun"/></svg><svg class="i lk-to-dark" aria-hidden="true"><use href="#i-moon"/></svg></button><span class="lk-tg-tip" aria-hidden="true"></span></div><button type="button" class="lk-btn lk-primary"><svg class="i" aria-hidden="true"><use href="#i-play"/></svg><span>Present</span></button></div>
+    </header>
+    <div class="lk-body">
+    <main class="lk-deck lk-td-list" aria-label="Titles">
+      <div class="lk-head"><p class="lk-sum">9 slides, 7 approved, 2 draft</p><div class="lk-tb" role="tablist" aria-label="Show the deck"><span class="lk-tb-pill" aria-hidden="true"></span><button type="button" class="lk-tab" role="tab" aria-selected="true">With your review</button><button type="button" class="lk-tab lk-td-elsewhere" role="tab" aria-selected="false" tabindex="-1">As the file is</button></div><div class="lk-tb" role="tablist" aria-label="Density"><span class="lk-tb-pill" aria-hidden="true"></span><button type="button" class="lk-tab" role="tab" aria-selected="true">Titles</button><button type="button" class="lk-tab lk-td-elsewhere" role="tab" aria-selected="false" tabindex="-1">Slides</button></div></div>
+      <section class="lk-sec">
+        <header class="lk-sec-h"><h3>Why now</h3><p>4 slides</p></header>
+        <ol class="lk-rows lk-titles">
+          <li class="lk-row lk-td-row" data-td="01" tabindex="-1"><span class="lk-no">1</span><p class="lk-tt">Our members need a second branch by spring</p><span class="lk-sts"><span class="lk-st ok"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>Approved</span></span><span class="lk-pic"><img src="slides/01.png" alt="" width="1920" height="1080"></span><div class="lk-tools lk-tg" role="group" aria-label="Slide 1"><div class="lk-tg-goo" aria-hidden="true"><i class="lk-tg-tipshape"></i><i class="lk-tg-btnshape" style="--i:0"></i><i class="lk-tg-btnshape" style="--i:1"></i></div><button type="button" class="lk-ib lk-grip" aria-label="Drag to move slide 1" data-tip="Drag to move the slide"><svg class="i" aria-hidden="true"><use href="#i-grip"/></svg></button><button type="button" class="lk-ib" aria-label="Cut slide 1" data-tip="Cut this slide"><svg class="i" aria-hidden="true"><use href="#i-cut"/></svg></button><span class="lk-tg-tip" aria-hidden="true"></span></div></li>
+          <li class="lk-row lk-td-row" data-td="02" tabindex="-1"><span class="lk-no">2</span><p class="lk-tt">Loans per month have doubled in two years, from 310 to 640</p><span class="lk-sts"><span class="lk-st ok"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>Approved</span></span><span class="lk-pic"><img src="slides/02.png" alt="" width="1920" height="1080"></span><div class="lk-tools lk-tg" role="group" aria-label="Slide 2"><div class="lk-tg-goo" aria-hidden="true"><i class="lk-tg-tipshape"></i><i class="lk-tg-btnshape" style="--i:0"></i><i class="lk-tg-btnshape" style="--i:1"></i></div><button type="button" class="lk-ib lk-grip" aria-label="Drag to move slide 2" data-tip="Drag to move the slide"><svg class="i" aria-hidden="true"><use href="#i-grip"/></svg></button><button type="button" class="lk-ib" aria-label="Cut slide 2" data-tip="Cut this slide"><svg class="i" aria-hidden="true"><use href="#i-cut"/></svg></button><span class="lk-tg-tip" aria-hidden="true"></span></div></li>
+          <li class="lk-row lk-td-row" data-td="03" tabindex="-1"><span class="lk-no">3</span><p class="lk-tt">One request in three now waits more than a week for its tool</p><span class="lk-sts"><span class="lk-st ok"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>Approved</span></span><span class="lk-pic"><img src="slides/03.png" alt="" width="1920" height="1080"></span><div class="lk-tools lk-tg" role="group" aria-label="Slide 3"><div class="lk-tg-goo" aria-hidden="true"><i class="lk-tg-tipshape"></i><i class="lk-tg-btnshape" style="--i:0"></i><i class="lk-tg-btnshape" style="--i:1"></i></div><button type="button" class="lk-ib lk-grip" aria-label="Drag to move slide 3" data-tip="Drag to move the slide"><svg class="i" aria-hidden="true"><use href="#i-grip"/></svg></button><button type="button" class="lk-ib" aria-label="Cut slide 3" data-tip="Cut this slide"><svg class="i" aria-hidden="true"><use href="#i-cut"/></svg></button><span class="lk-tg-tip" aria-hidden="true"></span></div></li>
+          <li class="lk-row lk-td-row" data-td="04" tabindex="-1"><span class="lk-no">4</span><p class="lk-tt">Three in four long waits fall on members across the canal</p><span class="lk-sts"><span class="lk-st ok"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>Approved</span></span><span class="lk-pic"><img src="slides/04.png" alt="" width="1920" height="1080"></span><div class="lk-tools lk-tg" role="group" aria-label="Slide 4"><div class="lk-tg-goo" aria-hidden="true"><i class="lk-tg-tipshape"></i><i class="lk-tg-btnshape" style="--i:0"></i><i class="lk-tg-btnshape" style="--i:1"></i></div><button type="button" class="lk-ib lk-grip" aria-label="Drag to move slide 4" data-tip="Drag to move the slide"><svg class="i" aria-hidden="true"><use href="#i-grip"/></svg></button><button type="button" class="lk-ib" aria-label="Cut slide 4" data-tip="Cut this slide"><svg class="i" aria-hidden="true"><use href="#i-cut"/></svg></button><span class="lk-tg-tip" aria-hidden="true"></span></div></li>
+        </ol>
+      </section>
+      <section class="lk-sec">
+        <header class="lk-sec-h"><h3>The plan</h3><p>4 slides</p></header>
+        <ol class="lk-rows lk-titles">
+          <li class="lk-row lk-td-row" data-td="05" tabindex="-1"><span class="lk-no">5</span><p class="lk-tt">A room at Osier Wharf puts 600 members within a ten-minute walk</p><span class="lk-sts"><span class="lk-st ok"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>Approved</span></span><span class="lk-pic"><img src="slides/05.png" alt="" width="1920" height="1080"></span><div class="lk-tools lk-tg" role="group" aria-label="Slide 5"><div class="lk-tg-goo" aria-hidden="true"><i class="lk-tg-tipshape"></i><i class="lk-tg-btnshape" style="--i:0"></i><i class="lk-tg-btnshape" style="--i:1"></i></div><button type="button" class="lk-ib lk-grip" aria-label="Drag to move slide 5" data-tip="Drag to move the slide"><svg class="i" aria-hidden="true"><use href="#i-grip"/></svg></button><button type="button" class="lk-ib" aria-label="Cut slide 5" data-tip="Cut this slide"><svg class="i" aria-hidden="true"><use href="#i-cut"/></svg></button><span class="lk-tg-tip" aria-hidden="true"></span></div></li>
+          <li class="lk-row is-cut lk-td-row" data-td="06" tabindex="-1"><span class="lk-no"></span><p class="lk-tt">Members pick the nearer branch in the request they send today</p><span class="lk-sts"><span class="lk-cut"><svg class="i" aria-hidden="true"><use href="#i-cut"/></svg>Cut</span></span><span class="lk-pic"><img src="slides/06.png" alt="" width="1920" height="1080"></span><div class="lk-tools lk-tg" role="group" aria-label="Slide, cut"><div class="lk-tg-goo" aria-hidden="true"><i class="lk-tg-tipshape"></i><i class="lk-tg-btnshape" style="--i:0"></i></div><button type="button" class="lk-ib" aria-label="Undo the cut of the cut slide" data-tip="Undo the cut"><svg class="i" aria-hidden="true"><use href="#i-undo"/></svg></button><span class="lk-tg-tip" aria-hidden="true"></span></div></li>
+          <li class="lk-row lk-td-row" data-td="07" tabindex="-1"><span class="lk-no">6</span><p class="lk-tt">Volunteers have offered more hours than the second room needs</p><span class="lk-sts"><span class="lk-st ok"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>Approved by you</span></span><span class="lk-pic"><img src="slides/07.png" alt="" width="1920" height="1080"></span><div class="lk-tools lk-tg" role="group" aria-label="Slide 6"><div class="lk-tg-goo" aria-hidden="true"><i class="lk-tg-tipshape"></i><i class="lk-tg-btnshape" style="--i:0"></i><i class="lk-tg-btnshape" style="--i:1"></i></div><button type="button" class="lk-ib lk-grip" aria-label="Drag to move slide 6" data-tip="Drag to move the slide"><svg class="i" aria-hidden="true"><use href="#i-grip"/></svg></button><button type="button" class="lk-ib" aria-label="Cut slide 6" data-tip="Cut this slide"><svg class="i" aria-hidden="true"><use href="#i-cut"/></svg></button><span class="lk-tg-tip" aria-hidden="true"></span></div></li>
+          <li class="lk-row lk-td-row" data-td="09" tabindex="-1"><span class="lk-no">7</span><p class="lk-tt">Osier Wharf can open on Thursday 4 March, seven weeks after a yes</p><span class="lk-sts"><span class="lk-st draft"><svg class="i" aria-hidden="true"><use href="#i-dot"/></svg>Draft</span><span class="lk-st rv"><svg class="i" aria-hidden="true"><use href="#i-grip"/></svg>Moved here from The ask</span></span><span class="lk-pic"><img src="slides/09.png" alt="" width="1920" height="1080"></span><div class="lk-tools lk-tg" role="group" aria-label="Slide 7"><div class="lk-tg-goo" aria-hidden="true"><i class="lk-tg-tipshape"></i><i class="lk-tg-btnshape" style="--i:0"></i></div><button type="button" class="lk-ib" aria-label="Undo the move of slide 7" data-tip="Undo the move"><svg class="i" aria-hidden="true"><use href="#i-undo"/></svg></button><span class="lk-tg-tip" aria-hidden="true"></span></div></li>
+          <li class="lk-row lk-td-row lk-td-on" data-td="08" tabindex="0" aria-current="true"><span class="lk-no">8</span><p class="lk-tt">Two thirds of the £6,200 first-year cost is already funded</p><span class="lk-sts"><span class="lk-st draft"><svg class="i" aria-hidden="true"><use href="#i-dot"/></svg>Draft</span><span class="lk-st q" tabindex="0" data-tip="Is the van quote of £420 still good after the new year?"><svg class="i" aria-hidden="true"><use href="#i-question"/></svg>1 open question</span><span class="lk-st rv"><svg class="i" aria-hidden="true"><use href="#i-review"/></svg>2 notes in your review</span></span><span class="lk-pic"><img src="slides/08.png" alt="" width="1920" height="1080"></span><div class="lk-tools lk-tg" role="group" aria-label="Slide 8"><div class="lk-tg-goo" aria-hidden="true"><i class="lk-tg-tipshape"></i><i class="lk-tg-btnshape" style="--i:0"></i><i class="lk-tg-btnshape" style="--i:1"></i></div><button type="button" class="lk-ib lk-grip" aria-label="Drag to move slide 8" data-tip="Drag to move the slide"><svg class="i" aria-hidden="true"><use href="#i-grip"/></svg></button><button type="button" class="lk-ib" aria-label="Cut slide 8" data-tip="Cut this slide"><svg class="i" aria-hidden="true"><use href="#i-cut"/></svg></button><span class="lk-tg-tip" aria-hidden="true"></span></div></li>
+        </ol>
+      </section>
+      <section class="lk-sec">
+        <header class="lk-sec-h"><h3>The ask</h3><p>1 slide</p></header>
+        <ol class="lk-rows lk-titles">
+          <li class="lk-row lk-td-row" data-td="10" tabindex="-1"><span class="lk-no">9</span><p class="lk-tt">We ask the committee to release £2,000 from reserves tonight</p><span class="lk-sts"><span class="lk-st ok"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>Approved</span></span><span class="lk-pic"><img src="slides/10.png" alt="" width="1920" height="1080"></span><div class="lk-tools lk-tg" role="group" aria-label="Slide 9"><div class="lk-tg-goo" aria-hidden="true"><i class="lk-tg-tipshape"></i><i class="lk-tg-btnshape" style="--i:0"></i><i class="lk-tg-btnshape" style="--i:1"></i></div><button type="button" class="lk-ib lk-grip" aria-label="Drag to move slide 9" data-tip="Drag to move the slide"><svg class="i" aria-hidden="true"><use href="#i-grip"/></svg></button><button type="button" class="lk-ib" aria-label="Cut slide 9" data-tip="Cut this slide"><svg class="i" aria-hidden="true"><use href="#i-cut"/></svg></button><span class="lk-tg-tip" aria-hidden="true"></span></div></li>
+        </ol>
+      </section>
+    </main>
+    <aside class="lk-td-pane" aria-label="The chosen slide">
+      <figure class="lk-pic lk-td-pic"><img class="lk-td-img" src="slides/08.png" alt="" width="1920" height="1080"><span class="lk-qmark" style="left:50%;top:52.6%" tabindex="0" data-tip="Is the van quote of £420 still good after the new year?" aria-label="Open question: Is the van quote of £420 still good after the new year?"><svg class="i" aria-hidden="true"><use href="#i-question"/></svg></span><span class="lk-preview" style="left:4.4%;top:89.8%;width:26.4%;height:3.8%">Source: treasurer&#x27;s ledger, January 2027</span></figure>
+      <div class="lk-td-head">
+        <span class="lk-no">8</span>
+        <h2 class="lk-tt lk-td-title">Two thirds of the £6,200 first-year cost is already funded</h2>
+        <span class="lk-sts"><span class="lk-st draft"><svg class="i" aria-hidden="true"><use href="#i-dot"/></svg>Draft</span><span class="lk-st q"><svg class="i" aria-hidden="true"><use href="#i-question"/></svg>1 open question</span><span class="lk-st rv"><svg class="i" aria-hidden="true"><use href="#i-review"/></svg>2 notes in your review</span></span>
+        <button type="button" class="lk-btn lk-td-open" data-proto-to="td-slide" data-proto-action="Opens the chosen slide in Slide, where approve, comment and a note on an element live">Open in Slide</button>
+      </div>
+      <div class="lk-td-parts">
+        <div class="lk-td-col"><section class="lk-part"><h3>Notes</h3><div class="lk-td-notes"><p>The first year costs £6,200, and more than half of it is rent.</p><p>The ward grant was agreed in December, and the repair café made £1,700 last year. That is £4,200 in hand. The other £2,000 is what I am asking you for tonight.</p><p>The van figure is last autumn's quote; I am checking it is still good.</p></div></section></div>
+        <div class="lk-td-col"><section class="lk-part"><h3>Source line</h3><p class="lk-td-source">Source: treasurer's working budget, January 2027</p></section><section class="lk-part"><h3>Open question</h3><p class="lk-td-q">Is the van quote of £420 still good after the new year?</p></section></div>
+        <div class="lk-td-col"><section class="lk-part"><h3>Check</h3><p class="lk-clean"><svg class="i" aria-hidden="true"><use href="#i-ok"/></svg>Nothing to correct on this slide.</p></section><section class="lk-part"><h3>In your review</h3><div class="lk-td-mine"><p>Comment: Lead with the £2,000 we ask for tonight.</p><p>Source line, new text: Source: treasurer's ledger, January 2027</p></div></section></div>
+      </div>
+    </aside>
+    </div>
+    <span class="lk-tip" aria-hidden="true"></span>
+    </div>
+  </section>
+</div>
+
+<div data-proto-section="No room for the pane">
+  <section id="td-1366" data-proto-frame="desktop" data-proto-name="Titles, no room for the pane" class="lk">
+    <template data-proto-note><p><b>No room for the pane.</b> At 1366 x 768 the list and a pane beside it would both be too narrow, so Titles stays as it is on the main board: the list alone, and a click on a slide's picture opens Slide. The same holds on a wide window while the review or the check is open.</p></template>
+    <div class="lk-in">
+    <header class="lk-bar">
+      <p class="lk-name"><span class="lk-dn">A second branch for the Tool Library</span> <span class="lk-file">index.html</span></p>
+      <div class="lk-tb" role="tablist" aria-label="View"><span class="lk-tb-pill" aria-hidden="true"></span><button type="button" class="lk-tab" role="tab" aria-selected="true">Deck</button><button type="button" class="lk-tab" role="tab" aria-selected="false" tabindex="-1" data-proto-to="td-slide">Slide</button></div>
+      <div class="lk-end"><button type="button" class="lk-btn lk-check"><svg class="i" aria-hidden="true"><use href="#i-ok"/></svg><span>No faults</span></button><button type="button" class="lk-btn lk-review"><span>Review</span><span class="lk-count">5</span></button><div class="lk-share"><button type="button" class="lk-btn lk-share-btn" aria-haspopup="menu" aria-expanded="false" aria-controls="td-1366-share"><span>Share</span><svg class="i" aria-hidden="true"><use href="#i-down"/></svg></button><div class="lk-menu lk-raised" id="td-1366-share" role="menu" aria-label="Share" inert><a class="lk-mi" role="menuitem" tabindex="0"><svg class="i" aria-hidden="true"><use href="#i-read"/></svg><b>Read</b> <small>The deck as one page, for someone you send the link to.</small></a><button type="button" class="lk-mi" role="menuitem"><svg class="i" aria-hidden="true"><use href="#i-link"/></svg><b>Copy the link to Read</b> <small>To paste into a message or an email.</small></button><button type="button" class="lk-mi" role="menuitem"><svg class="i" aria-hidden="true"><use href="#i-pdf"/></svg><b>Save as PDF</b> <small>One slide per page, as the file is written.</small></button><button type="button" class="lk-mi" role="menuitem"><svg class="i" aria-hidden="true"><use href="#i-outline"/></svg><b>Copy outline</b> <small>The deck as Markdown, for a second reader.</small></button></div></div><div class="lk-tools lk-tg lk-tg-down" role="group" aria-label="Theme"><div class="lk-tg-goo" aria-hidden="true"><i class="lk-tg-tipshape"></i><i class="lk-tg-btnshape" style="--i:0"></i></div><button type="button" class="lk-ib lk-theme" aria-label="Light theme" data-tip="Light theme"><svg class="i lk-to-light" aria-hidden="true"><use href="#i-sun"/></svg><svg class="i lk-to-dark" aria-hidden="true"><use href="#i-moon"/></svg></button><span class="lk-tg-tip" aria-hidden="true"></span></div><button type="button" class="lk-btn lk-primary"><svg class="i" aria-hidden="true"><use href="#i-play"/></svg><span>Present</span></button></div>
+    </header>
+    <div class="lk-body">
+    <main class="lk-deck" aria-label="Titles">
+      <div class="lk-head"><p class="lk-sum">9 slides, 7 approved, 2 draft</p><div class="lk-tb" role="tablist" aria-label="Show the deck"><span class="lk-tb-pill" aria-hidden="true"></span><button type="button" class="lk-tab" role="tab" aria-selected="true">With your review</button><button type="button" class="lk-tab lk-td-elsewhere" role="tab" aria-selected="false" tabindex="-1">As the file is</button></div><div class="lk-tb" role="tablist" aria-label="Density"><span class="lk-tb-pill" aria-hidden="true"></span><button type="button" class="lk-tab" role="tab" aria-selected="true">Titles</button><button type="button" class="lk-tab lk-td-elsewhere" role="tab" aria-selected="false" tabindex="-1">Slides</button></div></div>
+      <section class="lk-sec">
+        <header class="lk-sec-h"><h3>Why now</h3><p>4 slides</p></header>
+        <ol class="lk-rows lk-titles">
+          <li class="lk-row"><span class="lk-no">1</span><p class="lk-tt">Our members need a second branch by spring</p><span class="lk-sts"><span class="lk-st ok"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>Approved</span></span><a class="lk-pic" data-proto-to="td-slide" aria-label="Open slide 1 in Slide"><img src="slides/01.png" alt="" width="1920" height="1080"></a><div class="lk-tools lk-tg" role="group" aria-label="Slide 1"><div class="lk-tg-goo" aria-hidden="true"><i class="lk-tg-tipshape"></i><i class="lk-tg-btnshape" style="--i:0"></i><i class="lk-tg-btnshape" style="--i:1"></i></div><button type="button" class="lk-ib lk-grip" aria-label="Drag to move slide 1" data-tip="Drag to move the slide"><svg class="i" aria-hidden="true"><use href="#i-grip"/></svg></button><button type="button" class="lk-ib" aria-label="Cut slide 1" data-tip="Cut this slide"><svg class="i" aria-hidden="true"><use href="#i-cut"/></svg></button><span class="lk-tg-tip" aria-hidden="true"></span></div></li>
+          <li class="lk-row"><span class="lk-no">2</span><p class="lk-tt">Loans per month have doubled in two years, from 310 to 640</p><span class="lk-sts"><span class="lk-st ok"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>Approved</span></span><a class="lk-pic" data-proto-to="td-slide" data-proto-kind="back" aria-label="Open slide 2 in Slide"><img src="slides/02.png" alt="" width="1920" height="1080"></a><div class="lk-tools lk-tg" role="group" aria-label="Slide 2"><div class="lk-tg-goo" aria-hidden="true"><i class="lk-tg-tipshape"></i><i class="lk-tg-btnshape" style="--i:0"></i><i class="lk-tg-btnshape" style="--i:1"></i></div><button type="button" class="lk-ib lk-grip" aria-label="Drag to move slide 2" data-tip="Drag to move the slide"><svg class="i" aria-hidden="true"><use href="#i-grip"/></svg></button><button type="button" class="lk-ib" aria-label="Cut slide 2" data-tip="Cut this slide"><svg class="i" aria-hidden="true"><use href="#i-cut"/></svg></button><span class="lk-tg-tip" aria-hidden="true"></span></div></li>
+          <li class="lk-row"><span class="lk-no">3</span><p class="lk-tt">One request in three now waits more than a week for its tool</p><span class="lk-sts"><span class="lk-st ok"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>Approved</span></span><a class="lk-pic" data-proto-to="td-slide" data-proto-kind="back" aria-label="Open slide 3 in Slide"><img src="slides/03.png" alt="" width="1920" height="1080"></a><div class="lk-tools lk-tg" role="group" aria-label="Slide 3"><div class="lk-tg-goo" aria-hidden="true"><i class="lk-tg-tipshape"></i><i class="lk-tg-btnshape" style="--i:0"></i><i class="lk-tg-btnshape" style="--i:1"></i></div><button type="button" class="lk-ib lk-grip" aria-label="Drag to move slide 3" data-tip="Drag to move the slide"><svg class="i" aria-hidden="true"><use href="#i-grip"/></svg></button><button type="button" class="lk-ib" aria-label="Cut slide 3" data-tip="Cut this slide"><svg class="i" aria-hidden="true"><use href="#i-cut"/></svg></button><span class="lk-tg-tip" aria-hidden="true"></span></div></li>
+          <li class="lk-row"><span class="lk-no">4</span><p class="lk-tt">Three in four long waits fall on members across the canal</p><span class="lk-sts"><span class="lk-st ok"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>Approved</span></span><a class="lk-pic" data-proto-to="td-slide" data-proto-kind="back" aria-label="Open slide 4 in Slide"><img src="slides/04.png" alt="" width="1920" height="1080"></a><div class="lk-tools lk-tg" role="group" aria-label="Slide 4"><div class="lk-tg-goo" aria-hidden="true"><i class="lk-tg-tipshape"></i><i class="lk-tg-btnshape" style="--i:0"></i><i class="lk-tg-btnshape" style="--i:1"></i></div><button type="button" class="lk-ib lk-grip" aria-label="Drag to move slide 4" data-tip="Drag to move the slide"><svg class="i" aria-hidden="true"><use href="#i-grip"/></svg></button><button type="button" class="lk-ib" aria-label="Cut slide 4" data-tip="Cut this slide"><svg class="i" aria-hidden="true"><use href="#i-cut"/></svg></button><span class="lk-tg-tip" aria-hidden="true"></span></div></li>
+        </ol>
+      </section>
+      <section class="lk-sec">
+        <header class="lk-sec-h"><h3>The plan</h3><p>4 slides</p></header>
+        <ol class="lk-rows lk-titles">
+          <li class="lk-row"><span class="lk-no">5</span><p class="lk-tt">A room at Osier Wharf puts 600 members within a ten-minute walk</p><span class="lk-sts"><span class="lk-st ok"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>Approved</span></span><a class="lk-pic" data-proto-to="td-slide" data-proto-kind="back" aria-label="Open slide 5 in Slide"><img src="slides/05.png" alt="" width="1920" height="1080"></a><div class="lk-tools lk-tg" role="group" aria-label="Slide 5"><div class="lk-tg-goo" aria-hidden="true"><i class="lk-tg-tipshape"></i><i class="lk-tg-btnshape" style="--i:0"></i><i class="lk-tg-btnshape" style="--i:1"></i></div><button type="button" class="lk-ib lk-grip" aria-label="Drag to move slide 5" data-tip="Drag to move the slide"><svg class="i" aria-hidden="true"><use href="#i-grip"/></svg></button><button type="button" class="lk-ib" aria-label="Cut slide 5" data-tip="Cut this slide"><svg class="i" aria-hidden="true"><use href="#i-cut"/></svg></button><span class="lk-tg-tip" aria-hidden="true"></span></div></li>
+          <li class="lk-row is-cut"><span class="lk-no"></span><p class="lk-tt">Members pick the nearer branch in the request they send today</p><span class="lk-sts"><span class="lk-cut"><svg class="i" aria-hidden="true"><use href="#i-cut"/></svg>Cut</span></span><a class="lk-pic" data-proto-to="td-slide" data-proto-kind="back" aria-label="Open the cut slide in Slide"><img src="slides/06.png" alt="" width="1920" height="1080"></a><div class="lk-tools lk-tg" role="group" aria-label="Slide, cut"><div class="lk-tg-goo" aria-hidden="true"><i class="lk-tg-tipshape"></i><i class="lk-tg-btnshape" style="--i:0"></i></div><button type="button" class="lk-ib" aria-label="Undo the cut of the cut slide" data-tip="Undo the cut"><svg class="i" aria-hidden="true"><use href="#i-undo"/></svg></button><span class="lk-tg-tip" aria-hidden="true"></span></div></li>
+          <li class="lk-row"><span class="lk-no">6</span><p class="lk-tt">Volunteers have offered more hours than the second room needs</p><span class="lk-sts"><span class="lk-st ok"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>Approved by you</span></span><a class="lk-pic" data-proto-to="td-slide" data-proto-kind="back" aria-label="Open slide 6 in Slide"><img src="slides/07.png" alt="" width="1920" height="1080"></a><div class="lk-tools lk-tg" role="group" aria-label="Slide 6"><div class="lk-tg-goo" aria-hidden="true"><i class="lk-tg-tipshape"></i><i class="lk-tg-btnshape" style="--i:0"></i><i class="lk-tg-btnshape" style="--i:1"></i></div><button type="button" class="lk-ib lk-grip" aria-label="Drag to move slide 6" data-tip="Drag to move the slide"><svg class="i" aria-hidden="true"><use href="#i-grip"/></svg></button><button type="button" class="lk-ib" aria-label="Cut slide 6" data-tip="Cut this slide"><svg class="i" aria-hidden="true"><use href="#i-cut"/></svg></button><span class="lk-tg-tip" aria-hidden="true"></span></div></li>
+          <li class="lk-row"><span class="lk-no">7</span><p class="lk-tt">Osier Wharf can open on Thursday 4 March, seven weeks after a yes</p><span class="lk-sts"><span class="lk-st draft"><svg class="i" aria-hidden="true"><use href="#i-dot"/></svg>Draft</span><span class="lk-st rv"><svg class="i" aria-hidden="true"><use href="#i-grip"/></svg>Moved here from The ask</span></span><a class="lk-pic" data-proto-to="td-slide" data-proto-kind="back" aria-label="Open slide 7 in Slide"><img src="slides/09.png" alt="" width="1920" height="1080"></a><div class="lk-tools lk-tg" role="group" aria-label="Slide 7"><div class="lk-tg-goo" aria-hidden="true"><i class="lk-tg-tipshape"></i><i class="lk-tg-btnshape" style="--i:0"></i></div><button type="button" class="lk-ib" aria-label="Undo the move of slide 7" data-tip="Undo the move"><svg class="i" aria-hidden="true"><use href="#i-undo"/></svg></button><span class="lk-tg-tip" aria-hidden="true"></span></div></li>
+          <li class="lk-row"><span class="lk-no">8</span><p class="lk-tt">Two thirds of the £6,200 first-year cost is already funded</p><span class="lk-sts"><span class="lk-st draft"><svg class="i" aria-hidden="true"><use href="#i-dot"/></svg>Draft</span><span class="lk-st q" tabindex="0" data-tip="Is the van quote of £420 still good after the new year?"><svg class="i" aria-hidden="true"><use href="#i-question"/></svg>1 open question</span><span class="lk-st rv"><svg class="i" aria-hidden="true"><use href="#i-review"/></svg>2 notes in your review</span></span><a class="lk-pic" data-proto-to="td-slide" data-proto-kind="back" aria-label="Open slide 8 in Slide"><img src="slides/08.png" alt="" width="1920" height="1080"></a><div class="lk-tools lk-tg" role="group" aria-label="Slide 8"><div class="lk-tg-goo" aria-hidden="true"><i class="lk-tg-tipshape"></i><i class="lk-tg-btnshape" style="--i:0"></i><i class="lk-tg-btnshape" style="--i:1"></i></div><button type="button" class="lk-ib lk-grip" aria-label="Drag to move slide 8" data-tip="Drag to move the slide"><svg class="i" aria-hidden="true"><use href="#i-grip"/></svg></button><button type="button" class="lk-ib" aria-label="Cut slide 8" data-tip="Cut this slide"><svg class="i" aria-hidden="true"><use href="#i-cut"/></svg></button><span class="lk-tg-tip" aria-hidden="true"></span></div></li>
+        </ol>
+      </section>
+      <section class="lk-sec">
+        <header class="lk-sec-h"><h3>The ask</h3><p>1 slide</p></header>
+        <ol class="lk-rows lk-titles">
+          <li class="lk-row"><span class="lk-no">9</span><p class="lk-tt">We ask the committee to release £2,000 from reserves tonight</p><span class="lk-sts"><span class="lk-st ok"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>Approved</span></span><a class="lk-pic" data-proto-to="td-slide" data-proto-kind="back" aria-label="Open slide 9 in Slide"><img src="slides/10.png" alt="" width="1920" height="1080"></a><div class="lk-tools lk-tg" role="group" aria-label="Slide 9"><div class="lk-tg-goo" aria-hidden="true"><i class="lk-tg-tipshape"></i><i class="lk-tg-btnshape" style="--i:0"></i><i class="lk-tg-btnshape" style="--i:1"></i></div><button type="button" class="lk-ib lk-grip" aria-label="Drag to move slide 9" data-tip="Drag to move the slide"><svg class="i" aria-hidden="true"><use href="#i-grip"/></svg></button><button type="button" class="lk-ib" aria-label="Cut slide 9" data-tip="Cut this slide"><svg class="i" aria-hidden="true"><use href="#i-cut"/></svg></button><span class="lk-tg-tip" aria-hidden="true"></span></div></li>
+        </ol>
+      </section>
+    </main>
+    </div>
+    <span class="lk-tip" aria-hidden="true"></span>
+    </div>
+  </section>
+</div>
+
+<div data-proto-section="Slide">
+  <section id="td-slide" data-proto-frame="1920x1080" data-proto-name="Slide" class="lk">
+    <template data-proto-note><p><b>Slide, as on the main board</b> (its <b>noted</b> state, 5 notes). It is here so that Open in Slide, Enter and a double click land on a real screen. Deck leads back to Titles with the slide beside it.</p><p>It shows slide 8 whichever row was chosen; on the main board it opens the chosen slide.</p></template>
+    <div class="lk-in">
+    <header class="lk-bar">
+      <p class="lk-name"><span class="lk-dn">A second branch for the Tool Library</span> <span class="lk-file">index.html</span></p>
+      <div class="lk-tb" role="tablist" aria-label="View"><span class="lk-tb-pill" aria-hidden="true"></span><button type="button" class="lk-tab" role="tab" aria-selected="false" tabindex="-1" data-proto-to="td-1920" data-proto-kind="back">Deck</button><button type="button" class="lk-tab" role="tab" aria-selected="true">Slide</button></div>
+      <div class="lk-end"><button type="button" class="lk-btn lk-check"><svg class="i" aria-hidden="true"><use href="#i-ok"/></svg><span>No faults</span></button><button type="button" class="lk-btn lk-review"><span>Review</span><span class="lk-count">5</span></button><div class="lk-share"><button type="button" class="lk-btn lk-share-btn" aria-haspopup="menu" aria-expanded="false" aria-controls="tds-share"><span>Share</span><svg class="i" aria-hidden="true"><use href="#i-down"/></svg></button><div class="lk-menu lk-raised" id="tds-share" role="menu" aria-label="Share" inert><a class="lk-mi" role="menuitem" tabindex="0"><svg class="i" aria-hidden="true"><use href="#i-read"/></svg><b>Read</b> <small>The deck as one page, for someone you send the link to.</small></a><button type="button" class="lk-mi" role="menuitem"><svg class="i" aria-hidden="true"><use href="#i-link"/></svg><b>Copy the link to Read</b> <small>To paste into a message or an email.</small></button><button type="button" class="lk-mi" role="menuitem"><svg class="i" aria-hidden="true"><use href="#i-pdf"/></svg><b>Save as PDF</b> <small>One slide per page, as the file is written.</small></button><button type="button" class="lk-mi" role="menuitem"><svg class="i" aria-hidden="true"><use href="#i-outline"/></svg><b>Copy outline</b> <small>The deck as Markdown, for a second reader.</small></button></div></div><div class="lk-tools lk-tg lk-tg-down" role="group" aria-label="Theme"><div class="lk-tg-goo" aria-hidden="true"><i class="lk-tg-tipshape"></i><i class="lk-tg-btnshape" style="--i:0"></i></div><button type="button" class="lk-ib lk-theme" aria-label="Light theme" data-tip="Light theme"><svg class="i lk-to-light" aria-hidden="true"><use href="#i-sun"/></svg><svg class="i lk-to-dark" aria-hidden="true"><use href="#i-moon"/></svg></button><span class="lk-tg-tip" aria-hidden="true"></span></div><button type="button" class="lk-btn lk-primary"><svg class="i" aria-hidden="true"><use href="#i-play"/></svg><span>Present</span></button></div>
+    </header>
+    <div class="lk-body">
+      <div class="lk-work">
+        <figure class="lk-stage"><img src="slides/08.png" alt="Slide 8: Two thirds of the £6,200 first-year cost is already funded" width="1920" height="1080"><span class="lk-qmark" style="left:50%;top:52.6%" tabindex="0" data-tip="Is the van quote of £420 still good after the new year?" aria-label="Open question: Is the van quote of £420 still good after the new year?"><svg class="i" aria-hidden="true"><use href="#i-question"/></svg></span><span><span class="lk-preview" style="left:4.4%;top:89.8%;width:26.4%;height:3.8%">Source: treasurer&#x27;s ledger, January 2027</span></span></figure>
+        <div class="lk-tools2">
+          <div class="lk-tl"><button type="button" class="lk-btn"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg><span>Approve</span></button><button type="button" class="lk-btn" aria-pressed="false"><svg class="i" aria-hidden="true"><use href="#i-pick"/></svg><span>Note on an element</span></button></div>
+          <div class="lk-tl"><label class="lk-label" for="tds-say">Comment for the agent</label><input class="lk-field" id="tds-say" type="text" placeholder="What should change on this slide?"><button type="button" class="lk-btn" data-proto-needs-input="#tds-say">Add to review</button></div>
+        </div>
+        <nav class="lk-film" aria-label="Slides"><ol><li><a aria-label="Slide 1: Our members need a second branch by spring"><img src="slides/01.png" alt=""><span>1</span></a></li><li><a aria-label="Slide 2: Loans per month have doubled in two years, from 310 to 640"><img src="slides/02.png" alt=""><span>2</span></a></li><li><a aria-label="Slide 3: One request in three now waits more than a week for its tool"><img src="slides/03.png" alt=""><span>3</span></a></li><li><a aria-label="Slide 4: Three in four long waits fall on members across the canal"><img src="slides/04.png" alt=""><span>4</span></a></li></ol><ol><li><a aria-label="Slide 5: A room at Osier Wharf puts 600 members within a ten-minute walk"><img src="slides/05.png" alt=""><span>5</span></a></li><li class="is-cut"><a aria-label="Cut: Members pick the nearer branch in the request they send today"><img src="slides/06.png" alt=""><span><svg class="i" aria-hidden="true"><use href="#i-cut"/></svg></span></a></li><li><a aria-label="Slide 6: Volunteers have offered more hours than the second room needs"><img src="slides/07.png" alt=""><span>6</span></a></li><li><a aria-label="Slide 7: Osier Wharf can open on Thursday 4 March, seven weeks after a yes"><img src="slides/09.png" alt=""><span>7</span></a></li><li class="on"><a aria-label="Slide 8: Two thirds of the £6,200 first-year cost is already funded" aria-current="true"><img src="slides/08.png" alt=""><span>8</span></a></li></ol><ol><li><a aria-label="Slide 9: We ask the committee to release £2,000 from reserves tonight"><img src="slides/10.png" alt=""><span>9</span></a></li></ol></nav>
+      </div>
+    <aside class="lk-tray lk-raised lk-side" aria-label="Notes and the check">
+      <header class="lk-side-h"><span class="lk-no">8</span><p><span>The plan, slide 8 of 9</span><span class="lk-sts"><span class="lk-st draft"><svg class="i" aria-hidden="true"><use href="#i-dot"/></svg>Draft</span><span class="lk-st q" tabindex="0" data-tip="Is the van quote of £420 still good after the new year?"><svg class="i" aria-hidden="true"><use href="#i-question"/></svg>1 open question</span></span></p><div class="lk-tools lk-tg lk-tg-down" role="group" aria-label="Step"><div class="lk-tg-goo" aria-hidden="true"><i class="lk-tg-tipshape"></i><i class="lk-tg-btnshape" style="--i:0"></i><i class="lk-tg-btnshape" style="--i:1"></i></div><button type="button" class="lk-ib" aria-label="Previous slide" data-tip="Previous slide (Left arrow)"><svg class="i" aria-hidden="true"><use href="#i-left"/></svg></button><button type="button" class="lk-ib" aria-label="Next slide" data-tip="Next slide (Right arrow)"><svg class="i" aria-hidden="true"><use href="#i-right"/></svg></button><span class="lk-tg-tip" aria-hidden="true"></span></div></header>
+      <div class="lk-tray-b">
+        <section class="lk-part"><h3>Notes</h3><p>The first year costs £6,200, and more than half of it is rent.</p><p>The ward grant was agreed in December, and the repair café made £1,700 last year. That is £4,200 in hand. The other £2,000 is what I am asking you for tonight.</p><p>The van figure is last autumn&#x27;s quote; I am checking it is still good.</p></section>
+        <section class="lk-part"><h3>Source line</h3><p>Source: treasurer&#x27;s working budget, January 2027</p></section>
+        <section class="lk-part"><h3><svg class="i" aria-hidden="true"><use href="#i-question"/></svg>Open question, on the van hire figure</h3><p>Is the van quote of £420 still good after the new year?</p></section>
+        <section class="lk-part"><h3>Check</h3><p class="lk-clean"><svg class="i" aria-hidden="true"><use href="#i-ok"/></svg>Nothing to correct on this slide.</p></section>
+        <section class="lk-part"><h3>In your review</h3><div class="lk-mine"><p>Comment: Lead with the £2,000 we ask for tonight.</p><div class="lk-tools lk-tg" role="group" aria-label="Note"><div class="lk-tg-goo" aria-hidden="true"><i class="lk-tg-tipshape"></i><i class="lk-tg-btnshape" style="--i:0"></i></div><button type="button" class="lk-ib" aria-label="Undo this note" data-tip="Undo this note"><svg class="i" aria-hidden="true"><use href="#i-undo"/></svg></button><span class="lk-tg-tip" aria-hidden="true"></span></div></div><div class="lk-mine"><p>Source line, new text: Source: treasurer&#x27;s ledger, January 2027</p><div class="lk-tools lk-tg" role="group" aria-label="Note"><div class="lk-tg-goo" aria-hidden="true"><i class="lk-tg-tipshape"></i><i class="lk-tg-btnshape" style="--i:0"></i></div><button type="button" class="lk-ib" aria-label="Undo this note" data-tip="Undo this note"><svg class="i" aria-hidden="true"><use href="#i-undo"/></svg></button><span class="lk-tg-tip" aria-hidden="true"></span></div></div></section>
+      </div>
+    </aside>
+    </div>
+    <span class="lk-tip" aria-hidden="true"></span>
+    </div>
+  </section>
+</div>
+
+<script>
+// The moving controls: switches, Share's menu, the theme button and the tooltips
+// (design-reference components tab-bar, tooltip-group, account-menu). The board works without it.
+(() => {
+  const still = matchMedia('(prefers-reduced-motion: reduce)');
+  // The board scales frames; positions are worked out in the frame's own px.
+  const box = (el, inside) => {
+    const a = el.getBoundingClientRect(), b = inside.getBoundingClientRect(), k = b.width / inside.offsetWidth || 1;
+    return { x: (a.left - b.left) / k, y: (a.top - b.top) / k, w: a.width / k, h: a.height / k };
+  };
+  const goesAway = t => /^[^@\s]/.test(t.getAttribute('data-proto-to') || '');
+
+  // Switch: the chosen block's two edges travel at different speeds, the one facing the new item first.
+  // A tab that leads to another frame does not move the pill: the kit leaves this frame instead.
+  document.querySelectorAll('.lk-tb').forEach(bar => {
+    const tabs = [...bar.querySelectorAll('.lk-tab')], frame = bar.closest('[data-proto-frame]');
+    let current = tabs.findIndex(t => t.getAttribute('aria-selected') === 'true');
+    const place = (i, animate) => {
+      if (!animate) bar.classList.add('is-placing');
+      bar.classList.toggle('is-back', i < current);
+      bar.style.setProperty('--tb-l', tabs[i].offsetLeft + 'px');
+      bar.style.setProperty('--tb-r', tabs[i].offsetLeft + tabs[i].offsetWidth + 'px');
+      if (!animate) { bar.offsetWidth; bar.classList.remove('is-placing'); }
+    };
+    const select = (i, focus) => {
+      place(i, true);
+      current = i;
+      tabs.forEach((t, k) => { t.setAttribute('aria-selected', String(k === i)); t.tabIndex = k === i ? 0 : -1; });
+      if (focus) tabs[i].focus();
+    };
+    tabs.forEach((t, i) => t.addEventListener('click', () => { if (!goesAway(t)) select(i, false); }));
+    bar.addEventListener('keydown', e => {
+      const n = tabs.length;
+      const to = { ArrowRight: (current + 1) % n, ArrowLeft: (current - 1 + n) % n, Home: 0, End: n - 1 }[e.key];
+      if (to !== undefined) { e.preventDefault(); goesAway(tabs[to]) ? tabs[to].focus() : select(to, true); }
+    });
+    // A tab that changes the frame's state follows that state, however it was reached.
+    new MutationObserver(() => {
+      const i = tabs.findIndex(t => t.getAttribute('data-proto-to') === '@' + frame.getAttribute('data-proto-state'));
+      if (i !== -1 && i !== current) select(i, false);
+    }).observe(frame, { attributes: true, attributeFilter: ['data-proto-state'] });
+    // A frame hidden by the board (Play shows one at a time) has no layout; place again when it returns.
+    new ResizeObserver(() => place(current, false)).observe(bar);
+    document.fonts.ready.then(() => place(current, false));
+  });
+
+  // Share: a menu drops from its button and closes on Escape, a click outside or focus leaving it.
+  document.querySelectorAll('.lk-share').forEach(root => {
+    const btn = root.querySelector('.lk-share-btn'), menu = root.querySelector('.lk-menu');
+    const items = [...menu.querySelectorAll('.lk-mi')];
+    const isOpen = () => root.classList.contains('is-open');
+    const open = focusFirst => {
+      root.classList.add('is-open'); menu.inert = false; btn.setAttribute('aria-expanded', 'true');
+      if (focusFirst) items[0].focus();
+    };
+    // Share open is a screen of its own on the board: its menu stays open there.
+    const close = focusBtn => {
+      if (!isOpen() || root.classList.contains('is-pinned')) return;
+      root.classList.remove('is-open'); menu.inert = true; btn.setAttribute('aria-expanded', 'false');
+      if (focusBtn) btn.focus();
+    };
+    if (isOpen()) menu.inert = false;
+    // A Share button that leads to another frame leaves this one; its menu is drawn open on that frame.
+    btn.addEventListener('click', e => { if (!goesAway(btn)) isOpen() ? close(false) : open(e.detail === 0); });
+    root.addEventListener('keydown', e => {
+      if (e.key === 'Escape' && isOpen()) { e.stopPropagation(); close(true); }
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        const i = items.indexOf(document.activeElement);
+        if (i === -1) return;
+        e.preventDefault();
+        items[(i + (e.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length].focus();
+      }
+    });
+    root.addEventListener('focusout', e => { if (e.relatedTarget && !root.contains(e.relatedTarget)) close(false); });
+    document.addEventListener('pointerdown', e => { if (!root.contains(e.target)) close(false); });
+  });
+
+  // Theme: one for the whole board, dark until a theme button is pressed; it lasts while the page is open.
+  const themeButtons = [...document.querySelectorAll('.lk-theme')];
+  const syncTheme = () => {
+    const words = document.body.classList.contains('lk-light') ? 'Dark theme' : 'Light theme';
+    themeButtons.forEach(btn => {
+      btn.setAttribute('aria-label', words); btn.dataset.tip = words;
+      btn.dispatchEvent(new CustomEvent('lk-tip-text', { bubbles: true }));
+    });
+  };
+  themeButtons.forEach(btn => btn.addEventListener('click', () => { document.body.classList.toggle('lk-light'); syncTheme(); }));
+  syncTheme();
+
+  // One tooltip per frame for every [data-tip] outside a tooltip group: above its target, below
+  // it near the top, and sliding to a neighbour when the pointer moves on within the hop time.
+  document.querySelectorAll('[data-proto-frame].lk').forEach(frame => {
+    const inner = frame.querySelector('.lk-in'), tip = frame.querySelector('.lk-tip');
+    if (!inner || !tip) return;
+    let current = null, leave = 0;
+    const show = el => {
+      clearTimeout(leave);
+      const was = current;
+      current = el;
+      tip.textContent = el.dataset.tip;
+      const b = box(el, inner), w = tip.offsetWidth, h = tip.offsetHeight, gap = 8;
+      const down = b.y < 80;
+      const x = Math.max(8, Math.min(inner.offsetWidth - w - 8, b.x + b.w / 2 - w / 2));
+      const y = down ? b.y + b.h + gap : b.y - h - gap;
+      if (!was) tip.classList.add('is-placing');
+      tip.classList.toggle('is-down', down);
+      tip.style.setProperty('--x', x + 'px'); tip.style.setProperty('--y', y + 'px');
+      if (!was) { tip.offsetWidth; tip.classList.remove('is-placing'); }
+      tip.classList.add('is-on');
+    };
+    const hide = () => { current = null; tip.classList.remove('is-on'); };
+    frame.querySelectorAll('[data-tip]').forEach(el => {
+      if (el.closest('.lk-tg')) return;
+      el.addEventListener('pointerenter', () => show(el));
+      el.addEventListener('focus', () => show(el));
+      el.addEventListener('pointerleave', () => { if (document.activeElement !== el || !el.matches(':focus-visible')) leave = setTimeout(hide, still.matches ? 0 : 120); });
+      el.addEventListener('blur', () => { if (!el.matches(':hover')) hide(); });
+      el.addEventListener('lk-tip-text', () => { if (current === el) show(el); });
+    });
+    frame.addEventListener('keydown', e => { if (e.key === 'Escape' && current) hide(); });
+    frame.querySelectorAll('.lk-deck, .lk-tray-b, .lk-read').forEach(s => s.addEventListener('scroll', hide, { passive: true }));
+  });
+
+  // Tooltip group: one tooltip per group rises out of a button and hops to its neighbour.
+  document.querySelectorAll('.lk-tg').forEach(root => {
+    const btns = [...root.querySelectorAll('.lk-ib')], tip = root.querySelector('.lk-tg-tip');
+    const ruler = document.createElement('span');
+    ruler.className = 'lk-tg-measure'; ruler.setAttribute('aria-hidden', 'true'); root.append(ruler);
+    const view = root.closest('.lk-deck, .lk-tray, .lk-read') || root.closest('.lk-in');
+    const clip = root.closest('.lk-deck, .lk-tray-b, .lk-read'), down = root.classList.contains('lk-tg-down');
+    let current = -1, swap = 0;
+    const text = i => btns[i].dataset.tip;
+    const place = i => {
+      ruler.textContent = text(i);
+      const w = Math.ceil(ruler.offsetWidth) + 28;
+      // Kept inside the visible area, so a tooltip at the right edge is not cut by it.
+      const g = box(root, view), room = view.clientWidth - 8 - g.x;
+      const x = Math.max(8 - g.x, Math.min(btns[i].offsetLeft + btns[i].offsetWidth / 2 - w / 2, room - w));
+      root.style.setProperty('--tg-w', w + 'px');
+      root.style.setProperty('--tg-x', x + 'px');
+    };
+    const show = i => {
+      if (current === i) return;
+      clearTimeout(swap);
+      if (current === -1) {
+        root.classList.add('is-placing');
+        // Opens downward where the top edge of its scroll area would cut a tooltip that rises.
+        if (clip && !down) root.classList.toggle('lk-tg-down', box(root, clip).y < 44);
+        place(i); tip.textContent = text(i); root.offsetWidth; root.classList.remove('is-placing');
+        root.classList.add('is-open');
+      } else {
+        place(i);
+        root.classList.remove('is-hopping'); root.offsetWidth; root.classList.add('is-hopping');
+        swap = setTimeout(() => { tip.textContent = text(i); }, still.matches ? 0 : 76);   // 38 % of the 200 ms hop
+      }
+      current = i;
+    };
+    const hide = () => { clearTimeout(swap); current = -1; root.classList.remove('is-open', 'is-hopping'); };
+    btns.forEach((b, i) => {
+      b.addEventListener('pointerenter', () => show(i));
+      b.addEventListener('focus', () => show(i));
+      b.addEventListener('blur', () => { if (!root.matches(':hover')) hide(); });
+      b.addEventListener('lk-tip-text', () => { if (current === i) { tip.textContent = text(i); place(i); } });
+    });
+    root.addEventListener('pointerleave', () => {
+      const f = btns.indexOf(document.activeElement);
+      if (f !== -1 && btns[f].matches(':focus-visible')) show(f); else hide();
+    });
+    root.addEventListener('animationend', () => root.classList.remove('is-hopping'));
+    root.addEventListener('keydown', e => { if (e.key === 'Escape' && current !== -1) { e.stopPropagation(); hide(); } });
+  });
+})();
+</script>
+<script>
+// Titles with the chosen slide beside it: a click or Arrow Up/Down chooses a row; Enter, a double
+// click or Open in Slide opens Slide. Only text and [hidden] change, so nothing in the pane moves.
+(() => {
+  const DATA = {"10":{"notes":["That is the whole ask: £2,000 from reserves, so the second room can open on 4 March.","The reserves stand well above the three months of running costs the rules ask us to keep, so the library stays covered.","I am happy to take questions now, and I am at the desk every opening morning after tonight."],"source":"","q":"","preview":false,"review":[]},"01":{"notes":["Thank you for the time tonight. I am here for the desk volunteers, and I have one thing to ask: a second room, open by spring.","Seven slides on why and how, then the ask. Please keep questions on the money for the cost slide."],"source":"","q":"","preview":false,"review":[]},"02":{"notes":["This is every loan the desk has written down, month by month, since January 2025.","We lent 310 tools that first January. Last month we lent 640. The summer peak is the garden tools; the line comes back down a little each autumn, but each autumn it comes back down to a higher floor.","The room and the shelves are the same as they were two years ago."],"source":"Source: loan register, January 2025 to December 2026","q":"","preview":false,"review":[]},"03":{"notes":["Every request sent last year, sorted by how long the member waited between asking and collecting.","Two in three were collected within the week, which is what we promise. The other 1,050, the green bars, waited longer, and 140 waited more than three weeks.","A request that waits is usually a tool that is out, or a tool held for someone who cannot come in until Saturday."],"source":"Source: request log, all 3,150 requests sent in 2026","q":"","preview":false,"review":[]},"04":{"notes":["The same 1,050 long waits, now by where the member lives.","Half our members live across the canal, but three quarters of the long waits are theirs. The walk is the reason: half an hour each way, round by the one footbridge, so they come on Saturdays only, and a tool held for Saturday is a tool nobody else can borrow that week."],"source":"Source: request log for 2026, matched to members' addresses; walks timed by the desk volunteers","q":"","preview":false,"review":[]},"05":{"notes":["A sketch, not to scale. The community hall at Osier Wharf has a back room free on Thursday and Saturday mornings, the same hours as ours.","From the middle of Osier Wharf it is a six-minute walk; from Lantern Hill, nine. Today the same members walk 27 and 31 minutes, because the only footbridge is at the far end.","That is 600 members, half the library, brought within ten minutes of a desk."],"source":"Source: members' addresses, January 2027; walks timed by the desk volunteers","q":"","preview":false,"review":[]},"06":{"notes":["Members already ask for a tool from their phone. Nothing about that changes except one question: where will you collect it?","The app puts the nearer branch first, worked out from the address on the member's card. A tool on the other branch's shelf comes across on the Saturday run."],"source":"Screen: the member app's request, as the desk volunteers propose to change it","q":"","preview":false,"review":["Cut"]},"07":{"notes":["We put a sign-up sheet on the desk in December for the new room's shifts. The grey rings are the hours each shift needs; the green dots are the hours members put their names to.","Every shift is covered. The repair check is covered exactly, by the two members who already do it here, so we will ask for one more name there."],"source":"Source: rota sign-up sheet, December 2026","q":"","preview":false,"review":["Approved"]},"08":{"notes":["The first year costs £6,200, and more than half of it is rent.","The ward grant was agreed in December, and the repair café made £1,700 last year. That is £4,200 in hand. The other £2,000 is what I am asking you for tonight.","The van figure is last autumn's quote; I am checking it is still good."],"source":"Source: treasurer's working budget, January 2027","q":"Is the van quote of £420 still good after the new year?","preview":true,"review":["Comment: Lead with the £2,000 we ask for tonight.","Source line, new text: Source: treasurer's ledger, January 2027"]},"09":{"notes":["If the committee agrees tonight, I sign the lease next week. The forty tools are the longest step: six weeks to order, mark and tag them, so they set the date, Thursday 4 March.","The shelves, the change to the app and the volunteers' training all fit inside those six weeks. The green bars are the path that decides the opening day."],"source":"Source: opening plan agreed with the hall's caretaker, January 2027","q":"","preview":false,"review":["Moved before 8, \"Two thirds of the £6,200 first-year cost…\""]}}, NONE = {"notes":"No speaker notes on this slide.","source":"No source line on this slide.","q":"No open question on this slide.","review":"Nothing in your review on this slide."};
+  const STATE_KEY = { first: '01', draft: '08', cut: '06' };
+  document.querySelectorAll('[data-proto-frame].lk-td').forEach(frame => {
+    const list = frame.querySelector('.lk-td-list'), pane = frame.querySelector('.lk-td-pane');
+    const rows = [...frame.querySelectorAll('.lk-td-row')];
+    const $ = s => pane.querySelector(s);
+    const open = $('.lk-td-open');
+    const lines = (box, items, none) => box.replaceChildren(...(items.length ? items : [none]).map(t => {
+      const p = document.createElement('p');
+      p.textContent = t;
+      if (!items.length) p.className = 'lk-td-none';
+      return p;
+    }));
+    const line = (p, text, none) => { p.textContent = text || none; p.classList.toggle('lk-td-none', !text); };
+
+    const choose = (row, focus) => {
+      const d = DATA[row.dataset.td];
+      rows.forEach(r => {
+        const on = r === row;
+        r.classList.toggle('lk-td-on', on);
+        r.tabIndex = on ? 0 : -1;
+        if (on) r.setAttribute('aria-current', 'true'); else r.removeAttribute('aria-current');
+      });
+      pane.classList.toggle('is-cut', row.classList.contains('is-cut'));
+      $('.lk-td-img').src = 'slides/' + row.dataset.td + '.png';
+      $('.lk-qmark').hidden = !d.q;
+      $('.lk-preview').hidden = !d.preview;
+      $('.lk-no').textContent = row.querySelector('.lk-no').textContent;
+      $('.lk-td-title').textContent = row.querySelector('.lk-tt').textContent;
+      // The pane's status is the row's own marks, so the two cannot disagree.
+      $('.lk-sts').replaceChildren(...[...row.querySelector('.lk-sts').children].map(m => {
+        const c = m.cloneNode(true);
+        c.removeAttribute('tabindex'); c.removeAttribute('data-tip');
+        return c;
+      }));
+      lines($('.lk-td-notes'), d.notes, NONE.notes);
+      line($('.lk-td-source'), d.source, NONE.source);
+      line($('.lk-td-q'), d.q, NONE.q);
+      lines($('.lk-td-mine'), d.review, NONE.review);
+      if (focus) {
+        // preventScroll: the frame and its parents must not scroll; only the list does.
+        row.focus({ preventScroll: true });
+        const top = row.offsetTop - list.offsetTop, pad = 24;
+        if (top - pad < list.scrollTop) list.scrollTop = top - pad;
+        else if (top + row.offsetHeight + pad > list.scrollTop + list.clientHeight) list.scrollTop = top + row.offsetHeight + pad - list.clientHeight;
+      }
+    };
+
+    rows.forEach(row => {
+      row.addEventListener('click', e => { if (!e.target.closest('.lk-tools')) choose(row, false); });
+      row.addEventListener('dblclick', e => { if (!e.target.closest('.lk-tools')) open.click(); });
+    });
+    list.addEventListener('keydown', e => {
+      const row = e.target.closest && e.target.closest('.lk-td-row');
+      if (!row || e.target !== row) return;
+      const i = rows.indexOf(row);
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        e.preventDefault();
+        const next = rows[i + (e.key === 'ArrowDown' ? 1 : -1)];
+        if (next) choose(next, true);
+      } else if (e.key === 'Enter') { e.preventDefault(); open.click(); }
+    });
+    // The other views of the deck are on the main board: these tabs hold still here.
+    frame.addEventListener('click', e => { if (e.target.closest('.lk-td-elsewhere')) e.stopPropagation(); }, true);
+    // A state picked on the board chooses its row, however it was reached.
+    new MutationObserver(() => {
+      const key = STATE_KEY[frame.getAttribute('data-proto-state')];
+      const row = key && rows.find(r => r.dataset.td === key);
+      if (row) choose(row, false);
+    }).observe(frame, { attributes: true, attributeFilter: ['data-proto-state'] });
+  });
+})();
+</script>
+</body>
+</html>
