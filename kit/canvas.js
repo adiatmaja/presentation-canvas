@@ -1,11 +1,11 @@
-/* presentation-canvas 0.3.2 | MIT | the rules are in README.md beside this file */
+/* presentation-canvas 0.3.3 | MIT | the rules are in README.md beside this file */
 (() => {
   'use strict';
 
   // ==========================================================================
   // 1. Contract
   // ==========================================================================
-  const VERSION = '0.3.2';
+  const VERSION = '0.3.3';
   const P = 'data-pres-';
   const DECK_ATTRS = ['section', 'slide', 'status', 'notes', 'title', 'exhibit', 'source', 'question', 'bleed'];
   const KIT_ATTRS = ['theme'];
@@ -885,7 +885,9 @@
   function chip(kind, words, name) {
     const el = make('span', kind === 'cut' ? 'pres-cut' : 'pres-st pres-' + kind);
     if (name) el.append(icon(name));
-    el.append(make('span', 'pres-st-w', words));
+    const text = make('span', 'pres-st-w', words);
+    hint(text, words, true);   // cut by its column, it is read whole here
+    el.append(text);
     return el;
   }
   const still = () => window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -1776,6 +1778,7 @@
       const v = deckView(deck, true);
       if (v.numbers.has(d.id)) ui.say('Slide moved: now ' + v.numbers.get(d.id) + ' of ' + v.shown.length);
       if (focusKey) render();
+      closeGroups();   // the grip keeps the focus for the arrow keys; its tooltip would open away from the pointer
     }
 
     ui.on('review', () => { if (ui.screen() === 'deck') render(); else dirty = true; });

@@ -1,4 +1,4 @@
-/* presentation-canvas 0.3.2 | MIT */
+/* presentation-canvas 0.3.3 | MIT */
 
 /* ========================================================================== */
 /* A. Slides in the page */
@@ -359,7 +359,8 @@ textarea.pres-field { height: auto; min-height: 88px; padding: 9px 16px; border-
 .pres-meta > .pres-sts > * { grid-column: 1 / -1; justify-self: start; }
 .pres-meta > .pres-sts > :first-child { grid-column: 1; }
 .pres-meta > .pres-tools { grid-area: 1 / 2; }
-.pres-sts { display: grid; grid-auto-rows: 40px; row-gap: 8px; align-items: center; justify-items: start; min-width: 0; }
+/* The one column is as wide as its place and no wider, so a long status is cut there, not past it. */
+.pres-sts { display: grid; grid-template-columns: minmax(0, 1fr); grid-auto-rows: 40px; row-gap: 8px; align-items: center; justify-items: start; min-width: 0; }
 .pres-is-cut .pres-tt { color: var(--pres-ink-2); text-decoration: line-through; text-decoration-color: var(--pres-acc); text-decoration-thickness: 2px; }
 /* Titles: number, title, status, picture, tools; the rows part by a hairline. */
 /* A row's parts stay within a glance of each other: a wide window holds two or more columns of rows,
