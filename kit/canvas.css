@@ -553,7 +553,7 @@ textarea.pres-field { height: auto; min-height: 88px; padding: 9px 16px; border-
 }
 .pres-typed { position: absolute; z-index: 6; top: 24px; right: 24px; padding: 8px 16px; border-radius: 999px; font-weight: 500; font-variant-numeric: tabular-nums; box-shadow: var(--pres-shade); }
 .pres-notice {
-  position: absolute; z-index: 6; top: 24px; left: 16px; right: 16px; width: max-content; max-width: min(36em, calc(100% - 32px)); margin: 0 auto;
+  position: absolute; z-index: 6; top: 80px; left: 16px; right: 16px; width: max-content; max-width: min(36em, calc(100% - 32px)); margin: 0 auto;   /* under the typed slide number */
   display: flex; align-items: center; gap: 16px; padding: 6px 6px 6px 20px; border-radius: 24px; font-weight: 500; box-shadow: var(--pres-shade);
 }
 
@@ -579,7 +579,7 @@ textarea.pres-field { height: auto; min-height: 88px; padding: 9px 16px; border-
 .pres-pv-clock { display: flex; align-items: center; gap: 16px; flex: none; margin-left: auto; font-variant-numeric: tabular-nums; }
 .pres-pv-now { min-width: 4.8em; text-align: right; font-size: 22px; font-weight: 600; letter-spacing: -.02em; }
 .pres-pv-el { color: var(--pres-ink-2); font-size: 15px; white-space: nowrap; }
-/* Room for an hour's figure, so nothing moves when the time passes one. */
+/* Room for "1:00:00": the face has no tabular figures, so the time keeps a slot of its own width. */
 .pres-pv-el > b { display: inline-block; min-width: 7ch; color: var(--pres-ink); font-weight: 500; }
 .pres-pv-el.pres-pv-paused > b { color: var(--pres-ink-2); }
 .pres-pv-main { grid-row: 2; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 32px; min-height: 0; padding: 24px 32px; }
@@ -597,10 +597,10 @@ textarea.pres-field { height: auto; min-height: 88px; padding: 9px 16px; border-
 .pres-pv-none { color: var(--pres-ink-3); }
 .pres-pv-f { grid-row: 3; display: flex; align-items: center; gap: 12px; min-width: 0; padding: 0 24px; border-top: 1px solid var(--pres-rule); }
 .pres-pv-state { flex: 1; min-width: 0; margin: 0 4px; font-size: 14px; line-height: 1.35; font-weight: 600; color: var(--pres-err); }
+.pres-pv-state.pres-pv-typed { color: var(--pres-ink); }
 .pres-pv-alone { grid-row: 2 / 4; display: grid; place-content: center; justify-items: center; gap: 24px; padding: 24px; text-align: center; }
 .pres-pv-alone > p { margin: 0; max-width: 36em; font-size: 17px; }
 .pres-pv-slides { position: absolute; inset: 0; z-index: 1; display: block; pointer-events: none; }
-.pres-pv > .pres-typed { top: 80px; right: 32px; z-index: 2; }
 
 
 /* ========================================================================== */

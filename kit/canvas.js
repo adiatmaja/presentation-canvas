@@ -1389,10 +1389,10 @@
     const themeButton = iconButton('Dark theme', 'moon', () => ui.theme(ui.theme() === 'dark' ? 'light' : 'dark'));
     const pdf = pill('Save as PDF', { icon: 'pdf', click: () => ui.region('trays').pdf(pdf) });
     pdf.classList.add('pres-for-read');
-    pdf.setAttribute('aria-label', 'Save as PDF');   // Read on a phone shows its icon only
+    tipWhenCut(pdf, 'Save as PDF').setAttribute('aria-label', 'Save as PDF');   // Read on a phone shows its icon only
     const present = pill('Present', { icon: 'play', primary: true, click: () => ui.show('present', { id: ui.screen() === 'slide' ? ui.current() : null }) });
     present.disabled = none;
-    present.setAttribute('aria-label', 'Present');
+    tipWhenCut(present, 'Present').setAttribute('aria-label', 'Present');
 
     const end = make('div', 'pres-end');
     end.append(check, review, share, tipGroup('Theme', [themeButton], true), pdf, present);
@@ -2746,6 +2746,16 @@
     }
     return b;
   }
+  // A pill whose words a narrow window hides shows them in the tooltip then, and only then.
+  function tipWhenCut(b, words) {
+    b.dataset.tip = words;
+    const cut = () => !b.querySelector('span').offsetWidth;
+    b.addEventListener('pointerenter', () => { if (cut()) showHint(b); });
+    b.addEventListener('focus', () => { if (cut() && b.matches(':focus-visible')) showHint(b); });
+    b.addEventListener('pointerleave', hideHint);
+    b.addEventListener('blur', hideHint);
+    return b;
+  }
   // "Slide 2 of 9": the number in bold, the count after it.
   function position(el, lead, n, total) {
     el.replaceChildren(...(lead ? [lead + ' '] : []), make('b', null, n ? String(n) : '–'), ' ', make('span', null, 'of ' + total));
@@ -2779,7 +2789,7 @@
     blankButton.setAttribute('aria-pressed', 'false');
     const full = keepFocus(keyed(pill(null, { icon: 'full', click: () => fullScreen() }), 'F', 'Full screen'));
     const end = keepFocus(keyed(pill('End', { click: () => stop() }), 'Esc', 'End the presentation'));
-    presenter.setAttribute('aria-label', 'Presenter window');   // its words go when the window is narrow
+    tipWhenCut(presenter, 'Presenter window').setAttribute('aria-label', 'Presenter window');   // its words go when the window is narrow
     const steps = make('div', 'pres-step');
     steps.append(tipGroup('Previous', [prev]), pos, tipGroup('Next', [next]));
     const sep = make('span', 'pres-sep');
@@ -3040,14 +3050,11 @@
       pill('Open the deck', { primary: true, click: () => location.assign(location.href.split('#')[0]) }));   // no hash: a new page, not a jump
     const slides = make('div', 'pres-pv-slides');
     slides.appendChild(make('slot'));
-    const readout = make('div', 'pres-typed pres-ui pres-raised');
-    readout.hidden = true;
-    readout.setAttribute('role', 'status');
     // A click leaves the focus where it was, so Space and Enter still move the slides.
     if (!alone) [pause, restart, prevButton, nextButton, endButton].forEach(b => b.addEventListener('pointerdown', e => e.preventDefault()));
     // Alone, the slides still lie in the page, hidden and parked small, so the check can measure them.
     if (alone) shell.append(bar, lone, slides, defs);
-    else shell.append(bar, main, foot, slides, readout, defs);
+    else shell.append(bar, main, foot, slides, defs);
     shadow.append(link, shell);
     document.body.appendChild(host);
     root.classList.add('pres-on', 'pres-presenter');
@@ -3105,10 +3112,15 @@
       if (linked()) tell('end');
       window.close();
     }
+    // The slot at the foot: the slide being typed, else what needs the speaker's eye.
     function setTyped(digits) {
       typed = digits;
-      readout.hidden = !typed;
-      readout.textContent = 'Go to slide ' + typed;
+      say();
+    }
+    function say() {
+      state.textContent = typed ? 'Go to slide ' + typed : !linked() ? 'Not in step with Present: the keys move this window only.'
+        : blankMain ? 'The screen is blank. Any key brings the slide back.' : '';
+      state.classList.toggle('pres-pv-typed', !!typed);
     }
     // The main window's keys, from here: they move both windows; B blanks the main one; Escape ends.
     // F and P stay there.
@@ -3159,8 +3171,7 @@
       const s = Math.floor((spent + (paused ? 0 : Date.now() - started)) / 1000), h = Math.floor(s / 3600);
       now.textContent = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
       elapsed.textContent = (h ? h + ':' : '') + two(Math.floor(s / 60) % 60) + ':' + two(s % 60);
-      state.textContent = !linked() ? 'Not in step with Present: the keys move this window only.'
-        : blankMain ? 'The screen is blank. Any key brings the slide back.' : '';
+      say();
       // Chromium paints an svg's text at its unscaled size once the opener goes, its box still right:
       // when the link is lost or found, every svg is laid out again.
       if (wasLinked !== null && wasLinked !== linked()) world.querySelectorAll('svg').forEach(svg => {
