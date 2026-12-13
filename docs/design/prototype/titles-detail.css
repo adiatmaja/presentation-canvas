@@ -4,6 +4,10 @@
 [data-proto-frame] .lk-td-list { flex: none; width: 900px; }
 [data-proto-frame] .lk-td-list .lk-rows.lk-titles { max-width: none; }
 
+/* Every part of a row sits on the row's middle, as the built Titles does. */
+[data-proto-frame] .lk-rows.lk-titles .lk-row { align-items: center; }
+[data-proto-frame] .lk-rows.lk-titles .lk-row :is(.lk-no, .lk-tt, .lk-sts) { padding-top: 0; }
+
 /* A row is chosen by a click. The fill reaches 16 px past the row, so choosing moves no text. */
 [data-proto-frame] .lk-td-row { position: relative; isolation: isolate; cursor: pointer; }
 [data-proto-frame] .lk-td-row::before {
@@ -24,14 +28,17 @@
 [data-proto-frame].lk .lk-td-row:focus-visible { outline: none; }
 [data-proto-frame].lk .lk-td-row:focus-visible::before { outline: 2px solid var(--acc); outline-offset: 3px; }
 
-/* ---------- The pane: the ground, parted from the list by a hairline; it does not scroll ---------- */
+/* ---------- The pane: the ground, parted from the list by a hairline ---------- */
+/* It holds still while the list scrolls, and scrolls by itself only when a slide's notes outgrow it.
+   The gutter is kept either way, so a scroll bar coming or going moves nothing. */
 [data-proto-frame] .lk-td-pane {
-  flex: 1; min-width: 0; display: flex; flex-direction: column; padding: 24px 32px;
-  border-left: 1px solid var(--rule); overflow: hidden;
+  flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; padding: 24px 32px;
+  border-left: 1px solid var(--rule); overflow: hidden auto; scrollbar-gutter: stable;
+  scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--edge) 55%, transparent) transparent;
 }
 /* One column edge for picture, title and parts: as wide as the pane, unless the window is too low
    to keep the reading parts (about 320 px) below a picture that wide. */
-[data-proto-frame] .lk-td-pane > * { width: min(100%, calc((100cqh - 572px) * 16 / 9)); }
+[data-proto-frame] .lk-td-pane > * { flex: none; width: min(100%, calc((100cqh - 572px) * 16 / 9)); }
 [data-proto-frame] .lk-td-pic { container-type: inline-size; }
 /* Fixed rows: a one-line title, a third status mark or a missing one never moves what is below. */
 [data-proto-frame] .lk-td-head {
@@ -47,14 +54,14 @@
 [data-proto-frame] .lk-td-head .lk-sts { grid-column: 2; display: flex; gap: 8px; min-width: 0; overflow: hidden; }
 [data-proto-frame] .lk-td-open { grid-column: 3; grid-row: 1; align-self: start; }
 
-/* What Slide's column holds, read only, in three columns of fixed slots. */
+/* What Slide's column holds, read only, in three columns. The upper part of the second and third
+   keeps a least height, so the heading under it holds its place from slide to slide. */
 [data-proto-frame] .lk-td-parts {
-  flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1fr);
+  display: grid; align-items: start; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1fr);
   column-gap: 32px; margin-top: 24px;
 }
-[data-proto-frame] .lk-td-col { display: grid; grid-template-rows: minmax(0, 1fr); min-height: 0; }
-[data-proto-frame] .lk-td-col + .lk-td-col { grid-template-rows: 146px minmax(0, 1fr); }
-[data-proto-frame] .lk-td-parts .lk-part { min-height: 0; overflow: hidden; }
+[data-proto-frame] .lk-td-col { display: grid; }
+[data-proto-frame] .lk-td-col + .lk-td-col { grid-template-rows: minmax(146px, auto) auto; }
 [data-proto-frame] .lk-td-parts .lk-part p + p { margin-top: 12px; }
 [data-proto-frame] .lk-td-none { color: var(--ink-2); }
 /* Long notes keep a reading measure on a very wide window. */
