@@ -788,41 +788,346 @@
     });
   }
 
-  function startCanvas() {
-    const deck = readDeck();
-    const F = deck.slides, ids = deck.ids;
-    if (!ids.length) return null;
-    const root = document.documentElement;
 
-    // ---------- Shell: the slides stay in the page, everything the kit draws is in the shadow root ----------
+  // ==========================================================================
+  // 5. Shell: the host, the screens, the slides shown in them, the shared parts
+  // ==========================================================================
+  // Every screen registers in a region of its own below with screen(name, build) and every other
+  // part with region(name, build); build(ui) runs once when the interface starts. The shell shows
+  // one screen at a time (ui.show) and places the live slides where that screen asks (its places).
+  const SCREENS = Object.create(null), REGIONS = Object.create(null);
+  const screen = (name, build) => { SCREENS[name] = build; };
+  const region = (name, build) => { REGIONS[name] = build; };
+  const count = (n, word) => n + ' ' + word + (n === 1 ? '' : 's');
+  // A slide that no screen shows is parked at the corner of the screen shown, hidden and small: the
+  // check still measures it, and it never reaches past the area that scrolls.
+  const PARK = 112 / 1920;
+
+  // ---------- The control family, built from the classes in canvas.css, section B ----------
+  const ICON = {
+    check: '<path d="M3 8.4 6.4 11.6 13 4.6" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>',
+    ok: '<circle cx="8" cy="8" r="6.2" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M5.2 8.3 7.2 10.2 10.9 6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>',
+    error: '<rect x="3" y="3" width="10" height="10" fill="currentColor"/>',
+    warning: '<path d="M8 2.4 14.2 13.2H1.8z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M8 6.6v3.2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="8" cy="11.4" r=".9" fill="currentColor"/>',
+    question: '<circle cx="8" cy="8" r="6.2" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M6.2 6.3a1.9 1.9 0 1 1 2.6 1.8c-.6.3-.8.6-.8 1.3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="11.4" r=".85" fill="currentColor"/>',
+    cut: '<circle cx="4.3" cy="11.7" r="2.1" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="11.7" cy="11.7" r="2.1" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M5.8 10.2 11.8 2M10.2 10.2 4.2 2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>',
+    grip: '<g fill="currentColor"><circle cx="6" cy="3.5" r="1.2"/><circle cx="10" cy="3.5" r="1.2"/><circle cx="6" cy="8" r="1.2"/><circle cx="10" cy="8" r="1.2"/><circle cx="6" cy="12.5" r="1.2"/><circle cx="10" cy="12.5" r="1.2"/></g>',
+    undo: '<path d="M5.5 3.2 2.6 6.1l2.9 2.9" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M2.9 6.1h6.6a3.6 3.6 0 0 1 0 7.2H6.8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>',
+    play: '<path d="M4.5 2.8v10.4L13 8z" fill="currentColor"/>',
+    left: '<path d="M10 3 5 8l5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>',
+    right: '<path d="m6 3 5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>',
+    down: '<path d="m3.5 6 4.5 4.5L12.5 6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>',
+    close: '<path d="m3.8 3.8 8.4 8.4M12.2 3.8l-8.4 8.4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>',
+    copy: '<rect x="5.2" y="5.2" width="8.3" height="8.3" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10.8 3.2V2.5H2.5v8.3h.7" fill="none" stroke="currentColor" stroke-width="1.5"/>',
+    link: '<path d="M6.8 9.2a2.6 2.6 0 0 0 3.7 0l2.4-2.4a2.6 2.6 0 0 0-3.7-3.7l-.9.9M9.2 6.8a2.6 2.6 0 0 0-3.7 0L3.1 9.2a2.6 2.6 0 0 0 3.7 3.7l.9-.9" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>',
+    read: '<path d="M2.5 2.5h11M2.5 13.5h11" stroke="currentColor" stroke-width="1.5"/><rect x="3.5" y="5.2" width="9" height="5.6" fill="none" stroke="currentColor" stroke-width="1.5"/>',
+    pdf: '<path d="M4 1.8h5.6L12.5 4.7v9.5H4z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M8 6.5v4.6M5.9 9.1 8 11.2l2.1-2.1" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>',
+    outline: '<path d="M2.5 3.5h11M5.5 6.5h8M5.5 9.5h8M2.5 12.5h11" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>',
+    presenter: '<rect x="1.8" y="2.8" width="7.6" height="5.4" fill="none" stroke="currentColor" stroke-width="1.4"/><rect x="10.6" y="2.8" width="3.6" height="2.6" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M1.8 11h12.4M1.8 13.4h8" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>',
+    blank: '<rect x="2" y="3.5" width="12" height="9" fill="currentColor"/>',
+    full: '<path d="M2.5 6V2.5H6M10 2.5h3.5V6M13.5 10v3.5H10M6 13.5H2.5V10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>',
+    pause: '<path d="M5.5 3v10M10.5 3v10" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
+    restart: '<path d="M3 8a5 5 0 1 0 1.6-3.7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M4.4 1.8v2.8h2.8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>',
+    sun: '<circle cx="8" cy="8" r="2.9" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 1.6v1.6M8 12.8v1.6M1.6 8h1.6M12.8 8h1.6M3.5 3.5l1.1 1.1M11.4 11.4l1.1 1.1M3.5 12.5l1.1-1.1M11.4 4.6l1.1-1.1" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>',
+    moon: '<path d="M13.2 9.9A5.6 5.6 0 0 1 6.1 2.8a5.6 5.6 0 1 0 7.1 7.1z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>',
+    share: '<path d="M8 1.9v8M5.2 4.6 8 1.9l2.8 2.7" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M5.6 6.6H3.8v7.3h8.4V6.6h-1.8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>',
+    review: '<path d="M2.6 3h10.8v7.6H8.2L5 13.2v-2.6H2.6z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>',
+    dot: '<circle cx="8" cy="8" r="4.2" fill="none" stroke="currentColor" stroke-width="1.6"/>',
+  };
+  function icon(name) {
+    const svg = document.createElementNS(SVG, 'svg');
+    svg.setAttribute('class', 'pres-i');
+    svg.setAttribute('viewBox', '0 0 16 16');
+    svg.setAttribute('aria-hidden', 'true');
+    svg.innerHTML = ICON[name] || '';
+    return svg;
+  }
+  // A pill: words, an icon before (icon) or after them (after); primary is the one inverted pill.
+  function pill(words, opts = {}) {
+    const b = make('button', 'pres-btn' + (opts.primary ? ' pres-primary' : ''));
+    b.type = 'button';
+    if (opts.icon) b.append(icon(opts.icon));
+    if (words != null) b.append(make('span', null, words));
+    if (opts.after) b.append(icon(opts.after));
+    if (opts.click) b.addEventListener('click', opts.click);
+    return b;
+  }
+  // A round icon button: label is read out, words (else the label) show in its group's tooltip.
+  function iconButton(label, name, click, words) {
+    const b = make('button', 'pres-ib');
+    b.type = 'button';
+    b.setAttribute('aria-label', label);
+    b.dataset.tip = words || label;
+    b.append(icon(name));
+    if (click) b.addEventListener('click', click);
+    return b;
+  }
+  // A new label and tooltip for an icon button, also while its tooltip shows.
+  function relabel(b, label, words) {
+    b.setAttribute('aria-label', label);
+    b.dataset.tip = words || label;
+    b.dispatchEvent(new CustomEvent('pres-retip'));
+  }
+  // A status: a word with a shape. kind: ok, draft, q, rv, err, warn, or cut.
+  function chip(kind, words, name) {
+    const el = make('span', kind === 'cut' ? 'pres-cut' : 'pres-st pres-' + kind);
+    if (name) el.append(icon(name));
+    el.append(words);
+    return el;
+  }
+  const still = () => window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // A switch: a tab list (WAI-ARIA tabs, docs/research/accessibility-patterns.md) whose chosen pill
+  // slides. items: [[value, words]]; onPick(value) runs for a choice made here, never for set().
+  function tabs(label, items, value, onPick, controls) {
+    const bar = make('div', 'pres-tb'), knob = make('span', 'pres-tb-pill');
+    bar.setAttribute('role', 'tablist');
+    bar.setAttribute('aria-label', label);
+    knob.setAttribute('aria-hidden', 'true');
+    bar.append(knob);
+    const list = items.map(([v, words]) => {
+      const t = make('button', 'pres-tab', words);
+      t.type = 'button';
+      t.setAttribute('role', 'tab');
+      if (controls) t.setAttribute('aria-controls', controls);
+      t.addEventListener('click', () => pick(v, false));
+      bar.append(t);
+      return t;
+    });
+    let at = -1;
+    const place = animate => {
+      const t = list[at];
+      if (!t || !t.offsetWidth) return;
+      if (!animate) bar.classList.add('pres-placing');
+      bar.style.setProperty('--pres-tb-l', t.offsetLeft + 'px');
+      bar.style.setProperty('--pres-tb-r', t.offsetLeft + t.offsetWidth + 'px');
+      if (!animate) { void bar.offsetWidth; bar.classList.remove('pres-placing'); }
+    };
+    const set = (v, animate) => {
+      const i = items.findIndex(([x]) => x === v);
+      if (i < 0 || i === at) return;
+      bar.classList.toggle('pres-back', i < at);
+      const was = at;
+      at = i;
+      list.forEach((t, k) => { t.setAttribute('aria-selected', String(k === i)); t.tabIndex = k === i ? 0 : -1; });
+      place(animate && was >= 0 && !still());
+    };
+    function pick(v, focus) {
+      const changed = items[at] && items[at][0] !== v;
+      set(v, true);
+      if (focus) list[at].focus();
+      if (changed) onPick(v);
+    }
+    bar.addEventListener('keydown', e => {
+      const n = list.length, i = list.indexOf(e.target);
+      const to = i < 0 ? undefined : { ArrowRight: (i + 1) % n, ArrowLeft: (i - 1 + n) % n, Home: 0, End: n - 1 }[e.key];
+      if (to === undefined) return;
+      e.preventDefault();
+      pick(items[to][0], true);
+    });
+    new ResizeObserver(() => place(false)).observe(bar);
+    set(value, false);
+    return { el: bar, tabs: list, set: v => set(v, true), value: () => items[at][0] };
+  }
+
+  // A group of icon buttons that share one tooltip, which rises out of a button and hops to its
+  // neighbour (show 150 ms, hide 130 ms, hop 200 ms). While open, its drawing is fixed to the window
+  // and kept inside the group's area: moved left at the right edge, hung below the button near the
+  // top edge (down: always below). Nothing of it adds width to an area that scrolls.
+  const openGroups = new Set();
+  const closeGroups = () => openGroups.forEach(hide => hide());
+  function tipGroup(label, buttons, down) {
+    const root = make('div', 'pres-tg pres-tools'), goo = make('div', 'pres-tg-goo'), tipShape = make('i', 'pres-tg-tipshape');
+    const tip = make('span', 'pres-tg-tip'), ruler = make('span', 'pres-tg-measure');
+    root.setAttribute('role', 'group');
+    root.setAttribute('aria-label', label);
+    [goo, tip, ruler].forEach(el => el.setAttribute('aria-hidden', 'true'));
+    const shapes = buttons.map(() => make('i', 'pres-tg-btnshape'));
+    goo.append(tipShape, ...shapes);
+    root.append(goo, ...buttons, tip, ruler);
+    const TIP_H = 32, LIFT = 8, ROOM = 24, EDGE = 16;   // ROOM: space around the shapes for the filter's blur
+    let current = -1, swap = 0, closing = 0;
+    const set = (name, px) => root.style.setProperty(name, px + 'px');
+    const area = () => {
+      const s = root.closest('.pres-tray-b, .pres-tray, .pres-screen');
+      const r = s ? s.getBoundingClientRect() : { left: 0, top: 0, right: window.innerWidth };
+      return { l: Math.max(0, r.left), t: Math.max(0, r.top), r: Math.min(window.innerWidth, r.right) };
+    };
+    function place(i) {
+      const a = area(), g = root.getBoundingClientRect(), b = buttons[i].getBoundingClientRect();
+      ruler.textContent = buttons[i].dataset.tip;
+      const w = Math.ceil(ruler.offsetWidth) + 28, below = !!down || g.top - a.t < TIP_H + LIFT + 4;
+      const top = below ? g.top - ROOM : g.top - TIP_H - LIFT - ROOM;
+      root.classList.toggle('pres-down', below);
+      set('--pres-tg-vl', a.l); set('--pres-tg-vt', top); set('--pres-tg-vw', a.r - a.l); set('--pres-tg-vh', g.height + TIP_H + LIFT + 2 * ROOM);
+      set('--pres-tg-tt', below ? g.height + LIFT + ROOM : ROOM);
+      set('--pres-tg-w', w);
+      set('--pres-tg-x', clamp(b.left + b.width / 2 - w / 2, a.l + EDGE, a.r - EDGE - w) - a.l);
+      buttons.forEach((btn, k) => {
+        const r = btn.getBoundingClientRect();
+        shapes[k].style.left = (r.left - a.l) + 'px';
+        shapes[k].style.top = (r.top - top) + 'px';
+      });
+    }
+    function show(i) {
+      if (current === i || !buttons[i].offsetWidth) return;
+      clearTimeout(swap);
+      clearTimeout(closing);
+      root.classList.remove('pres-closing');
+      if (current === -1) {
+        openGroups.forEach(other => { if (other !== hide) other(); });   // one tooltip at a time
+        root.classList.add('pres-placing');
+        place(i);
+        tip.textContent = buttons[i].dataset.tip;
+        void root.offsetWidth;
+        root.classList.remove('pres-placing');
+        root.classList.add('pres-open');
+        openGroups.add(hide);
+      } else {
+        place(i);
+        root.classList.remove('pres-hopping');
+        void root.offsetWidth;
+        root.classList.add('pres-hopping');
+        swap = setTimeout(() => { tip.textContent = buttons[i].dataset.tip; }, still() ? 0 : 76);   // 38 % of the hop
+      }
+      current = i;
+    }
+    function hide() {
+      if (current === -1) return;
+      clearTimeout(swap);
+      current = -1;
+      openGroups.delete(hide);
+      root.classList.remove('pres-open', 'pres-hopping');
+      root.classList.add('pres-closing');
+      closing = setTimeout(() => root.classList.remove('pres-closing'), 140);
+    }
+    buttons.forEach((b, i) => {
+      b.addEventListener('pointerenter', () => show(i));
+      b.addEventListener('focus', () => show(i));
+      b.addEventListener('blur', () => { if (!root.matches(':hover')) hide(); });
+      b.addEventListener('pointerdown', hide);
+      b.addEventListener('pres-retip', () => { if (current === i) { tip.textContent = b.dataset.tip; place(i); } });
+    });
+    root.addEventListener('pointerleave', () => {
+      const f = buttons.indexOf(root.getRootNode().activeElement);
+      if (f !== -1 && buttons[f].matches(':focus-visible')) show(f); else hide();
+    });
+    root.addEventListener('animationend', () => root.classList.remove('pres-hopping'));
+    root.addEventListener('keydown', e => { if (e.key === 'Escape' && current !== -1) { e.stopPropagation(); hide(); } });
+    return root;
+  }
+
+  // The one tooltip for anything outside a tooltip group, kept inside the window. onlyCut: shown
+  // only while the element's text is cut by an ellipsis.
+  let tipEl = null, tipFor = null;
+  const hinted = new WeakSet();
+  function showHint(el) {
+    if (!tipEl || (el.dataset.tipCut && el.scrollWidth <= el.clientWidth)) return;
+    tipFor = el;
+    tipEl.textContent = el.dataset.tip;
+    const b = el.getBoundingClientRect(), w = tipEl.offsetWidth, h = tipEl.offsetHeight;
+    const below = b.top - h - 8 < 72;
+    tipEl.style.left = clamp(b.left + b.width / 2 - w / 2, 8, Math.max(8, window.innerWidth - w - 8)) + 'px';
+    tipEl.style.top = (below ? b.bottom + 8 : b.top - h - 8) + 'px';
+    tipEl.classList.add('pres-on');
+  }
+  function hideHint() { tipFor = null; if (tipEl) tipEl.classList.remove('pres-on'); }
+  function hint(el, words, onlyCut) {
+    el.dataset.tip = words;
+    if (onlyCut) el.dataset.tipCut = '1';
+    if (tipFor === el) showHint(el);
+    if (hinted.has(el)) return;
+    hinted.add(el);
+    el.addEventListener('pointerenter', () => showHint(el));
+    el.addEventListener('focus', () => { if (el.matches(':focus-visible')) showHint(el); });
+    el.addEventListener('pointerleave', () => { if (!el.matches(':focus-visible')) hideHint(); });
+    el.addEventListener('blur', hideHint);
+    el.addEventListener('keydown', e => { if (e.key === 'Escape') hideHint(); });
+  }
+
+  // A menu item: an icon, the action in bold, a line under it.
+  function menuItem(name, words, line, click) {
+    const b = make('button', 'pres-mi');
+    b.type = 'button';
+    b.append(icon(name), make('b', null, words));
+    if (line) b.append(make('small', null, line));
+    if (click) b.addEventListener('click', click);
+    return b;
+  }
+
+  // The tray: a column beside the screen, on the raised surface. Built here, filled by its region.
+  function trayShell(title, opts = {}) {
+    const el = make('aside', 'pres-tray pres-ui pres-raised' + (opts.wide ? ' pres-wide' : ''));
+    el.setAttribute('aria-label', title);
+    const head = make('header', 'pres-tray-h'), line = make('p', null, opts.line || '');
+    const close = iconButton('Close ' + title, 'close', opts.onClose);
+    head.append(make('h2', null, title), line, tipGroup(title, [close], true));
+    const body = make('div', 'pres-tray-b'), foot = make('footer', 'pres-tray-f');
+    el.append(head, body, foot);
+    return { el, head, line, body, foot, close };
+  }
+
+  // ---------- What the review holds, in the review's own order and words ----------
+  // One note per thing the review text says: a cut, an approval, a comment, a move, one per element
+  // note. held: 'slide' or 'deck' when the note waits for the owner, so it is not in the text.
+  function reviewNotes(deck) {
+    const view = deckView(deck, true), all = reviewStore.all(), out = [];
+    const order = view.order.filter(t => typeof t === 'string').concat(Object.keys(all).filter(id => !deck.slides[id]));
+    order.forEach(id => {
+      const e = all[id];
+      if (!e) return;
+      const held = reviewStore.why(id), cut = e.remove === true, at = { id, held };
+      if (cut) out.push({ ...at, kind: 'cut' });
+      if (!cut && e.approved) out.push({ ...at, kind: 'approval' });
+      if (collapse(e.comment)) out.push({ ...at, kind: 'comment', text: collapse(e.comment) });
+      if (!cut && (held ? placeIn(e) != null : view.anchors.has(id))) out.push({ ...at, kind: 'move', to: view.anchors.get(id) || null });
+      if (cut) return;
+      const pins = keptPins(e.pins), slideEl = deck.slides[id] && deck.slides[id].el;
+      const shape = slideEl && asFile(() => shapeOf(slideEl, pins));
+      pins.forEach((pin, index) => {
+        const el = shape && shape.targets[index];
+        if (!(el && asFile(() => shape.gone(fileParent(el))))) out.push({ ...at, kind: 'element', pin, index });
+      });
+    });
+    return out;
+  }
+
+  function startCanvas() {
+    const deck = readDeck(), F = deck.slides, ids = deck.ids;
+    const root = document.documentElement, W = 1920, H = 1080;
+
+    // ---------- The host: the slides stay in the page, everything the kit draws is in the shadow root ----------
     const host = make('div', 'pres-host'), world = make('div', 'pres-world');
     document.querySelectorAll(sel('section')).forEach(s => { if (!s.parentElement.closest(sel('section'))) world.appendChild(s); });
-    // A slide the reader left out (no id, or an id already taken) has no place on the canvas.
+    // A slide the reader left out (no id, or an id already taken) has no place in the interface.
     world.querySelectorAll(sel('slide')).forEach(el => { if (!F[el.id] || F[el.id].el !== el) el.classList.add('pres-skipped'); });
     host.appendChild(world);
-    const shadow = host.attachShadow({ mode: 'open' });
-    const link = make('link');
+    const shadow = host.attachShadow({ mode: 'open' }), link = make('link');
     link.rel = 'stylesheet';
     link.href = STYLESHEET;
-    shell = make('div', 'pres-shell');
+    const defs = document.createElementNS(SVG, 'svg');
+    defs.setAttribute('class', 'pres-svg-defs');
+    defs.setAttribute('aria-hidden', 'true');
+    defs.innerHTML = '<filter id="pres-goo" color-interpolation-filters="sRGB"><feGaussianBlur in="SourceGraphic" stdDeviation="4" result="b"/>'
+      + '<feColorMatrix in="b" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 20 -8"/></filter>';
+    shell = make('div', 'pres-shell pres-holds');
     shell.hidden = true;   // until the stylesheet has loaded
-    const top = make('div', 'pres-top'), left = make('div', 'pres-left'), right = make('div', 'pres-right');
-    const viewport = make('div', 'pres-viewport'), under = make('div', 'pres-under'), over = make('div', 'pres-over');
-    const marks = make('div', 'pres-marks');
-    over.appendChild(marks);
-    viewport.append(under, make('slot'), over);
-    shell.append(top, left, viewport, right);
-    shadow.append(link, shell);
+    const bar = make('header', 'pres-bar pres-ui pres-raised'), body = make('div', 'pres-body pres-holds');
+    tipEl = make('div', 'pres-tip pres-ui');
+    tipEl.setAttribute('aria-hidden', 'true');
+    const said = make('div', 'pres-said');
+    said.setAttribute('role', 'status');
+    shell.append(bar, body, tipEl, said);
+    shadow.append(link, defs, shell);
     document.body.appendChild(host);
     root.classList.add('pres-on');
 
     const listeners = {};
     const emit = (type, value) => (listeners[type] || []).forEach(fn => fn(value));
-    let mode = 'canvas', selected = null, current = null, hovered = null, ready = false;
-    let picking = null, draft = null, litPin = null;   // a pick under way; the inspector's pins of one slide; the pin pointed at there
-    let cam = { x: 0, y: 0, k: 1 }, shownZoom = 0;
+    reviewStore.onChange(() => emit('review'));
+    checked.onChange(list => emit('check', list));
 
-    // ---------- Theme, text size, Markers, panel widths ----------
+    // ---------- Theme and the review switch, remembered in the browser ----------
     let theme = 'light';
     function setTheme(name, save) {
       theme = name === 'dark' ? 'dark' : 'light';
@@ -831,469 +1136,631 @@
       if (save) prefs.set('theme', theme);
       emit('theme', theme);
     }
-    // The first visit follows the system; a choice made with the switch is remembered.
+    // The first visit follows the system; a choice made with the theme button is remembered.
     setTheme(prefs.get('theme', null) || (window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'), false);
+    // The presenter window opened alone reads this key for its order, so it keeps its name.
+    let withReview = prefs.get('markers', true) !== false;
+    let current = ids[0] || null;
 
-    let textSize = 0;
-    function setTextSize(n, save) {
-      textSize = clamp(Math.round(+n) || 0, 0, 2);
-      [0, 1, 2].forEach(i => shell.classList.toggle('pres-text-' + i, i === textSize));
-      if (save) prefs.set('text', textSize);
+    // ---------- Screens: built once, one shown at a time, each with its own slot for the slides ----------
+    const built = Object.create(null), regions = Object.create(null);
+    let active = null, activeName = null, ready = false, printing = false;
+    function show(name, arg) {
+      const next = built[name];
+      if (!next) return;
+      if (openPopover) openPopover.close();
+      closeGroups();
+      hideHint();
+      const was = activeName;
+      if (active && active !== next && active.leave) active.leave(name);
+      Object.keys(built).forEach(n => { built[n].el.hidden = n !== name; });
+      active = next;
+      activeName = name;
+      world.slot = name;
+      bar.dataset.screen = name;
+      shell.classList.toggle('pres-presenting', name === 'present');
+      if (next.enter) next.enter(arg, was);
+      placeSlides();
+      writeHash();
+      emit('screen', name);
     }
-    setTextSize(prefs.get('text', 0), false);
 
-    const shows = { markers: prefs.get('markers', true) !== false };
-    function setShown(name, on, save) {
-      shows[name] = !!on;
-      shell.classList.toggle('pres-no-' + name, !shows[name]);
-      if (save) prefs.set(name, shows[name]);
-    }
-    setShown('markers', shows.markers, false);
-
-    // Both panels can be resized: drag the edge, or focus it and use the arrow keys; a double click resets.
-    const WIDTH = { left: 248, right: 312 };
-    [['left', left, 1], ['right', right, -1]].forEach(([side, panel, sign]) => {
-      const handle = make('div', 'pres-handle pres-handle-' + side);
-      handle.tabIndex = 0;
-      handle.setAttribute('role', 'separator');
-      handle.setAttribute('aria-orientation', 'vertical');
-      handle.setAttribute('aria-label', 'Width of the ' + side + ' panel');
-      handle.setAttribute('aria-valuemin', 180);
-      handle.setAttribute('aria-valuemax', 560);
-      handle.title = 'Drag to resize; double-click to reset';
-      const set = (px, save) => {
-        px = clamp(Math.round(+px) || WIDTH[side], 180, 560);
-        panel.style.width = px + 'px';
-        handle.setAttribute('aria-valuenow', px);
-        if (save) prefs.set(side, px);
-      };
-      let drag = null;
-      handle.addEventListener('pointerdown', e => {
-        drag = { x: e.clientX, w: panel.offsetWidth };
-        handle.setPointerCapture(e.pointerId);
-        handle.classList.add('pres-active');
-        e.preventDefault();
-      });
-      handle.addEventListener('pointermove', e => { if (drag) set(drag.w + sign * (e.clientX - drag.x), false); });
-      const end = () => { if (drag) set(panel.offsetWidth, true); drag = null; handle.classList.remove('pres-active'); };
-      handle.addEventListener('pointerup', end);
-      handle.addEventListener('pointercancel', end);
-      handle.addEventListener('dblclick', () => set(WIDTH[side], true));
-      handle.addEventListener('keydown', e => {
-        const d = { ArrowLeft: -16, ArrowRight: 16 }[e.key];
-        if (d) { set(panel.offsetWidth + sign * d, true); e.preventDefault(); }
-      });
-      set(prefs.get(side, WIDTH[side]), false);
-      shell.appendChild(handle);
-    });
-
-    // ---------- What the kit draws for each slide, built once ----------
-    const parts = Object.create(null);   // slide id -> { box, name, number, moved }
-    const idOf = new WeakMap();
-    ids.forEach(id => {
-      const f = F[id];
-      const box = make('div', 'pres-box'), name = make('div', 'pres-name'), number = make('span', 'pres-name-number'), moved = movedMark();
-      name.title = f.title || id;
-      name.append(statusMark(f.status), number, make('span', 'pres-name-text', f.title || id));
-      if (attr(f.el, 'question')) name.appendChild(make('span', 'pres-ask', '?'));
-      name.appendChild(moved);
-      idOf.set(name, id);
-      parts[id] = { box, name, number, moved, mine: false };
-      over.append(box, name);
-    });
-    function syncApproved() {
+    // Each live slide covers the cell its screen gave it (places: id -> element), scaled to its width.
+    // The left and top are taken from the box that holds the slot, so scrolling moves nothing here.
+    function placeSlides() {
+      if (!ready || printing || !active) return;
+      const box = active.inner.getBoundingClientRect();
       ids.forEach(id => {
-        const o = parts[id], mine = approvedHere(F[id], id);
-        if (o.mine !== mine) { o.mine = mine; o.name.firstChild.replaceWith(statusMark(F[id].status, mine)); }
+        const el = F[id].el, cell = active.places.get(id), style = el.style;
+        const r = cell && cell.isConnected && cell.getClientRects().length ? cell.getBoundingClientRect() : null;
+        style.transformOrigin = '0 0';
+        style.left = (r ? r.left - box.left : 0) + 'px';
+        style.top = (r ? r.top - box.top : 0) + 'px';
+        style.transform = 'scale(' + (r ? r.width / W : PARK) + ')';
+        el.classList.toggle('pres-gone', !r);
       });
+      emit('placed');
     }
-    syncApproved();
-    reviewStore.onChange(syncApproved);
+    let placeQueued = false;
+    const replace = () => { if (!placeQueued) { placeQueued = true; requestAnimationFrame(() => { placeQueued = false; placeSlides(); }); } };
+    const resized = new ResizeObserver(replace);
+    window.addEventListener('resize', () => { closeGroups(); hideHint(); });
+    shadow.addEventListener('scroll', () => { closeGroups(); hideHint(); }, true);
+    if (document.fonts) document.fonts.addEventListener('loadingdone', replace);
 
-    // ---------- Sections and where each slide stands ----------
-    // A section is a block of rows, six slides to a row, in the order shown: with Markers on it is the
-    // review's, and a slide the review removed leaves the board. Sizes are the slide's own pixels.
-    const W = 1920, H = 1080, GAP = 160, ROW_GAP = 360, SECTION_GAP = 400, PAD = 280, PER_ROW = 6;
-    const pos = Object.create(null);
-    let view = deckView(deck, false), sheets = [], viewSig = '';
-    const onBoard = id => !view.removed.has(id);
-    const slideBox = id => ({ x: pos[id].x, y: pos[id].y, w: W, h: H });
-    function allBox() {
-      if (!sheets.length) return { x: 0, y: 0, w: W, h: H };
-      const x = Math.min(...sheets.map(q => q.x)), y = Math.min(...sheets.map(q => q.y)) - 60;
-      return { x, y, w: Math.max(...sheets.map(q => q.x + q.w)) - x, h: Math.max(...sheets.map(q => q.y + q.h)) - y };
+    // ---------- A second picture of a slide, for where the slide must show twice at once ----------
+    // A copy in a shadow root of its own, with the page's stylesheets: the check, the review, the
+    // outline and the print read the document and never see it, and style containment keeps its
+    // counters inside it, so the deck's own numbering never moves (docs/research is not involved).
+    const pictures = new Map();   // picture element -> [slide id, width]
+    const INHERITED = ['font-family', 'font-size', 'font-weight', 'font-style', 'font-stretch', 'line-height', 'color', 'letter-spacing', 'word-spacing',
+      'text-transform', 'text-align', 'direction', 'font-feature-settings', 'font-variation-settings', 'font-kerning', 'text-rendering', '-webkit-font-smoothing'];
+    function counterSeed(id) {
+      const totals = new Map();
+      for (const sid of ids) {
+        const steps = [...getComputedStyle(F[sid].el).counterIncrement.matchAll(/([^\s\d][^\s]*)(?:\s+(-?\d+))?/g)].filter(m => m[1] !== 'none');
+        if (sid === id) return steps.map(m => m[1] + ' ' + (totals.get(m[1]) || 0)).join(' ');
+        steps.forEach(m => totals.set(m[1], (totals.get(m[1]) || 0) + (m[2] == null ? 1 : +m[2])));
+      }
+      return '';
     }
-    // Read: one column, each slide at most its own size; its gaps are screen pixels, divided by the scale.
-    const READ = { margin: 32, gap: 40, head: 56, section: 48 };
-    const readScale = () => clamp((viewport.clientWidth - 2 * READ.margin) / W, 0.05, 1);
-    let readK = 0;
-    // Lays the board out again when the order shown has changed; true when it did.
-    function layout() {
-      view = deckView(deck, shows.markers);
-      readK = mode === 'read' ? readScale() : 0;
-      const sig = JSON.stringify([view.sections.map(s => s.ids), [...view.removed], [...view.moved.keys()], readK]);
-      if (sig === viewSig) return false;
-      viewSig = sig;
-      sheets = [];
-      let y = 0;
-      view.sections.forEach(s => {
-        const list = s.ids.filter(onBoard);
-        if (!list.length) return;
-        if (readK) {
-          y += READ.head / readK;
-          sheets.push({ name: s.name, x: 0, y, w: W, h: 0 });
-          list.forEach(id => { pos[id] = { x: 0, y }; y += H + READ.gap / readK; });
-          y += READ.section / readK;
-          return;
-        }
-        list.forEach((id, i) => { pos[id] = { x: (i % PER_ROW) * (W + GAP), y: y + Math.floor(i / PER_ROW) * (H + ROW_GAP) }; });
-        const cols = Math.min(PER_ROW, list.length), rows = Math.ceil(list.length / PER_ROW);
-        const sheet = { name: s.name, x: -PAD, y: y - PAD, w: cols * W + (cols - 1) * GAP + 2 * PAD, h: rows * H + (rows - 1) * ROW_GAP + 2 * PAD };
-        sheets.push(sheet);
-        y = sheet.y + sheet.h + SECTION_GAP + PAD;
-      });
-      ids.forEach(id => {
-        const gone = !onBoard(id), o = parts[id];
-        if (!pos[id]) pos[id] = { x: 0, y: 0 };   // removed from the first view: out of sight, still measured by the check
-        F[id].el.style.left = pos[id].x + 'px';
-        F[id].el.style.top = pos[id].y + 'px';
-        F[id].el.classList.toggle('pres-gone', gone);
-        o.box.hidden = o.name.hidden = gone;
-        o.box.style.cssText = `left:${pos[id].x}px;top:${pos[id].y}px;width:${W}px;height:${H}px`;
-        o.name.style.cssText = `left:${pos[id].x}px;top:${pos[id].y}px;max-width:${W}px`;
-        o.number.textContent = view.numbers.get(id) || '';
-        o.moved.toggleAttribute('hidden', !view.moved.has(id));
-      });
-      shell.querySelectorAll('.pres-section, .pres-section-name').forEach(el => el.remove());
-      sheets.forEach(b => {
-        const el = make('div', 'pres-section'), name = make('div', 'pres-section-name', b.name);
-        el.style.cssText = `left:${b.x}px;top:${b.y}px;width:${b.w}px;height:${b.h}px`;
-        name.style.cssText = `left:${b.x}px;top:${b.y}px`;
-        over.appendChild(name);
-        under.appendChild(el);
-      });
-      emit('view', view);
+    function drawPicture(pic, id, width) {
+      const from = getComputedStyle(world);
+      INHERITED.forEach(p => pic.style.setProperty(p, from.getPropertyValue(p)));
+      const copy = F[id].el.cloneNode(true);
+      copy.classList.remove('pres-gone', 'pres-current', 'pres-next', 'pres-first', 'pres-skipped');
+      if (!copy.classList.length) copy.removeAttribute('class');
+      copy.style.cssText = 'position:absolute;left:0;top:0;margin:0;visibility:visible;transform-origin:0 0;transform:scale(' + width / W + ')';
+      const seed = counterSeed(id);
+      if (seed) copy.style.counterReset = seed;
+      const sheets = [...document.querySelectorAll('link[rel~="stylesheet"], style')].filter(n => !n.closest(sel('slide')));
+      pic.shadowRoot.replaceChildren(...sheets.map(n => n.cloneNode(true)), copy);
+    }
+    function picture(id, width) {
+      const pic = make('span', 'pres-picture');
+      pic.inert = true;
+      pic.setAttribute('aria-hidden', 'true');
+      pic.style.cssText = 'display:block;position:relative;overflow:hidden;contain:style;visibility:visible;cursor:default;width:' + width + 'px;height:' + width * H / W + 'px';
+      pic.attachShadow({ mode: 'open' });
+      if (F[id]) drawPicture(pic, id, width);
+      pictures.set(pic, [id, width]);
+      return pic;
+    }
+    reviewStore.onChange(() => pictures.forEach(([id, width], pic) => { if (!pic.isConnected) pictures.delete(pic); else if (F[id]) drawPicture(pic, id, width); }));
+
+    // ---------- A tray beside the screens, one at a time ----------
+    let trayName = null, trayEl = null;
+    function tray(name, el) {
+      if (trayEl) trayEl.remove();
+      trayName = el ? name : null;
+      trayEl = el || null;
+      if (trayEl) body.append(trayEl);
+      emit('tray', trayName);
+    }
+
+    // ---------- Links: the screen shown is kept in the address ----------
+    function writeHash() {
+      const want = active && active.hash ? active.hash() : '';
+      if (want === location.hash || (!want && !location.hash)) return;
+      try { history.replaceState(null, '', location.pathname + location.search + want); } catch { /* the address stays as it was */ }
+    }
+    function openLink() {
+      let hash = location.hash.slice(1);
+      try { hash = decodeURIComponent(hash); } catch { /* read as written */ }
+      if (hash.startsWith('present:') && F[hash.slice(8)]) show('present', { id: hash.slice(8), link: true });
+      else if (hash === 'read' || (hash.startsWith('read:') && F[hash.slice(5)])) show('read', hash.slice(5) || null);
+      else if (F[hash]) show('slide', hash);
+      else return false;
       return true;
     }
-    // After a review or the Markers switch changed the order: a selected slide that moved is followed.
-    function relayout() {
-      if (!ready) return;
-      const was = selected && { ...pos[selected] };
-      const place = mode === 'read' && viewport.scrollTop / (viewport.scrollHeight || 1);
-      if (!layout()) return;
-      if (mode === 'present') { if (onBoard(current)) fitPresent(); else if (view.shown[0]) showSlide(view.shown[0]); return; }
-      if (mode === 'read') { fitRead(); viewport.scrollTop = place * viewport.scrollHeight; return; }   // the same place in the text
-      if (was && onBoard(selected) && (was.x !== pos[selected].x || was.y !== pos[selected].y)) fitBox(slideBox(selected), 80, true);
-      else if (was && !onBoard(selected)) fitBox(allBox(), 60, true);   // the selected slide left the board: show the deck without it
+    window.addEventListener('hashchange', () => { if (!openLink()) show('deck'); });
+
+    // The keys go to the screen shown, never while a text box has the focus (also inside the shadow root).
+    window.addEventListener('keydown', e => {
+      const t = e.composedPath()[0];
+      if (t instanceof Element && (t.matches('input, textarea, select') || t.isContentEditable)) return;
+      if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (active && active.key && active.key(e, t)) e.preventDefault();
+    });
+
+    // ---------- Print: the file as written, every slide at its own size (canvas.css, A and H) ----------
+    if (ids.length) F[ids[0]].el.classList.add('pres-first');   // every other slide starts a page: no empty page after the last
+    window.addEventListener('beforeprint', () => { printing = true; });
+    window.addEventListener('afterprint', () => { printing = false; placeSlides(); });
+
+    const ui = {
+      deck, F, ids, root: shadow, host, shell, bar, body,
+      on(type, fn) { (listeners[type] ||= []).push(fn); },
+      emit,
+      show,
+      screen: () => activeName,
+      layout: replace,
+      rehash: writeHash,
+      ready: () => ready,
+      current: () => current,
+      setCurrent(id) { if (F[id]) current = id; },
+      // With the review (true) the deck shows as the review leaves it; else as the file is.
+      withReview: () => withReview,
+      setWithReview(on) {
+        if (withReview === !!on) return;
+        withReview = !!on;
+        prefs.set('markers', withReview);
+        emit('view', withReview);
+      },
+      view: () => deckView(deck, withReview),
+      theme(name) { if (name !== undefined) setTheme(name, true); return theme; },
+      picture,
+      tray, trayName: () => trayName,
+      region: name => regions[name],
+      // Words for a screen reader, for an action whose result is not where the focus is.
+      say(words) { said.textContent = ''; setTimeout(() => { said.textContent = words; }, 30); },
+      notes: () => reviewNotes(deck),
+    };
+
+    Object.keys(REGIONS).forEach(name => { regions[name] = REGIONS[name](ui); });
+    Object.keys(SCREENS).forEach(name => {
+      const s = SCREENS[name](ui);
+      s.places = s.places || new Map();
+      s.inner = s.inner || s.el;
+      s.el.hidden = true;
+      (s.cover ? shell : body).append(s.el);
+      const slot = make('slot');
+      slot.name = name;
+      s.inner.append(slot);
+      // Every box between the slot and the shell gives way in print and sets nothing a slide inherits.
+      for (let el = slot.parentElement; el && el !== shell; el = el.parentElement) el.classList.add('pres-holds');
+      resized.observe(s.el);
+      resized.observe(s.inner);
+      built[name] = s;
+    });
+    renderBar(ui);
+
+    // The first layout needs the kit's stylesheet inside the shadow root: until it has loaded the
+    // shell is hidden and nothing is measured. A stylesheet that fails to load still shows the deck.
+    function begin() {
+      if (ready) return;
+      shell.hidden = false;
+      ready = true;
+      if (!openLink()) show('deck');
+      emit('theme', theme);
+      emit('ready');
+    }
+    link.addEventListener('load', begin);
+    link.addEventListener('error', begin);
+    return ui;
+  }
+
+
+  // ==========================================================================
+  // 6. The bar
+  // ==========================================================================
+  // Docked to the top edge: the deck's name and file, Deck / Slide, the check, Review, Share, the
+  // theme and Present. Read keeps the name, the theme, Save as PDF and Present.
+  function renderBar(ui) {
+    const { deck, bar } = ui, none = !ui.ids.length;
+    const name = make('p', 'pres-name'), title = make('span', 'pres-dn', deck.title || 'Untitled deck');
+    name.append(title, make('span', 'pres-file', fileName()));
+    hint(title, deck.title || 'Untitled deck', true);
+    const view = tabs('Screen', [['deck', 'Deck'], ['slide', 'Slide']], 'deck', v => ui.show(v, v === 'slide' ? ui.current() : undefined));
+    view.el.classList.add('pres-for-owner');
+    if (none) view.el.hidden = true;
+
+    const check = pill(null), review = pill('Review'), number = make('span', 'pres-count');
+    review.append(number);
+    const share = pill('Share', { after: 'down' });
+    share.setAttribute('aria-haspopup', 'menu');
+    share.setAttribute('aria-expanded', 'false');
+    [check, review, share].forEach(b => b.classList.add('pres-for-owner'));
+    check.addEventListener('click', () => ui.region('trays').check(check));
+    review.addEventListener('click', () => ui.region('trays').review(review));
+    share.addEventListener('click', () => ui.region('trays').share(share));
+
+    const themeButton = iconButton('Dark theme', 'moon', () => ui.theme(ui.theme() === 'dark' ? 'light' : 'dark'));
+    const pdf = iconButton('Save as PDF', 'pdf', () => ui.region('trays').pdf(pdf));
+    const pdfGroup = tipGroup('Save', [pdf], true);
+    pdfGroup.classList.add('pres-for-read');
+    const present = pill('Present', { icon: 'play', primary: true, click: () => ui.show('present', { id: ui.screen() === 'slide' ? ui.current() : null }) });
+    present.disabled = none;
+
+    const end = make('div', 'pres-end');
+    end.append(check, review, share, pdfGroup, tipGroup('Theme', [themeButton], true), present);
+    bar.append(name, view.el, end);
+
+    function syncCheck(list) {
+      const errors = list.filter(f => f.level === 'error').length, warnings = list.length - errors;
+      const parts = [];
+      if (!list.length) parts.push(icon('ok'), make('span', null, 'No faults'));
+      [['error', errors], ['warning', warnings]].forEach(([level, n]) => {
+        if (!n) return;
+        const lv = make('span', 'pres-lv pres-' + (level === 'error' ? 'err' : 'warn'));
+        lv.append(icon(level), count(n, level));
+        parts.push(lv);
+      });
+      check.replaceChildren(...parts);
+      check.setAttribute('aria-label', 'The check: ' + (list.length ? [errors && count(errors, 'error'), warnings && count(warnings, 'warning')].filter(Boolean).join(', ') : 'no faults'));
+    }
+    // The count of notes that go to the agent; a note held back is not one of them until confirmed.
+    function syncReview() {
+      const n = ui.notes().filter(note => !note.held).length;
+      number.textContent = n ? String(n) : '';
+      review.setAttribute('aria-label', n ? 'Review, ' + count(n, 'note') : 'Review, empty');
+    }
+    function syncTheme() {
+      const dark = ui.theme() === 'dark';
+      themeButton.firstChild.replaceWith(icon(dark ? 'sun' : 'moon'));
+      relabel(themeButton, dark ? 'Light theme' : 'Dark theme');
+    }
+    ui.on('check', syncCheck);
+    ui.on('review', syncReview);
+    ui.on('theme', syncTheme);
+    ui.on('screen', name => { if (name === 'deck' || name === 'slide') view.set(name); });
+    ui.on('tray', open => {
+      check.setAttribute('aria-pressed', String(open === 'check'));
+      review.setAttribute('aria-pressed', String(open === 'review'));
+    });
+    syncCheck(checked.list());
+    syncReview();
+    syncTheme();
+  }
+
+
+  // ==========================================================================
+  // 7. Deck
+  // ==========================================================================
+  // Every slide in its section, as pictures (Slides) or as rows (Titles), with the review applied or
+  // as the file is.
+  screen('deck', ui => {
+    const { deck, F } = ui;
+    const el = make('main', 'pres-screen'), inner = make('div', 'pres-in pres-deck');
+    el.setAttribute('aria-label', 'Deck');
+    const head = make('div', 'pres-head pres-ui'), sum = make('p', 'pres-sum'), list = make('div');
+    list.id = 'pres-deck-list';
+    const shownAs = tabs('Show the deck', [['review', 'With your review'], ['file', 'As the file is']], ui.withReview() ? 'review' : 'file',
+      v => ui.setWithReview(v === 'review'), list.id);
+    let density = prefs.get('density', 'slides') === 'titles' ? 'titles' : 'slides';
+    const densityTabs = tabs('Density', [['titles', 'Titles'], ['slides', 'Slides']], density, v => { density = v; prefs.set('density', v); render(); }, list.id);
+    head.append(sum, shownAs.el, densityTabs.el);
+    inner.append(head, list);
+    el.append(inner);
+    const places = new Map();
+
+    const QUESTION = n => count(n, 'open question');
+    function chipsOf(id, view, withReview) {
+      const f = F[id], held = reviewStore.why(id), out = [];
+      const cut = withReview && view.removed.has(id);
+      if (cut) return [chip('cut', 'Cut', 'cut')];
+      const mine = withReview && approvedHere(f, id);
+      out.push(f.status === 'approved' || mine ? chip('ok', mine ? 'Approved by you' : 'Approved', 'check') : chip('draft', 'Draft', 'dot'));
+      if (f.questions.length) {
+        const q = chip('q', QUESTION(f.questions.length), 'question');
+        q.tabIndex = 0;
+        hint(q, f.questions.map(x => collapse(x.text)).join(' / '));
+        out.push(q);
+      }
+      if (held) {
+        const w = chip('warn', 'Notes held back: the ' + (held === 'slide' ? 'slide' : 'deck') + ' changed', 'warning');
+        w.tabIndex = 0;
+        hint(w, 'Your notes on this slide were written before the ' + (held === 'slide' ? 'slide changed' : 'deck\'s order changed')
+          + '. They are not in the review until you confirm them there.');
+        out.push(w);
+        return out;
+      }
+      if (!withReview) return out;
+      if (view.anchors.has(id)) {
+        const at = view.sections.findIndex(s => s.ids.includes(id));
+        const from = deck.sections.findIndex(s => s.slides.includes(id));
+        out.push(chip('rv', at === from ? 'Moved here' : 'Moved here from ' + (collapse(deck.sections[from].name) || 'another section'), 'grip'));
+      }
+      const notes = ui.notes().filter(n => n.id === id && (n.kind === 'comment' || n.kind === 'element')).length;
+      if (notes) out.push(chip('rv', count(notes, 'note') + ' in your review', 'review'));
+      return out;
     }
 
-    // An element's box in world units. Measured against its own slide's box on screen, so a camera
-    // that is still moving cannot skew it. Null when the element is not rendered.
-    function rectIn(id, el) {
-      if (!el.getClientRects().length) return null;
-      const fr = F[id].el.getBoundingClientRect(), r = el.getBoundingClientRect();
-      if (!fr.width) return null;
-      const k = fr.width / W;
-      return { x: pos[id].x + (r.left - fr.left) / k, y: pos[id].y + (r.top - fr.top) / k, w: r.width / k, h: r.height / k };
+    // ---------- One slide: its picture, number, title and status ----------
+    const toolsOf = () => null;
+    function pictureCell(id, n) {
+      const pic = make('div', 'pres-pic'), open = make('button', 'pres-pic-open'), x = make('span', 'pres-pic-x');
+      open.type = 'button';
+      open.setAttribute('aria-label', 'Open ' + (n ? 'slide ' + n : 'the cut slide') + ' in Slide');
+      open.dataset.keep = id + ':open';
+      open.addEventListener('click', () => { ui.setCurrent(id); ui.show('slide', id); });
+      x.setAttribute('aria-hidden', 'true');
+      pic.append(open, x);
+      places.set(id, pic);
+      return pic;
     }
-    // The part of the board an element of a slide can be seen through: its slide.
-    const windowOf = id => slideBox(id);
-    const inView = (r, w) => r.x + r.w / 2 >= w.x - 1 && r.x + r.w / 2 <= w.x + w.w + 1 && r.y + r.h / 2 >= w.y - 1 && r.y + r.h / 2 <= w.y + w.h + 1;
-
-    // ---------- Marks on the slides: questions and pins ----------
-    function mark(className, r, text) {
-      const el = make('div', className, text);
-      el.style.cssText = `left:${r.x}px;top:${r.y}px` + (r.w == null ? '' : `;width:${r.w}px;height:${r.h}px`);
-      marks.appendChild(el);
-      return el;
-    }
-    // A mark stands outside its element, never over its text, on the first side with room inside the
-    // slide. ROOM is the mark's size in slide pixels at a fitted slide's zoom, so the side never changes with the zoom.
-    const ROOM = 72;
-    function drawMarks(id) {
-      const s = slideBox(id), fits = (x, y) => x >= s.x && y >= s.y && x + ROOM <= s.x + s.w && y + ROOM <= s.y + s.h;
-      F[id].questions.forEach(q => {
-        if (q.el === F[id].el) return;   // a question on the slide itself sits beside its name
-        const r = rectIn(id, q.el);
-        if (!r || !inView(r, windowOf(id))) return;
-        const mid = r.y + r.h / 2 - ROOM / 2;
-        const side = fits(r.x + r.w, mid) ? 'right' : fits(r.x - ROOM, mid) ? 'left' : fits(r.x + r.w - ROOM, r.y - ROOM) ? 'top' : 'bottom';
-        mark('pres-ask pres-at-' + side, { x: side === 'left' ? r.x : r.x + r.w, y: side === 'top' ? r.y : side === 'bottom' ? r.y + r.h : r.y + r.h / 2 }, '?');
-      });
-      // A comment on one element: a numbered pin outside one of its corners, while the element is
-      // shown and is still the one the pin names.
-      (draft && draft.id === id ? draft.pins : reviewStore.get(id).pins).forEach((p, i) => {
-        const el = pinTarget(p, F[id].el), r = el && rectIn(id, el);
-        if (!r || !inView(r, windowOf(id, el))) return;
-        const isLit = !!litPin && litPin.id === id && litPin.index === i;
-        if (isLit) mark('pres-spot pres-lit', r);
-        const corner = [['nw', r.x - ROOM, r.y - ROOM], ['ne', r.x + r.w, r.y - ROOM], ['sw', r.x - ROOM, r.y + r.h], ['se', r.x + r.w, r.y + r.h]]
-          .find(([, x, y]) => fits(x, y));
-        const at = corner ? corner[0] : 'nw';
-        mark('pres-pin pres-at-' + at + (isLit ? ' pres-lit' : ''), { x: at[1] === 'w' ? r.x : r.x + r.w, y: at[0] === 'n' ? r.y : r.y + r.h }, i + 1);
-      });
-    }
-    // ---------- New texts, removals and moves, shown in place ----------
-    // With Markers on the slides show the review's new texts, removals and moves; the own nodes are
-    // kept and put back, so the markup returns exactly as the file has it. The file is never changed.
-    function wantedPreviews() {
-      const want = new Map();   // element -> its new wording, or the child nodes it should show
-      if (!shows.markers) return want;
-      ids.forEach(id => {
-        if (reviewStore.old(id)) return;
-        const pins = draft && draft.id === id ? draft.pins : reviewStore.get(id).pins, shape = shapeOf(F[id].el, pins);
-        pins.forEach((p, i) => {
-          const el = shape.targets[i], words = collapse(p.wording);
-          if (el && words && !p.remove && onlyText(el)) want.set(el, words);
-        });
-        shape.orders.forEach(({ order }, parent) => {
-          let i = 0;
-          want.set(parent, (previews.get(parent) || [...parent.childNodes])
-            .map(n => (n.nodeType === Node.ELEMENT_NODE ? order[i++] : n)).filter(n => !shape.removed.has(n)));
-        });
-      });
-      return want;
-    }
-    // Only what differs is touched, so a draw leaves the slides' nodes, focus and scrolling alone.
-    function showPreviews() {
-      const want = wantedPreviews(), back = new Set(), scrolls = [];
-      [...previews.keys()].forEach(el => {
-        if (want.has(el)) return;
-        back.add(el);
-        scrolls.push(...scrollsIn(el));
-        el.replaceChildren(...previews.get(el));
-        previews.delete(el);
-      });
-      want.forEach((show, el) => {
-        if (!previews.has(el)) previews.set(el, [...el.childNodes]);
-        if (typeof show === 'string') { if (el.textContent !== show) el.replaceChildren(document.createTextNode(show)); }
-        else if (show.length !== el.childNodes.length || show.some((n, i) => n !== el.childNodes[i])) { scrolls.push(...scrollsIn(el)); el.replaceChildren(...show); back.add(el); }
-      });
-      putScrolls(scrolls);
-    }
-    function draw() {
-      queued = false;
-      if (!ready || printing) return;
-      showPreviews();   // first: a preview reflows its slide, and what follows is measured after it
-      if (picking) showTarget(picking.el);
-      marks.textContent = '';
-      if (mode === 'canvas') ids.filter(onBoard).forEach(drawMarks);
-    }
-    let queued = false;
-    const redraw = () => { if (!queued) { queued = true; requestAnimationFrame(draw); } };
-
-    // ---------- Camera ----------
-    function apply(smooth) {
-      const t = `translate(${cam.x}px, ${cam.y}px) scale(${cam.k})`;
-      [world, under, over].forEach(el => { el.classList.toggle('pres-smooth', !!smooth); el.style.transform = t; });
-      // The kit's own layers only: a property set above the slot would restyle every slide on each zoom.
-      under.style.setProperty('--pres-k', cam.k);
-      // Zoomed far out, the titles above the slides can no longer be read and step back; the numbers
-      // and status marks stay and shrink with the board, or a row's numbers would cover the row above.
-      over.style.setProperty('--pres-k', Math.max(cam.k, 0.1));
-      over.classList.toggle('pres-tiny', cam.k < 0.08);
-      if (cam.k !== shownZoom) { shownZoom = cam.k; emit('zoom', cam.k); }
-    }
-    // The part of the viewport the docked bar and panels leave uncovered; the stylesheet keeps it
-    // at least 200 px wide, so it is never empty.
-    function clearArea() {
-      const v = viewport.getBoundingClientRect();
-      const edge = (el, side) => (el.getClientRects().length ? el.getBoundingClientRect()[side] : null);
-      const x = (edge(left, 'right') ?? v.left) - v.left, y = (edge(top, 'bottom') ?? v.top) - v.top;
-      return { x, y, w: (edge(right, 'left') ?? v.right) - v.left - x, h: v.height - y };
-    }
-    // most: the largest scale; the canvas shows a slide at its own size at most, Present fills the window.
-    function fitBox(b, margin, smooth, most = 1) {
-      const a = clearArea(), w = a.w, h = a.h;
-      if (!ready || w <= 0 || h <= 0) return;
-      const k = clamp(Math.min(most, (w - 2 * margin) / b.w, (h - 2 * margin) / b.h), 0.03, most === 1 ? 4 : Infinity);
-      cam = { k, x: a.x + (w - b.w * k) / 2 - b.x * k, y: a.y + (h - b.h * k) / 2 - b.y * k };
-      apply(smooth);
-    }
-    function zoomAt(f, px, py) {
-      if (!ready) return;
-      if (px == null) { const a = clearArea(); px = a.x + a.w / 2; py = a.y + a.h / 2; }
-      const k = clamp(cam.k * f, 0.03, 4);
-      cam = { k, x: px - (px - cam.x) * k / cam.k, y: py - (py - cam.y) * k / cam.k };
-      apply();
-    }
-    // The whole deck when its titles can be read there; else the first section, whole: a slide
-    // hidden behind a panel reads as a missing slide, a title that stepped back does not.
-    function firstView() {
-      fitBox(allBox(), 60, false);
-      if (cam.k >= 0.08 || !sheets.length) return;
-      const b = sheets[0];
-      fitBox({ ...b, y: b.y - 60, h: b.h + 60 }, 40, false);
-      // From the top, so the next sections follow on below instead of an empty band above.
-      cam.y = clearArea().y + 72 - b.y * cam.k;
-      apply();
+    function slideItem(id, view, withReview) {
+      const n = withReview ? view.numbers.get(id) : deck.ids.indexOf(id) + 1, cut = withReview && view.removed.has(id);
+      const title = F[id].title || id, tools = toolsOf(id, view, withReview, n), sts = make('span', 'pres-sts');
+      sts.append(...chipsOf(id, view, withReview));
+      const no = make('span', 'pres-no', cut ? '' : String(n)), tt = make(density === 'titles' ? 'p' : 'span', 'pres-tt', title);
+      let li;
+      if (density === 'titles') {
+        li = make('li', 'pres-row');
+        li.append(no, tt, sts, pictureCell(id, n), tools || make('span'));
+      } else {
+        li = make('li', 'pres-sl');
+        const t = make('p', 'pres-t'), meta = make('div', 'pres-meta');
+        t.append(no, tt);
+        meta.append(sts);
+        if (tools) meta.append(tools);
+        li.append(pictureCell(id, n), t, meta);
+      }
+      li.classList.toggle('pres-is-cut', cut);
+      return li;
     }
 
-    // ---------- Selection, canvas and present ----------
-    function writeHash() {
-      const hash = mode === 'present' ? '#present:' + current : mode === 'read' ? '#read' + (readAt ? ':' + readAt : '') : selected ? '#' + selected : '';
-      try { history.replaceState(null, '', location.pathname + location.search + hash); } catch { /* the address stays as it was */ }
+    // ---------- The whole deck ----------
+    let focusKey = null;
+    function render() {
+      const view = ui.view(), withReview = ui.withReview(), active = ui.root.activeElement;
+      const keep = focusKey || (active && list.contains(active) && active.dataset.keep) || null;
+      focusKey = null;
+      closeGroups();
+      places.clear();
+      const shown = view.shown, approved = shown.filter(id => F[id].status === 'approved' || (withReview && approvedHere(F[id], id))).length;
+      sum.textContent = count(shown.length, 'slide') + (shown.length ? ', ' + approved + ' approved, ' + (shown.length - approved) + ' draft' : '');
+      const sections = view.sections.map((s, i) => {
+        const sec = make('section', 'pres-sec pres-ui'), h = make('header', 'pres-sec-h');
+        const left = s.ids.filter(id => !view.removed.has(id));
+        h.append(make('h3', null, collapse(s.name) || 'A section with no name'), make('p', null, count(left.length, 'slide')));
+        const box = make('ol', 'pres-list ' + (density === 'titles' ? 'pres-rows' : 'pres-grid'));
+        s.ids.forEach(id => box.append(slideItem(id, view, withReview)));
+        sec.append(h);
+        if (s.ids.length) sec.append(box);
+        else {
+          const empty = make('p', 'pres-empty', 'No slide in this section now. Drag a slide here to move it in.');
+          empty.dataset.section = String(i);
+          sec.append(empty);
+        }
+        sec.dataset.section = String(i);
+        return sec;
+      });
+      if (!deck.ids.length) {
+        const none = make('section', 'pres-sec pres-ui');
+        none.append(make('p', 'pres-empty', 'This page has no slide yet. Each slide is an element with ' + P + 'slide inside an element with ' + P + 'section.'));
+        sections.push(none);
+      }
+      const box = make('div', density === 'titles' ? 'pres-titles' : null);
+      box.append(...sections);
+      list.replaceChildren(box);
+      ui.layout();
+      if (keep) {
+        const back = list.querySelector('[data-keep="' + CSS.escape(keep) + '"]') || list.querySelector('[data-keep="' + CSS.escape(keep.split(':')[0] + ':grip') + '"]');
+        if (back) back.focus({ preventScroll: true });
+      }
+      if (openPopover && !openPopover.anchor.isConnected) openPopover.close();
     }
-    function setHover(id) {
-      if (hovered === id) return;
-      [hovered, id].forEach((h, i) => { if (h && parts[h]) { parts[h].box.classList.toggle('pres-hover', !!i); parts[h].name.classList.toggle('pres-hover', !!i); } });
-      hovered = id;
+
+    ui.on('review', () => { if (ui.screen() === 'deck') render(); else dirty = true; });
+    ui.on('view', on => { shownAs.set(on ? 'review' : 'file'); if (ui.screen() === 'deck') render(); else dirty = true; });
+    let dirty = true;
+    return {
+      el, inner, places,
+      enter() { if (dirty) { dirty = false; render(); } },
+      hash: () => '',
+      key: () => false,
+    };
+  });
+
+
+  // ==========================================================================
+  // 8. The review tray, the check tray and Share
+  // ==========================================================================
+  // The bar calls trays.check, trays.review, trays.share and trays.pdf with the button pressed.
+  region('trays', ui => {
+    let opener = null;
+    function toggle(name, button, build) {
+      if (ui.trayName() === name) { ui.tray(null); button.focus(); return; }
+      opener = button;
+      const t = build(() => { ui.tray(null); if (opener) opener.focus(); });
+      ui.tray(name, t.el);
+      ui.layout();
+      t.close.focus();
     }
-    function select(id) {
-      id = id && F[id] ? id : null;
-      if (selected === id) return;
-      if (picking) unpick();
-      selected = id;
-      ids.forEach(f => { parts[f].box.classList.toggle('pres-selected', f === id); parts[f].name.classList.toggle('pres-selected', f === id); });
-      writeHash();
-      redraw();
-      emit('select', id);
+    function check(button) {
+      toggle('check', button, close => {
+        const t = trayShell('The check', { onClose: close }), list = checked.list();
+        t.line.textContent = list.length ? count(list.length, 'fault') : 'No faults';
+        t.body.append(make('p', 'pres-stub', list.length ? list.map(f => (f.slide ? f.slide + ': ' : '') + f.message).join('\n') : 'The deck keeps every rule the check knows.'));
+        return t;
+      });
     }
-    function focus(id, smooth = true) {
-      if (!F[id]) return;
-      if (mode === 'present') { if (onBoard(id)) showSlide(id); return; }
-      if (mode === 'read') { readTo(id); return; }
-      if (openPopover) openPopover.close();
-      select(id);
-      if (onBoard(id)) fitBox(slideBox(id), 80, smooth);
+    function review(button) {
+      toggle('review', button, close => {
+        const t = trayShell('Review', { onClose: close }), n = ui.notes().filter(x => !x.held).length;
+        t.line.textContent = n ? count(n, 'note') : '';
+        t.body.append(make('p', 'pres-stub', reviewText()));
+        const copy = pill('Copy review', { icon: 'copy', primary: true });
+        copy.addEventListener('click', () => copyOut(copy, reviewText(), 'review').then(done => { if (done) ui.say('Review copied'); }));
+        t.foot.append(copy);
+        return t;
+      });
     }
-    // Present: one slide at a time, scaled to the window, on a dark ground.
-    function fitPresent() { if (current) fitBox(slideBox(current), 0, false, Infinity); }
-    // fromPresenter: the move came from the presenter window, which already shows it.
-    function showSlide(id, fromPresenter) {
-      current = id;
-      ids.forEach(f => F[f].el.classList.toggle('pres-current', f === id));
-      select(id);
-      writeHash();
-      fitPresent();
-      if (!fromPresenter) tellPresenter();
-      emit('slide', id);
+    // Save as PDF: the browser's own print, set by the stylesheet to one slide per page. Outside
+    // Chromium the owner is told once, in a box beside the button, then the print opens.
+    let pdfTold = false;
+    function pdf(anchor) {
+      if (navigator.userAgentData || pdfTold) { window.print(); return; }
+      pdfTold = true;
+      const box = make('div', 'pres-top-ask');
+      box.append(make('div', 'pres-heading', 'Check the page size'),
+        make('p', 'pres-top-text', 'Chrome and Edge save each slide as one page of its own size. This browser may use its own paper size instead: check it in the print dialog.'));
+      popover(anchor, box);
+      requestAnimationFrame(() => setTimeout(() => window.print()));   // after the box is painted
     }
-    function present(id) {
-      if (!ready) return;
-      if (mode === 'read') stop();
-      if (!F[id] || !onBoard(id)) id = view.shown[0];
+    function share(button) {
+      const menu = make('div');
+      menu.setAttribute('role', 'menu');
+      menu.setAttribute('aria-label', 'Share');
+      const close = () => { if (openPopover) openPopover.close(); };
+      const items = [
+        menuItem('read', 'Read', 'The deck as one page, for someone you send the link to.', () => { close(); ui.show('read'); }),
+        menuItem('link', 'Copy the link to Read', 'To paste into a message or an email.', () => {
+          close();
+          copyOut(button, location.href.split('#')[0] + '#read', 'link').then(done => { if (done) ui.say('Link copied'); });
+        }),
+        menuItem('pdf', 'Save as PDF', 'One slide per page, as the file is written.', () => { close(); pdf(button); }),
+        menuItem('outline', 'Copy outline', 'The deck as Markdown, for a second reader.', () => {
+          close();
+          copyOut(button, outlineText(), 'outline').then(done => { if (done) ui.say('Outline copied'); });
+        }),
+      ];
+      items.forEach(b => b.setAttribute('role', 'menuitem'));
+      menu.append(...items);
+      const open = popover(button, menu);
+      button.setAttribute('aria-expanded', String(openPopover === open));
+      const was = open.close;
+      open.close = () => { was(); button.setAttribute('aria-expanded', 'false'); };
+      menu.addEventListener('keydown', e => {
+        const i = items.indexOf(ui.root.activeElement), to = { ArrowDown: i + 1, ArrowUp: i - 1, Home: 0, End: items.length - 1 }[e.key];
+        if (to === undefined) return;
+        e.preventDefault();
+        items[(to + items.length) % items.length].focus();
+      });
+    }
+    return { check, review, share, pdf };
+  });
+
+
+  // ==========================================================================
+  // 9. Slide
+  // ==========================================================================
+  // One slide large, with the next and previous a key away.
+  screen('slide', ui => {
+    const el = make('main', 'pres-screen'), inner = make('div', 'pres-in pres-slide-in'), stage = make('div', 'pres-slide-stage');
+    el.setAttribute('aria-label', 'Slide');
+    inner.append(stage);
+    el.append(inner);
+    const places = new Map();
+    function enter(id) {
+      const shown = ui.view().shown;
+      if (!ui.F[id]) id = ui.current() && shown.includes(ui.current()) ? ui.current() : shown[0];
+      places.clear();
       if (!id) return;
-      if (openPopover) openPopover.close();
-      unpick();
-      setHover(null);
-      if (shadow.activeElement) shadow.activeElement.blur();   // a key press must not press a control that is hidden now
-      mode = 'present';
-      root.classList.add('pres-presenting');
-      shell.classList.add('pres-presenting');
-      showSlide(id);
-      redraw();
-      emit('mode', mode);
+      ui.setCurrent(id);
+      places.set(id, stage);
+      ui.layout();
+      ui.rehash();
+    }
+    ui.on('review', () => { if (ui.screen() === 'slide') enter(ui.current()); });
+    ui.on('view', () => { if (ui.screen() === 'slide') enter(ui.current()); });
+    return {
+      el, inner, places, enter,
+      hash: () => (ui.current() ? '#' + ui.current() : ''),
+      key(e) {
+        const shown = ui.view().shown, i = shown.indexOf(ui.current());
+        const by = { ArrowRight: 1, ArrowDown: 1, PageDown: 1, ArrowLeft: -1, ArrowUp: -1, PageUp: -1 }[e.key];
+        if (e.key === 'Escape') { ui.show('deck'); return true; }
+        if (!by || i < 0 || !shown[i + by]) return false;
+        enter(shown[i + by]);
+        return true;
+      },
+    };
+  });
+
+
+  // ==========================================================================
+  // 10. Present, the presenter window and Read
+  // ==========================================================================
+  // Present: one slide filling the window, a strip while the pointer moves, a slide number typed,
+  // the screen blanked, full screen, the presenter window kept in step through postMessage.
+  screen('present', ui => {
+    const { F, host } = ui, root = document.documentElement;
+    const el = make('div', 'pres-present'), fit = make('div', 'pres-present-fit');
+    el.append(fit);
+    const places = new Map();
+    let at = null, from = 'deck', typed = '', blanked = false;
+    const blank = make('div', 'pres-blank'), readout = make('div', 'pres-typed pres-ui pres-raised');
+    blank.hidden = readout.hidden = true;
+    readout.setAttribute('role', 'status');
+    blank.addEventListener('pointerdown', () => setBlank(false));
+
+    // ---------- The strip: shown while the pointer moves, gone two seconds after ----------
+    const strip = make('div', 'pres-strip pres-ui pres-raised'), stripCount = make('span', 'pres-strip-count');
+    strip.setAttribute('role', 'toolbar');
+    strip.setAttribute('aria-label', 'Present');
+    const keepFocus = b => { b.addEventListener('pointerdown', e => e.preventDefault()); return b; };   // Space still moves the slide
+    const prev = keepFocus(iconButton('Previous slide', 'left', () => step(-1), 'Previous slide (Left arrow)'));
+    const next = keepFocus(iconButton('Next slide', 'right', () => step(1), 'Next slide (Right arrow)'));
+    const presenter = keepFocus(iconButton('Presenter window', 'presenter', () => openPresenter(), 'Notes, the next slide, a clock (P)'));
+    const full = keepFocus(iconButton('Full screen', 'full', () => fullScreen(), 'Full screen (F)'));
+    const exit = keepFocus(iconButton('Stop presenting', 'close', () => stop(), 'Stop presenting (Escape)'));
+    const notice = make('div', 'pres-notice'), noticeWords = make('span');
+    const noticeClose = keepFocus(iconButton('Dismiss', 'close', () => { clearTimeout(noticeTimer); notice.hidden = true; }));
+    noticeWords.setAttribute('role', 'status');
+    notice.hidden = true;
+    notice.append(noticeWords, noticeClose);
+    strip.append(notice, tipGroup('Previous', [prev]), stripCount, tipGroup('Next', [next]), tipGroup('Present', [presenter, full, exit]));
+    el.append(blank, readout, strip);
+    let idle = 0;
+    const rest = () => {
+      if (strip.matches(':hover') || strip.contains(ui.root.activeElement) || !notice.hidden) { idle = setTimeout(rest, 2000); return; }
+      el.classList.remove('pres-awake');
+      closeGroups();
+    };
+    const wake = () => {
+      if (ui.screen() !== 'present') return;
+      el.classList.add('pres-awake');
+      clearTimeout(idle);
+      idle = setTimeout(rest, 2000);
+    };
+    window.addEventListener('pointermove', wake);
+    strip.addEventListener('focusin', wake);
+    let noticeTimer = 0;
+    function say(words) {
+      noticeWords.textContent = words;
+      notice.hidden = false;
+      clearTimeout(noticeTimer);
+      noticeTimer = setTimeout(() => { notice.hidden = true; }, 6000);
+      wake();
+    }
+    function sync() {
+      const list = ui.view().shown;
+      stripCount.textContent = (list.indexOf(at) + 1) + ' / ' + list.length;
+      relabel(full, document.fullscreenElement === host ? 'Leave full screen' : 'Full screen', document.fullscreenElement === host ? 'Leave full screen (F)' : 'Full screen (F)');
+    }
+
+    function showSlide(id, fromPresenter) {
+      at = id;
+      ui.setCurrent(id);
+      ui.ids.forEach(f => F[f].el.classList.toggle('pres-current', f === id));
+      places.clear();
+      places.set(id, fit);
+      ui.layout();
+      ui.rehash();
+      sync();
+      if (!fromPresenter) tellPresenter();
     }
     function step(by) {
-      const list = view.shown, i = list.indexOf(current);
-      const next = by === -Infinity ? list[0] : by === Infinity ? list[list.length - 1] : list[clamp(i + by, 0, list.length - 1)];
-      if (next && next !== current) showSlide(next);
+      const list = ui.view().shown, i = list.indexOf(at);
+      const to = by === -Infinity ? list[0] : by === Infinity ? list[list.length - 1] : list[clamp(i + by, 0, list.length - 1)];
+      if (to && to !== at) showSlide(to);
     }
-    function stop() {
-      if (mode === 'canvas') return;
-      if (openPopover) openPopover.close();
-      setTyped('');
-      setBlank(false);
-      if (document.fullscreenElement === host) fullScreen();
-      const wasRead = mode === 'read';
-      mode = 'canvas';
-      current = readAt = null;
-      root.classList.remove('pres-presenting');
-      shell.classList.remove('pres-presenting', 'pres-read');
-      ids.forEach(f => F[f].el.classList.remove('pres-current'));
-      if (wasRead) { viewport.scrollTop = 0; layout(); }
-      writeHash();
-      if (selected && onBoard(selected)) fitBox(slideBox(selected), 80, false); else firstView();
-      redraw();
-      emit('mode', mode);
-    }
-    // The modes by name, for the top bar's switch: each starts on the selected slide.
-    const MODES = { canvas: () => stop(), present: () => present(selected), read: () => read(selected) };
-
-    // ---------- Read: every slide down one page, with none of the review's tools ----------
-    let readAt = null;   // the slide a link or the switch opened Read at, kept in the address
-    function fitRead() {
-      cam = { k: readK, x: Math.max(0, (viewport.clientWidth - W * readK) / 2), y: READ.margin };
-      apply(false);
-    }
-    function readTo(id) {
-      if (!F[id] || !onBoard(id)) return;
-      readAt = id;
-      viewport.scrollTop = cam.y + pos[id].y * cam.k - READ.head;
-      writeHash();
-    }
-    function read(id) {
-      if (!ready) return;
-      if (mode === 'present') stop();
-      if (openPopover) openPopover.close();
-      unpick();
-      setHover(null);
-      mode = 'read';
-      shell.classList.add('pres-read');
-      layout();
-      fitRead();
-      viewport.scrollTop = 0;
-      readAt = null;
-      if (id) readTo(id); else writeHash();
-      redraw();
-      emit('mode', mode);
-    }
-
-    // ---------- Present: a slide number typed, the screen blanked, full screen ----------
-    let typed = '', blanked = false;
-    const blank = make('div', 'pres-blank'), readout = make('div', 'pres-typed'), notice = make('div', 'pres-notice');
-    const noticeWords = make('span'), noticeClose = make('button', 'pres-button pres-plain pres-top-step');
-    blank.hidden = readout.hidden = notice.hidden = true;
-    readout.setAttribute('role', 'status');
-    noticeWords.setAttribute('role', 'status');
-    noticeClose.type = 'button';
-    noticeClose.setAttribute('aria-label', 'Dismiss');
-    noticeClose.title = 'Dismiss';
-    noticeClose.innerHTML = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7"/></svg>';
-    noticeClose.addEventListener('pointerdown', e => e.preventDefault());   // the focus stays where it was, so the keys still move the slide
-    noticeClose.addEventListener('click', () => { clearTimeout(noticeTimer); notice.hidden = true; });
-    notice.append(noticeWords, noticeClose);
-    blank.addEventListener('pointerdown', () => setBlank(false));
-    viewport.appendChild(blank);
-    shell.append(readout, notice);
+    function stop() { ui.show(from === 'slide' ? 'slide' : 'deck', from === 'slide' ? at : undefined); }
     function setTyped(digits) {
       typed = digits;
       readout.hidden = !typed;
       readout.textContent = 'Go to slide ' + typed;
     }
     function setBlank(on) { blanked = on; blank.hidden = !on; tellPresenter(); }
-    function jumpTyped() {
-      const list = view.shown, id = list[clamp(+typed, 1, list.length) - 1];
-      setTyped('');
-      if (id) showSlide(id);
-    }
-    let noticeTimer = 0;
-    // The top bar moves the notice into Present's strip and keeps the strip shown while it is.
-    function say(words) {
-      noticeWords.textContent = words;
-      notice.hidden = false;
-      clearTimeout(noticeTimer);
-      noticeTimer = setTimeout(() => { notice.hidden = true; }, 6000);
-      emit('notice', words);
-    }
-    // The host holds the strip, the readout and the notice, so they come into full screen with the slide.
+    // The host holds the strip and the readout, so they come into full screen with the slide.
     function fullScreen() {
       // A browser refuses it without a key or click to answer, or has none (headless): the slide stays as it is.
       if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
       else if (host.requestFullscreen) host.requestFullscreen().catch(() => {});
     }
-    document.addEventListener('fullscreenchange', () => emit('fullscreen', document.fullscreenElement === host));
+    document.addEventListener('fullscreenchange', sync);
 
     // ---------- The presenter window, kept in step both ways through postMessage ----------
     // A page opened from a file has the origin "null", so messages go to '*' and are taken only from a window this one opened.
     let presenterWin = null;
     function tellPresenter() {
-      if (presenterWin && !presenterWin.closed) presenterWin.postMessage({ [MSG]: 'slide', id: current, list: view.shown, blank: blanked }, '*');
+      if (presenterWin && !presenterWin.closed) presenterWin.postMessage({ [MSG]: 'slide', id: at, list: ui.view().shown, blank: blanked }, '*');
     }
     function openPresenter() {
       if (presenterWin && !presenterWin.closed) { presenterWin.focus(); tellPresenter(); return; }
-      presenterWin = window.open(location.href.split('#')[0] + '#presenter:' + encodeURIComponent(current || ''), 'pres-presenter', 'popup,width=1100,height=700');
+      presenterWin = window.open(location.href.split('#')[0] + '#presenter:' + encodeURIComponent(at || ''), 'pres-presenter', 'popup,width=1100,height=700');
       if (!presenterWin) say('The browser blocked the presenter window. Allow pop-ups for this page, then press P again.');
     }
     window.addEventListener('message', e => {
@@ -1303,1186 +1770,117 @@
       if (e.source !== presenterWin) { try { if (e.source.opener !== window) return; } catch { return; } presenterWin = e.source; tellPresenter(); }
       if (d[MSG] === 'ready') tellPresenter();
       else if (d[MSG] === 'hello') presenterWin.postMessage({ [MSG]: 'here' }, '*');
-      else if (d[MSG] === 'blank' && mode === 'present') setBlank(!!d.on);
-      else if (d[MSG] === 'go' && F[d.id] && onBoard(d.id)) {
-        if (mode !== 'present') present(d.id); else if (d.id !== current) showSlide(d.id, true);
+      else if (d[MSG] === 'blank' && ui.screen() === 'present') setBlank(!!d.on);
+      else if (d[MSG] === 'go' && F[d.id] && ui.view().shown.includes(d.id)) {
+        if (ui.screen() !== 'present') ui.show('present', { id: d.id }); else if (d.id !== at) showSlide(d.id, true);
       }
     });
+    ui.on('review', () => { if (ui.screen() === 'present') { sync(); tellPresenter(); } });
 
-    // ---------- Clicks on the slides: on the canvas a click selects, and never leaves the deck ----------
-    viewport.addEventListener('click', e => {
-      if (!(e.target instanceof Element) || mode !== 'canvas') return;
-      const slideEl = e.target.closest(sel('slide'));
-      if (!slideEl || !F[slideEl.id] || F[slideEl.id].el !== slideEl) return;
-      select(slideEl.id);
-      if (e.target.closest('a[href], button, summary, label')) e.preventDefault();
-    });
-
-    // ---------- Pointer, wheel and keyboard ----------
-    let drag = null, space = false;
-    const slideAt = t => {
-      if (!(t instanceof Element)) return null;
-      const el = t.closest(sel('slide'));
-      if (el) return F[el.id] && F[el.id].el === el ? el.id : null;
-      const part = t.closest('.pres-name');
-      return part ? idOf.get(part) : null;
-    };
-    viewport.addEventListener('pointerdown', e => {
-      if (mode !== 'canvas') return;
-      const t = e.target, onSlide = t.closest(sel('slide'));
-      // While picking, a press lands on the catcher: it picks when it does not move, and pans when it does.
-      const press = !!picking && e.button === 0 && !space;
-      if (!(press || e.button === 1 || space || (e.button === 0 && !onSlide))) return;
-      drag = { x: e.clientX, y: e.clientY, cx: cam.x, cy: cam.y, moved: false, press, pick: !press && e.button === 0 && !space ? slideAt(t) : undefined };
-      viewport.setPointerCapture(e.pointerId);
-      viewport.classList.add('pres-dragging');
-      e.preventDefault();
-    });
-    viewport.addEventListener('pointermove', e => {
-      if (!drag) return;
-      if (!drag.moved && Math.abs(e.clientX - drag.x) + Math.abs(e.clientY - drag.y) < 4) return;
-      drag.moved = true;
-      cam.x = drag.cx + e.clientX - drag.x;
-      cam.y = drag.cy + e.clientY - drag.y;
-      apply();
-    });
-    const release = e => {
-      // A press that did not move is a click: on a title it selects that slide, on the ground it deselects.
-      if (drag && !drag.moved && drag.pick !== undefined) select(drag.pick);
-      if (drag && !drag.moved && drag.press && picking) pickAt(e.clientX, e.clientY);
-      if (drag && drag.moved) {   // the click that ends a drag must not press what is under the pointer
-        const swallow = ev => { ev.stopPropagation(); ev.preventDefault(); };
-        window.addEventListener('click', swallow, true);
-        setTimeout(() => window.removeEventListener('click', swallow, true));
-      }
-      drag = null;
-      viewport.classList.remove('pres-dragging');
-    };
-    viewport.addEventListener('pointerup', release);
-    viewport.addEventListener('pointercancel', () => { drag = null; viewport.classList.remove('pres-dragging'); });
-    // The press captured the pointer, so the event's target is the viewport: ask what lies under the pointer.
-    viewport.addEventListener('dblclick', e => {
-      const under = viewport.getRootNode().elementFromPoint(e.clientX, e.clientY);
-      const name = under && under.closest('.pres-name');
-      if (name) focus(idOf.get(name));
-    });
-    viewport.addEventListener('pointerover', e => setHover(mode === 'canvas' ? slideAt(e.target) : null));
-    viewport.addEventListener('pointerleave', () => setHover(null));
-    viewport.addEventListener('wheel', e => {
-      if (mode === 'read') return;   // Read scrolls as a page does
-      e.preventDefault();
-      if (mode !== 'canvas') return;   // Present keeps its slide fitted
-      if (e.ctrlKey || e.metaKey) {
-        const r = viewport.getBoundingClientRect();
-        return zoomAt(Math.exp(-e.deltaY * (e.deltaMode ? 0.05 : 0.0025)), e.clientX - r.left, e.clientY - r.top);
-      }
-      const f = e.deltaMode ? 30 : 1;
-      cam.x -= (e.shiftKey ? e.deltaY : e.deltaX) * f;
-      if (!e.shiftKey) cam.y -= e.deltaY * f;
-      apply();
-    }, { passive: false });
-    const PRESENT_KEYS = { ArrowRight: 1, ArrowDown: 1, ' ': 1, PageDown: 1, ArrowLeft: -1, ArrowUp: -1, PageUp: -1, Home: -Infinity, End: Infinity };
-    window.addEventListener('keydown', e => {
-      // The element really typed into, also inside the shadow root: a text box must not pan or zoom.
-      const t = e.composedPath()[0];
-      if (t instanceof Element && (t.matches('input, textarea, select') || t.isContentEditable)) return;
-      if (e.ctrlKey || e.metaKey || e.altKey) return;
-      if (mode === 'present') {
+    const KEYS = { ArrowRight: 1, ArrowDown: 1, ' ': 1, PageDown: 1, ArrowLeft: -1, ArrowUp: -1, PageUp: -1, Home: -Infinity, End: Infinity };
+    return {
+      el, inner: el, places, cover: true,
+      enter(arg, was) {
+        if (was !== 'present') from = was === 'slide' ? 'slide' : 'deck';
+        const shown = ui.view().shown;
+        let id = arg && arg.id;
+        if (!F[id] || !shown.includes(id)) id = shown[0];
+        if (ui.root.activeElement) ui.root.activeElement.blur();   // a key must not press a control that is hidden now
+        root.classList.add('pres-presenting');
+        if (id) showSlide(id);
+      },
+      leave() {
+        setTyped('');
+        if (blanked) setBlank(false);
+        if (document.fullscreenElement === host) fullScreen();
+        clearTimeout(idle);
+        el.classList.remove('pres-awake');
+        root.classList.remove('pres-presenting');
+        ui.ids.forEach(f => F[f].el.classList.remove('pres-current'));
+      },
+      hash: () => (at ? '#present:' + at : ''),
+      key(e, t) {
         // A control of the strip reached with Tab presses itself; the key must not also move the slide.
-        if (t instanceof Element && t.closest('.pres-strip') && (e.key === 'Enter' || e.key === ' ')) return;
+        if (t instanceof Element && t.closest('.pres-strip') && (e.key === 'Enter' || e.key === ' ')) return false;
         const key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
         if (blanked) setBlank(false);   // any key brings the slide back, and does only that
         else if (/^\d$/.test(key)) setTyped((typed + key).slice(-3));
         else if (typed && key === 'Backspace') setTyped(typed.slice(0, -1));
-        else if (typed && key === 'Enter') jumpTyped();
+        else if (typed && key === 'Enter') { const list = ui.view().shown, to = list[clamp(+typed, 1, list.length) - 1]; setTyped(''); if (to) showSlide(to); }
         else if (typed && key === 'Escape') setTyped('');
-        else if (key in PRESENT_KEYS) { setTyped(''); step(PRESENT_KEYS[key]); }
+        else if (key in KEYS) { setTyped(''); step(KEYS[key]); }
         else if (key === 'Escape') stop();
         else if (key === 'b') setBlank(true);
         else if (key === 'f') fullScreen();
         else if (key === 'p') openPresenter();
-        else return;
-        e.preventDefault();
-        return;
-      }
-      if (mode === 'read') {
-        const page = viewport.clientHeight - 80;
-        const by = { ArrowDown: 60, ArrowUp: -60, PageDown: page, ' ': e.shiftKey ? -page : page, PageUp: -page, Home: -Infinity, End: Infinity }[e.key];
-        if (e.key === 'Escape') stop();
-        else if (by === Infinity || by === -Infinity) viewport.scrollTop = by > 0 ? viewport.scrollHeight : 0;
-        else if (by) viewport.scrollBy({ top: by });
-        else return;
-        e.preventDefault();
-        return;
-      }
-      if (e.code === 'Space') { space = true; viewport.classList.add('pres-grab'); if (t === document.body) e.preventDefault(); }
-      else if (e.key === 'Escape') select(null);
-      else if (e.shiftKey && e.code === 'Digit1') fitBox(allBox(), 60, true);
-      else if (e.shiftKey && e.code === 'Digit2') { if (selected && onBoard(selected)) fitBox(slideBox(selected), 80, true); }
-      else if (e.key === '+' || e.key === '=') zoomAt(1.25);
-      else if (e.key === '-') zoomAt(0.8);
-    });
-    window.addEventListener('keyup', e => { if (e.code === 'Space') { space = false; viewport.classList.remove('pres-grab'); } });
-    window.addEventListener('blur', () => { space = false; viewport.classList.remove('pres-grab'); });
-
-    // ---------- Picking one element of a slide, for a comment on it ----------
-    // A clear layer takes every press, so a pick fires nothing on a slide, not even a disabled control
-    // (browsers differ in what one lets through); the element under the pointer comes from elementsFromPoint.
-    const catcher = make('div', 'pres-catch'), said = make('div', 'pres-said');
-    const target = make('div', 'pres-target'), targetName = make('span', 'pres-target-name');
-    catcher.tabIndex = -1;
-    catcher.hidden = target.hidden = true;
-    catcher.setAttribute('role', 'application');
-    said.setAttribute('role', 'status');
-    target.appendChild(targetName);
-    over.appendChild(target);
-    viewport.appendChild(catcher);
-    shell.appendChild(said);
-    let pointer = null;
-    const named = el => el.localName + (quoteOf(el) ? ' “' + quoteOf(el) + '”' : '');
-    // The inside of an svg counts as the svg: the outermost one inside the slide stands for it.
-    const outermost = (el, slideEl) => {
-      for (let s = el.closest('svg'); s && slideEl.contains(s); s = s.parentElement && s.parentElement.closest('svg')) el = s;
-      return el;
-    };
-    // The innermost element of the slide under a point; null on the slide's own ground, undefined off the slide.
-    function elementAt(x, y) {
-      const slideEl = F[picking.id].el;
-      for (const el of document.elementsFromPoint(x, y)) {
-        if (el === slideEl) return null;
-        if (slideEl.contains(el)) return outermost(el, slideEl);
-      }
-      return undefined;
-    }
-    // What the arrow keys step through: every element of the slide that is shown now, in document order.
-    function pickable(id) {
-      const slideEl = F[id].el;
-      return [...slideEl.querySelectorAll('*')].filter(el => {
-        if (outermost(el, slideEl) !== el) return false;
-        const r = rectIn(id, el);
-        return !!r && r.w > 0 && r.h > 0 && getComputedStyle(el).visibility === 'visible' && inView(r, windowOf(id));
-      });
-    }
-    // The outline covers only what the slide shows of the element; it keeps the element while a
-    // list scrolls it out of view, so the outline comes back with it.
-    function showTarget(el) {
-      const r = el && F[picking.id].el.contains(el) ? rectIn(picking.id, el) : null;
-      picking.el = r ? el : null;
-      const w = r && windowOf(picking.id, el), x = r && Math.max(r.x, w.x), y = r && Math.max(r.y, w.y);
-      const cw = r && Math.min(r.x + r.w, w.x + w.w) - x, ch = r && Math.min(r.y + r.h, w.y + w.h) - y;
-      target.hidden = !r || cw <= 0 || ch <= 0;
-      if (target.hidden) return;
-      target.style.cssText = `left:${x}px;top:${y}px;width:${cw}px;height:${ch}px`;
-      if (targetName.textContent !== named(el)) targetName.textContent = said.textContent = named(el);
-    }
-    // opener: the control that started the pick; focus may go there without ending it, so that
-    // pressing it again ends it. done(el) gets the picked element; ended() runs when the viewer leaves.
-    function pick(id, opener, done, ended) {
-      unpick();
-      if (!ready || !F[id] || id !== selected || !onBoard(id)) return;
-      if (openPopover) openPopover.close();
-      picking = { id, opener, done, ended, el: null };
-      catcher.hidden = false;
-      catcher.setAttribute('aria-label', 'Choose an element of ' + F[id].name + '. The arrow keys step through them, Enter picks, Escape stops.');
-      shell.classList.add('pres-picking');
-      catcher.focus({ preventScroll: true });
-      if (pointer) showTarget(elementAt(pointer.x, pointer.y));
-      emit('pick', id);
-    }
-    // left: the viewer chose to stop (Escape, or a press off the slide), so ended() moves the focus.
-    function unpick(left) {
-      if (!picking) return;
-      const p = picking;
-      picking = null;
-      catcher.hidden = target.hidden = true;
-      targetName.textContent = said.textContent = '';
-      shell.classList.remove('pres-picking');
-      emit('pick', null);
-      if (left && p.ended) p.ended();
-    }
-    function pickAt(x, y) {
-      const el = elementAt(x, y);
-      if (el === undefined) return unpick(true);
-      if (!el) return;
-      const p = picking;
-      unpick();
-      p.done(el);
-    }
-    viewport.addEventListener('pointermove', e => {
-      pointer = { x: e.clientX, y: e.clientY };
-      if (picking && !drag) showTarget(elementAt(e.clientX, e.clientY) || null);
-    });
-    viewport.addEventListener('pointerleave', () => { pointer = null; if (picking) showTarget(null); });
-    viewport.addEventListener('wheel', () => { if (picking && pointer) showTarget(elementAt(pointer.x, pointer.y) || null); });
-    // Taken before the canvas's own keys: Escape here leaves the pick, not the selection.
-    window.addEventListener('keydown', e => {
-      if (!picking) return;
-      const t = e.composedPath()[0];
-      if (t instanceof Element && (t.matches('input, textarea, select') || t.isContentEditable)) return;
-      const step = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key];
-      if (step) {
-        const list = pickable(picking.id), i = list.indexOf(picking.el);
-        const next = list[i < 0 ? (step > 0 ? 0 : list.length - 1) : (i + step + list.length) % list.length];
-        if (next) showTarget(next);
-      } else if (e.key === 'Enter') {
-        if (!picking.el || target.hidden) return;
-        const p = picking, el = p.el;
-        unpick();
-        p.done(el);
-      } else if (e.key === 'Escape') unpick(true);
-      else return;
-      e.preventDefault();
-      e.stopPropagation();
-    }, true);
-    // Focus that moves anywhere but the catcher or the control that opened it ends the pick.
-    document.addEventListener('focusin', e => {
-      const t = e.composedPath()[0];
-      if (picking && t !== catcher && t !== picking.opener) unpick();
-    });
-    reviewStore.onChange(redraw);
-
-    // ---------- Keeping the drawing current ----------
-    reviewStore.onChange(relayout);
-    window.addEventListener('load', redraw);   // a picture that arrives late moves what is drawn over it
-    const resized = new ResizeObserver(() => { if (ready && mode === 'present') fitPresent(); else if (ready && mode === 'read') relayout(); });
-    [viewport, top, left, right].forEach(el => resized.observe(el));
-
-    // ---------- Print: the file as written ----------
-    // The stylesheet lays every slide out at full size in the file's order, whatever the review shows;
-    // the review's new texts and removed or moved elements are put back here for the print.
-    let printing = false;
-    F[ids[0]].el.classList.add('pres-first');   // every other slide starts a page: no empty page after the last
-    window.addEventListener('beforeprint', () => { printing = true; previews.forEach((own, el) => el.replaceChildren(...own)); });
-    window.addEventListener('afterprint', () => { printing = false; draw(); });
-
-    // ---------- Links: #slide-id selects a slide, #present:slide-id presents it ----------
-    function openLink() {
-      let hash = location.hash.slice(1);
-      try { hash = decodeURIComponent(hash); } catch { /* read as written */ }
-      if (hash.startsWith('present:') && F[hash.slice(8)]) { present(hash.slice(8)); return true; }
-      if (hash === 'read' || (hash.startsWith('read:') && F[hash.slice(5)])) { read(hash.slice(5)); return true; }
-      if (!F[hash]) return false;
-      if (mode !== 'canvas') stop();
-      focus(hash, false);
-      return true;
-    }
-    window.addEventListener('hashchange', openLink);
-
-    // The first layout needs the kit's stylesheet inside the shadow root: until it has loaded the
-    // regions are hidden and nothing is measured. A stylesheet that fails to load still shows the deck.
-    function begin() {
-      if (ready) return;
-      shell.hidden = false;
-      ready = true;
-      layout();
-      if (!openLink()) firstView();
-      draw();
-      emit('theme', theme);
-      emit('ready');
-    }
-    link.addEventListener('load', begin);
-    link.addEventListener('error', begin);
-
-    return {
-      root: shadow, top, left, right, deck,
-      mode: () => mode,
-      setMode(name) { if (MODES[name]) MODES[name](); },
-      current: () => current,
-      step: by => { if (mode === 'present') step(by); },
-      fullScreen,
-      presenter: () => openPresenter(),
-      selected: () => selected,
-      view: () => view,
-      select,
-      focus: id => focus(id),
-      zoom: () => cam.k,
-      zoomBy: f => zoomAt(f),
-      fit() { if (mode === 'present') fitPresent(); else fitBox(allBox(), 60, true); },
-      markers(on) {
-        if (on !== undefined) { setShown('markers', on, true); relayout(); redraw(); emit('markers', shows.markers); }
-        return shows.markers;
+        else return false;
+        return true;
       },
-      theme(name) { if (name !== undefined) setTheme(name, true); return theme; },
-      textSize(n) { if (n !== undefined) setTextSize(n, true); return textSize; },
-      pick, unpick: () => unpick(),
-      picking: () => (picking ? picking.id : null),
-      // The pins the inspector holds for a slide, the ones just picked included; null gives the stored ones back.
-      showPins(id, pins) { draft = id == null ? null : { id, pins }; redraw(); },
-      highlightPin(id, index) { litPin = id == null ? null : { id, index }; redraw(); },
-      on(type, fn) { (listeners[type] ||= []).push(fn); },
     };
-  }
+  });
 
-
-
-  // ==========================================================================
-  // 5. Top bar
-  // ==========================================================================
-  // Everything the bar shows is read back from ui and the review store, never kept here: Escape, a
-  // link or a panel can change the mode, the zoom or the review behind the bar.
-  function renderTopBar(ui) {
-    const deck = ui.deck;
-    const count = (n, word) => n + ' ' + word + (n === 1 ? '' : 's');
-    const button = (text, className) => {
-      const b = make('button', 'pres-button' + (className ? ' ' + className : ''), text);
-      b.type = 'button';
-      return b;
-    };
-    const part = (...children) => { const el = make('div', 'pres-top-part'); el.append(...children); return el; };
-    const set = (label, ...buttons) => {
-      const el = make('div', 'pres-top-set');
-      el.setAttribute('role', 'group');
-      el.setAttribute('aria-label', label);
-      el.style.setProperty('--pres-n', buttons.length);
-      el.append(...buttons);
-      return el;
-    };
-    const sign = (className, shapes) => {
-      const svg = document.createElementNS(SVG, 'svg');
-      svg.setAttribute('class', className);
-      svg.setAttribute('viewBox', '0 0 16 16');
-      svg.setAttribute('aria-hidden', 'true');
-      svg.innerHTML = shapes;
-      return svg;
-    };
-    // One tooltip for the bar: the hint of the control pointed at or reached with the keyboard.
-    const tip = make('div', 'pres-tip'), hints = new WeakMap();
-    let tipFor = null;
-    tip.hidden = true;
-    tip.setAttribute('aria-hidden', 'true');
-    ui.top.parentNode.appendChild(tip);
-    // Centred under its control, or over it at the foot of the window; placed again when its words change.
-    const placeTip = el => {
-      const a = el.getBoundingClientRect(), w = tip.offsetWidth, h = tip.offsetHeight;
-      tip.style.left = clamp(a.left + a.width / 2 - w / 2, 8, Math.max(8, window.innerWidth - w - 8)) + 'px';
-      tip.style.top = (a.bottom + 8 + h > window.innerHeight - 8 ? a.top - 8 - h : a.bottom + 8) + 'px';
-    };
-    const hint = (el, words) => {
-      if (words !== el.getAttribute('aria-label')) (el.querySelector('input') || el).setAttribute('aria-description', words);
-      if (tipFor === el) { tip.textContent = words; placeTip(el); }
-      if (hints.has(el)) { hints.set(el, words); return; }
-      hints.set(el, words);
-      const hide = () => { tip.hidden = true; tipFor = null; };
-      const show = () => {
-        if (openPopover) return;   // an open box stands under the bar: a tip would lie over it
-        tipFor = el;
-        tip.textContent = hints.get(el);
-        tip.hidden = false;
-        placeTip(el);
-      };
-      el.addEventListener('pointerenter', show);
-      el.addEventListener('pointerleave', hide);
-      el.addEventListener('pointerdown', hide);
-      el.addEventListener('click', hide);   // Enter or Space: the press may open a box under it
-      el.addEventListener('focus', e => { if (e.target.matches(':focus-visible')) show(); }, true);
-      el.addEventListener('blur', hide, true);
-      el.addEventListener('keydown', e => { if (e.key === 'Escape') hide(); });
-    };
-
-    // ---------- The deck's name and the mode ----------
-    const title = make('h1', 'pres-top-title', deck.title || 'Untitled deck');
-    title.title = title.textContent;
-    // The modes in the switch's order: a name the canvas knows, its words, its hint, its sign.
-    const MODES = [
-      ['canvas', 'Canvas', 'Every slide, in its section (Escape)', null],
-      ['present', 'Present', 'One slide at a time, filling the window', '<path d="M4 2.2v11.6L13.8 8z" fill="currentColor"/>'],
-      ['read', 'Read', 'Every slide down one page, as someone sent the link reads it', null],
-    ];
-    const modeButtons = MODES.map(([name, words, tip, glyph]) => {
-      const b = button(words);
-      if (glyph) b.prepend(sign('pres-top-glyph', glyph));
-      hint(b, tip);
-      b.addEventListener('click', () => ui.setMode(name));
-      return b;
-    });
-    const modeSet = set('Mode', ...modeButtons);
-
-    // ---------- What the canvas shows ----------
-    const toggle = (text, name, words) => {
-      const label = make('label', 'pres-switch'), input = make('input');
-      input.type = 'checkbox';
-      input.setAttribute('role', 'switch');
-      input.addEventListener('change', () => ui[name](input.checked));
-      label.append(input, text);
-      hint(label, words);   // after the append: the description goes on the switch itself
-      return { label, input };
-    };
-    const markers = toggle('Markers', 'markers', 'The pins, question marks, new texts, removals and moves of your review; off, the slides and their order are as the file has them');
-
-    const sizeButtons = ['Small', 'Medium', 'Large'].map((name, i) => {
-      const b = button('');
-      b.appendChild(make('span', null, 'A'));
-      b.setAttribute('aria-label', name + ' text in the side panels');
-      hint(b, name + ' text in the side panels');
-      b.addEventListener('click', () => { ui.textSize(i); sync(); });
-      return b;
-    });
-    const sizeSet = set('Text size of the side panels', ...sizeButtons);
-    sizeSet.classList.add('pres-top-sizes');
-
-    const themeButton = button('', 'pres-top-theme');
-    themeButton.addEventListener('click', () => ui.theme(ui.theme() === 'dark' ? 'light' : 'dark'));
-
-    const SUN = '<circle cx="8" cy="8" r="3"/><path d="M8 1.5v1.6M8 12.9v1.6M1.5 8h1.6M12.9 8h1.6M3.4 3.4l1.1 1.1M11.5 11.5l1.1 1.1M3.4 12.6l1.1-1.1M11.5 4.5l1.1-1.1"/>';
-    const MOON = '<path d="M13.4 9.6A5.6 5.6 0 0 1 6.4 2.6a5.6 5.6 0 1 0 7 7z"/>';
-    const themeSign = sign('', '');
-    themeSign.setAttribute('fill', 'none');
-    themeSign.setAttribute('stroke', 'currentColor');
-    themeSign.setAttribute('stroke-width', '1.4');
-    themeSign.setAttribute('stroke-linecap', 'round');
-    themeSign.setAttribute('stroke-linejoin', 'round');
-    themeButton.appendChild(themeSign);
-
-    const step = (label, keyName, factor, shapes) => {
-      const b = button('', 'pres-top-step');
-      b.setAttribute('aria-label', label);
-      hint(b, label + ' (' + keyName + ')');
-      b.appendChild(sign('', shapes));
-      b.addEventListener('click', () => ui.zoomBy(factor));
-      return b;
-    };
-    const zoomOut = step('Zoom out', '-', 0.8, '<path d="M3.5 8h9"/>');
-    const zoomIn = step('Zoom in', '+', 1.25, '<path d="M3.5 8h9M8 3.5v9"/>');
-    const zoom = make('span', 'pres-top-zoom');
-    hint(zoom, 'Zoom: Control and scroll, or + and -');
-    // Save as PDF: the browser's own print, set by the stylesheet to one slide per page.
-    const pdfButton = button('', 'pres-top-theme');
-    pdfButton.setAttribute('aria-label', 'Save as PDF');
-    pdfButton.appendChild(sign('pres-top-pdf', '<path d="M4 1.8h5.2L12.5 5v9.2H4z"/><path d="M9 1.8V5.2h3.4M8.2 7.4v4.4M6.3 9.9l1.9 1.9 1.9-1.9"/>'));
-    pdfButton.appendChild(make('span', 'pres-top-pdf-words', 'Save as PDF'));
-    // Outside Chromium the owner is told once, in a box that stays beside the button, then the print opens.
-    let pdfTold = false;
-    pdfButton.addEventListener('click', () => {
-      if (navigator.userAgentData || pdfTold) { window.print(); return; }
-      pdfTold = true;
-      const box = make('div', 'pres-top-ask');
-      box.append(make('div', 'pres-heading', 'Check the page size'),
-        make('p', 'pres-top-text', 'Chrome and Edge save each slide as one page of its own size. This browser may use its own paper size instead: check it in the print dialog.'));
-      popover(pdfButton, box);
-      requestAnimationFrame(() => setTimeout(() => window.print()));   // after the box is painted
-    });
-    // Only Chromium-based browsers expose userAgentData, and only they save the page at the slide's size.
-    const PDF_HINT = 'Save as PDF: every slide, one to a page, as the file has them' + (navigator.userAgentData ? '' : '. The page size is reliable in Chrome and Edge');
-    const syncPdf = () => {
-      const view = deckView(deck, true);
-      hint(pdfButton, PDF_HINT + (view.removed.size || view.moved.size ? '. The PDF is the file as written: your review\'s removed and moved slides stand as the file has them' : ''));
-    };
-    syncPdf();
-    reviewStore.onChange(syncPdf);
-    const fitButton = button('Fit');
-    hint(fitButton, 'Fit to the window (Shift+1)');
-    fitButton.addEventListener('click', () => ui.fit());
-
-
-    function sync() {
-      const at = Math.max(0, MODES.findIndex(([name]) => name === ui.mode())), dark = ui.theme() === 'dark';
-      modeButtons.forEach((b, i) => b.setAttribute('aria-pressed', String(i === at)));
-      modeSet.style.setProperty('--pres-at', at);
-      markers.input.checked = ui.markers();
-      sizeButtons.forEach((b, i) => b.setAttribute('aria-pressed', String(ui.textSize() === i)));
-      sizeSet.style.setProperty('--pres-at', ui.textSize());
-      // The sign shows what a press gives; the name says it in words, and the tooltip shows them.
-      themeButton.setAttribute('aria-label', dark ? 'Light theme' : 'Dark theme');
-      hint(themeButton, dark ? 'Light theme' : 'Dark theme');
-      themeSign.innerHTML = dark ? SUN : MOON;
-      zoom.textContent = Math.round(ui.zoom() * 100) + '%';
-      // The camera clamps the zoom to 3 % and 400 %: at a limit its button can do nothing.
-      zoomOut.disabled = ui.zoom() <= 0.03;
-      zoomIn.disabled = ui.zoom() >= 4;
-    }
-    ['mode', 'zoom', 'theme', 'markers'].forEach(type => ui.on(type, sync));
-
-    // ---------- The check ----------
-    // Counts with signs in a slot of fixed width, so the bar never moves with the check's result; the words are in the hint.
-    const badge = button('', 'pres-top-badge'), badgeNone = make('span', null, 'No faults');
-    const errorCount = make('span', 'pres-top-tally'), warningCount = make('span', 'pres-top-tally');
-    errorCount.append(sign('', '<circle cx="8" cy="8" r="6.2"/><path d="M8 4.6v4M8 11.2v.2"/>'), make('span'));
-    warningCount.append(sign('', '<path d="M8 1.9 14.6 13.6H1.4z"/><path d="M8 6.2v3.4M8 11.6v.2"/>'), make('span'));
-    badge.append(badgeNone, errorCount, warningCount);
-    badge.setAttribute('aria-haspopup', 'true');
-    function syncFaults(faults) {
-      const errors = faults.filter(f => f.level === 'error').length, warnings = faults.length - errors;
-      const words = faults.length ? count(errors, 'error') + ', ' + count(warnings, 'warning') : 'No faults';
-      errorCount.lastChild.textContent = errors;
-      warningCount.lastChild.textContent = warnings;
-      errorCount.classList.toggle('pres-top-error', errors > 0);
-      badgeNone.hidden = !!faults.length;
-      errorCount.hidden = warningCount.hidden = !faults.length;
-      badge.setAttribute('aria-label', words);
-      hint(badge, words + ': what the deck\'s check of itself found');
-    }
-    checked.onChange(syncFaults);
-    syncFaults(checked.list());
-    badge.addEventListener('click', () => {
-      const faults = checked.list(), box = make('div', 'pres-top-faults');
-      box.appendChild(make('div', 'pres-heading', faults.length ? 'Faults in this deck' : 'No faults'));
-      if (!faults.length) box.appendChild(make('p', 'pres-top-text', 'Every slide sits in a section with one id and one title, nothing is cut off, and every rule of a good slide holds.'));
-      faults.forEach(f => {
-        const known = !!(f.slide && deck.slides[f.slide]);
-        const line = make(known ? 'button' : 'div', (known ? 'pres-row ' : '') + 'pres-top-fault');
-        const words = make('span', 'pres-top-words', f.message);
-        if (f.slide) words.appendChild(make('span', 'pres-top-where' + (known ? ' pres-top-go' : ''), known ? 'Go to ' + f.slide : f.slide));
-        line.append(make('span', 'pres-top-level' + (f.level === 'error' ? ' pres-top-error' : ''), f.level === 'error' ? 'Error' : 'Warning'), words);
-        if (known) {
-          line.type = 'button';
-          line.addEventListener('click', () => { open.close(); ui.focus(f.slide); });
-        }
-        box.appendChild(line);
-      });
-      const open = popover(badge, box);
-    });
-
-    // ---------- The review ----------
-    const copyButton = button('', 'pres-strong'), copyWords = make('span', null, 'Copy review'), copyCount = make('span', 'pres-top-count');
-    copyWords.setAttribute('aria-live', 'polite');
-    copyButton.append(copyWords, copyCount);
-    const COPY_HINT = 'Copy every comment and approval as text, to hand back to the agent that writes the deck';
-    const clearButton = button('', 'pres-plain pres-top-step');
-    clearButton.setAttribute('aria-label', 'Clear review');
-    clearButton.appendChild(sign('', '<path d="M2.8 4.2h10.4M6.2 4.2V2.6h3.6v1.6M4.2 4.2l.7 9.2h6.2l.7-9.2M6.8 6.8v4M9.2 6.8v4"/>'));
-    hint(clearButton, 'Clear review: remove every comment and approval typed on this deck');
-    // Copy counts what goes into the text; Clear counts everything it removes, held back or not.
-    const stored = () => Object.keys(reviewStore.all());
-    const reviewed = () => stored().filter(id => !reviewStore.old(id)).length;
-    function syncReview() {
-      const n = reviewed(), held = stored().length - n;
-      copyCount.textContent = '(' + n + ')';
-      hint(copyButton, COPY_HINT + ' (' + count(n, 'slide') + ' with a comment or an approval'
-        + (held ? '; ' + count(held, 'slide') + ' changed since and held back' : '') + ')');
-      clearButton.disabled = !stored().length;
-    }
-    reviewStore.onChange(syncReview);
-
-    let copied = 0;
-    copyButton.addEventListener('click', () => {
-      copyOut(copyButton, reviewText(), 'review').then(done => {
-        if (!done) return;
-        copyButton.style.minWidth = copyButton.getBoundingClientRect().width + 'px';   // the button keeps its width while it answers
-        copyWords.textContent = 'Copied';
-        copyCount.hidden = true;
-        clearTimeout(copied);
-        copied = setTimeout(() => { copyWords.textContent = 'Copy review'; copyCount.hidden = false; }, 1600);
-      });
-    });
-
-    clearButton.addEventListener('click', () => {
-      const box = make('div', 'pres-top-ask'), actions = make('div', 'pres-top-actions');
-      const keep = button('Keep the review'), go = button('Clear the review', 'pres-strong');
-      box.append(make('div', 'pres-heading', 'Clear the review of ' + count(stored().length, 'slide') + '?'),
-        make('p', 'pres-top-text', 'Every comment and approval typed on this deck is removed. This cannot be undone.'), actions);
-      actions.append(keep, go);
-      const open = popover(clearButton, box);
-      keep.addEventListener('click', () => open.close());
-      go.addEventListener('click', () => { reviewStore.clear(); open.close(); copyButton.focus(); });
-    });
-
-    // ---------- Present's strip: shown while the pointer moves, gone two seconds after ----------
-    const strip = make('div', 'pres-strip'), stripCount = make('span', 'pres-strip-count');
-    strip.setAttribute('role', 'toolbar');
-    strip.setAttribute('aria-label', 'Present');
-    const stripButton = (words, label, act, shapes) => {
-      const b = button(words);
-      if (shapes) { b.classList.add('pres-top-step'); b.setAttribute('aria-label', label); b.appendChild(sign('', shapes)); }
-      hint(b, label);
-      b.addEventListener('pointerdown', e => e.preventDefault());   // a click leaves the focus where it was, so Space still moves the slide
-      b.addEventListener('click', act);
-      return b;
-    };
-    const fullButton = stripButton('', 'Full screen (F)', () => ui.fullScreen(), '<path d="M2.5 6V2.5H6M10 2.5h3.5V6M13.5 10v3.5H10M6 13.5H2.5V10"/>');
-    strip.append(
-      stripButton('', 'Previous slide (Left arrow)', () => ui.step(-1), '<path d="M10 3.5 5.5 8l4.5 4.5"/>'), stripCount,
-      stripButton('', 'Next slide (Right arrow)', () => ui.step(1), '<path d="M6 3.5 10.5 8 6 12.5"/>'),
-      stripButton('Presenter', 'The presenter window: notes, the next slide, a clock (P)', () => ui.presenter()), fullButton, stripButton('Exit', 'Back to the canvas (Escape)', () => ui.setMode('canvas')));
-    ui.top.parentNode.appendChild(strip);
-    const shellEl = ui.top.parentNode;
-    let idle = 0;
-    const notice = ui.root.querySelector('.pres-notice');
-    strip.prepend(notice);
-    const rest = () => {
-      if (strip.matches(':hover') || strip.contains(ui.root.activeElement) || !notice.hidden) { idle = setTimeout(rest, 2000); return; }
-      shellEl.classList.remove('pres-awake');
-      tip.hidden = true;
-    };
-    const wake = () => {
-      if (ui.mode() !== 'present') return;
-      shellEl.classList.add('pres-awake');
-      clearTimeout(idle);
-      idle = setTimeout(rest, 2000);
-    };
-    window.addEventListener('pointermove', wake);
-    ui.on('notice', wake);
-    strip.addEventListener('focusin', wake);
-    function syncStrip() {
-      const list = ui.view().shown;
-      stripCount.textContent = (list.indexOf(ui.current()) + 1) + ' / ' + list.length;
-      fullButton.setAttribute('aria-pressed', String(document.fullscreenElement === ui.root.host));
-    }
-    ui.on('slide', syncStrip);
-    ui.on('fullscreen', syncStrip);
-    ui.on('mode', mode => { if (mode !== 'present') { clearTimeout(idle); shellEl.classList.remove('pres-awake'); } });
-
-    const main = make('div', 'pres-top-main'), tools = make('div', 'pres-top-tools');
-    main.append(title);
-    // Read keeps only the theme and Save as PDF, last in the bar; the review's tools keep their room
-    // there, so nothing in the bar moves between the modes.
-    const review = [markers.label, part(make('span', 'pres-top-label', 'Text'), sizeSet), part(zoomOut, zoom, zoomIn, fitButton), badge, part(copyButton, clearButton)];
-    review.forEach(el => el.classList.add('pres-top-review'));
-    tools.append(...review, themeButton, pdfButton);
-    ui.top.append(main, modeSet, tools);
-    sync();
-    syncReview();
-  }
-
-
-  // ==========================================================================
-  // 6. Left panel: the storyline
-  // ==========================================================================
-  // The deck's argument, read top to bottom: each section, and under it the number and title of each
-  // of its slides in the order shown. Titles come from the deck's markup, so they are set as text.
-  function renderStoryline(ui) {
-    const deck = ui.deck, F = deck.slides;
-    const block = heading => {
-      const el = make('div', 'pres-left-block');
-      el.appendChild(make('h2', 'pres-heading', heading));
-      ui.left.appendChild(el);
-      return el;
-    };
-    const story = block('Storyline'), list = make('div', 'pres-left-list');
-    story.appendChild(list);
-    let rows = Object.create(null);
-    // Built again whenever what it shows changes: the order, the review, the check.
-    function build() {
-      const view = ui.view(), faults = checked.list();
-      list.textContent = '';
-      rows = Object.create(null);
-      view.sections.forEach(section => {
-        const name = make('h3', 'pres-left-section', section.name);
-        name.title = section.name;
-        list.appendChild(name);
-        section.ids.forEach(id => {
-          const f = F[id], gone = view.removed.has(id), moved = view.moved.has(id), old = reviewStore.old(id);
-          const mine = faults.filter(x => x.slide === id);
-          const row = rows[id] = make('button', 'pres-row pres-left-slide' + (gone ? ' pres-left-gone' : ''));
-          row.type = 'button';
-          const marks = make('span', 'pres-left-marks');
-          if (mine.length) marks.appendChild(faultMark(mine));
-          if (moved) marks.appendChild(movedMark('Moved in your review'));
-          if (old) marks.appendChild(changedMark('Changed since your review'));
-          const byYou = approvedHere(f, id);
-          marks.appendChild(statusMark(f.status, byYou));
-          row.append(make('span', 'pres-left-number', view.numbers.get(id) || ''), make('span', 'pres-left-name', f.title || id), marks);
-          row.title = (f.title || id) + ' (' + [f.status, byYou && 'approved in your review', gone && 'removed in your review', moved && 'moved in your review',
-            old && 'changed since your review', mine.length && (mine.length === 1 ? '1 fault' : mine.length + ' faults')].filter(Boolean).join('; ') + ')';
-          row.addEventListener('click', () => ui.focus(id));
-          list.appendChild(row);
+  // Read: every slide down one page, numbered, section by section, with none of the review's tools.
+  screen('read', ui => {
+    const { F } = ui;
+    const el = make('main', 'pres-screen'), inner = make('div', 'pres-in pres-read-in');
+    el.setAttribute('aria-label', 'Read');
+    const list = make('div');
+    inner.append(list);
+    el.append(inner);
+    const places = new Map(), rows = new Map();
+    let readAt = null;
+    function render() {
+      const view = ui.view();
+      places.clear();
+      rows.clear();
+      list.replaceChildren(...view.sections.filter(s => s.ids.some(id => !view.removed.has(id))).map(s => {
+        const sec = make('section', 'pres-read-sec pres-ui'), ol = make('ol', 'pres-list pres-read-list');
+        sec.append(make('h2', null, collapse(s.name) || 'A section with no name'), ol);
+        s.ids.filter(id => !view.removed.has(id)).forEach(id => {
+          const li = make('li'), cell = make('div', 'pres-pic');
+          cell.setAttribute('role', 'img');
+          cell.setAttribute('aria-label', F[id].title || id);
+          li.append(make('span', 'pres-no', String(view.numbers.get(id))), cell);
+          places.set(id, cell);
+          rows.set(id, li);
+          ol.append(li);
         });
-      });
-      follow(ui.selected());
-    }
-
-    const legend = block('Legend');
-    const line = (mark, name, meaning) => {
-      const el = make('div', 'pres-left-line'), words = make('span', 'pres-left-words');
-      words.append(make('span', 'pres-left-term', name), make('span', 'pres-quiet', ' ' + meaning));
-      el.append(mark, words);
-      return el;
-    };
-    legend.append(
-      line(statusMark('draft'), 'Draft', 'not agreed yet'),
-      line(statusMark('approved'), 'Approved', 'agreed, and so marked in the file'),
-      line(statusMark('draft', true), 'Approved by you', 'in this review; the file says so once the agent applies it'),
-      line(faultMark(null), 'Faults', 'what the check lists on the slide'),
-      line(movedMark(), 'Moved', 'placed elsewhere by your review'));
-
-    // The selected row is marked and kept in view. The panel has no size until the shell is shown;
-    // then both boxes are empty and nothing moves.
-    function follow(id) {
-      Object.keys(rows).forEach(f => { if (f === id) rows[f].setAttribute('aria-current', 'true'); else rows[f].removeAttribute('aria-current'); });
-      if (!rows[id]) return;
-      const panel = ui.left.getBoundingClientRect(), row = rows[id].getBoundingClientRect();
-      const foot = panel.bottom - 1.6 * (parseFloat(getComputedStyle(ui.left).fontSize) || 14);   // above the fade
-      if (row.top < panel.top) ui.left.scrollTop -= panel.top - row.top + row.height;
-      else if (row.bottom > foot) ui.left.scrollTop += row.bottom - foot + row.height;
-    }
-    ui.on('select', follow);
-    ui.on('view', build);
-    checked.onChange(build);
-    reviewStore.onChange(build);
-    build();
-  }
-
-
-  // ==========================================================================
-  // 7. Inspector
-  // ==========================================================================
-  function renderInspector(ui) {
-    const deck = ui.deck, F = deck.slides;
-    const STATUS_WORDS = { draft: 'Draft', approved: 'Approved' };
-    const panel = make('div', 'pres-in');
-    ui.right.appendChild(panel);
-    let live = null;   // the parts of the selected slide's notes that are kept current in place
-
-    const add = (parent, tag, className, text) => parent.appendChild(make(tag, className, text));
-    function block(title, count) {
-      const el = add(panel, 'section', 'pres-in-block');
-      const heading = add(el, 'h2', 'pres-heading', title);
-      if (count != null) { heading.append(' '); add(heading, 'span', 'pres-quiet', count); }
-      return el;
-    }
-    function jump(id) {
-      const b = make('button', 'pres-button pres-quiet', F[id].name);
-      b.type = 'button';
-      b.addEventListener('click', () => ui.focus(id));
-      return b;
-    }
-    const cut = text => (text.length > 40 ? text.slice(0, 39) + '…' : text);
-    // The check's faults as lines: the level, then the message.
-    function faultLines(parent, faults) {
-      const list = add(parent, 'ul', 'pres-in-faults');
-      faults.forEach(f => {
-        const li = add(list, 'li');
-        add(li, 'span', 'pres-top-level' + (f.level === 'error' ? ' pres-top-error' : ''), f.level === 'error' ? 'Error' : 'Warning');
-        add(li, 'span', 'pres-top-words', f.message);
-      });
-    }
-
-    function renderDeck() {
-      const ids = deck.ids;
-      const head = add(panel, 'section', 'pres-in-block');
-      add(head, 'h1', 'pres-in-title', deck.title || 'Untitled deck');
-      add(head, 'p', 'pres-in-lead', ids.length + (ids.length === 1 ? ' slide in ' : ' slides in ')
-        + deck.sections.length + (deck.sections.length === 1 ? ' section' : ' sections'));
-      const changed = ids.filter(id => reviewStore.old(id));
-      if (changed.length) {
-        const el = block('Changed since your review', changed.length);
-        el.classList.add('pres-in-changed');
-        el.firstChild.prepend(changedMark());
-        add(el, 'p', 'pres-in-line', 'What you wrote on these slides is from before they, or the deck\'s order, changed, so it is left out of Copy review. Open each one to confirm or clear it.');
-        const list = add(el, 'ul', 'pres-in-ways');
-        changed.forEach(id => add(list, 'li').appendChild(jump(id)));
-      }
-      const counts = add(block('Slides by status'), 'ul', 'pres-in-counts');
-      STATUSES.forEach(status => {
-        const li = add(counts, 'li');
-        li.append(statusMark(status), make('span', '', STATUS_WORDS[status]),
-          make('span', 'pres-in-count', ids.filter(id => F[id].status === status).length));
-      });
-      const faults = checked.list().filter(f => !f.slide);
-      if (faults.length) faultLines(block('Faults in the deck', faults.length), faults);
-      const hand = block('Outline');
-      add(hand, 'p', 'pres-in-line', 'The deck as text, slide by slide: each title, the words on the slide, its source line and its notes, for a second reader of the copy or for the speaker.');
-      const outlineButton = add(hand, 'button', 'pres-button'), outlineWords = add(outlineButton, 'span', null, 'Copy outline');
-      outlineButton.type = 'button';
-      outlineWords.setAttribute('aria-live', 'polite');
-      outlineButton.addEventListener('click', () => copyOut(outlineButton, outlineText(), 'outline').then(done => {
-        if (!done) return;
-        outlineButton.style.minWidth = outlineButton.getBoundingClientRect().width + 'px';   // the button keeps its width while it answers
-        outlineWords.textContent = 'Copied';
-        setTimeout(() => { outlineWords.textContent = 'Copy outline'; }, 1600);
+        return sec;
       }));
-      const how = block('Moving around');
-      ['Click a slide to read its notes here and to review it.',
-        'Drag or scroll to pan. Hold Control and scroll to zoom, or press + and -.',
-        'Shift+1 fits the whole deck, Shift+2 the selected slide. Escape deselects.',
-      ].forEach(line => add(how, 'p', 'pres-in-line', line));
+      ui.layout();
     }
+    function readTo(id) {
+      const li = rows.get(id);
+      if (!li) return;
+      readAt = id;
+      el.scrollTop += li.getBoundingClientRect().top - el.getBoundingClientRect().top - 24;
+      ui.rehash();
+    }
+    ui.on('review', () => { if (ui.screen() === 'read') render(); });
+    ui.on('view', () => { if (ui.screen() === 'read') render(); });
+    return {
+      el, inner, places,
+      enter(id) {
+        render();
+        el.scrollTop = 0;
+        readAt = null;
+        if (id && F[id]) readTo(id);
+      },
+      hash: () => '#read' + (readAt ? ':' + readAt : ''),
+      key(e) {
+        const page = el.clientHeight - 80;
+        const by = { ArrowDown: 60, ArrowUp: -60, PageDown: page, ' ': e.shiftKey ? -page : page, PageUp: -page, Home: -Infinity, End: Infinity }[e.key];
+        if (e.key === 'Escape') ui.show('deck');
+        else if (by === Infinity || by === -Infinity) el.scrollTop = by > 0 ? el.scrollHeight : 0;
+        else if (by) el.scrollBy({ top: by });
+        else return false;
+        return true;
+      },
+    };
+  });
 
-    function renderSlide(id) {
-      const f = F[id];
-      const head = add(panel, 'section', 'pres-in-block');
-      add(head, 'h1', 'pres-in-title', f.title || 'A slide with no title');
-      const facts = add(head, 'dl', 'pres-in-facts');
-      const fact = (name, ...value) => { add(facts, 'dt', 'pres-quiet', name); const dd = add(facts, 'dd'); dd.append(...value); return dd; };
-      const placeFact = fact('Slide');
-      fact('Section', f.section);
-      const statusFact = fact('Status');
-      const words = f.title ? f.title.split(' ').length : 0;
-      fact('Title', words + (words === 1 ? ' word' : ' words'));
-      const faultsBlock = add(panel, 'section', 'pres-in-block');
-      if (f.notes) add(block('Notes'), 'div', 'pres-in-note').innerHTML = f.notes;
-      const sources = f.sources.map(s => collapse(fileText(s))).filter(Boolean);
-      if (sources.length) { const el = block('Source line'); sources.forEach(text => add(el, 'p', 'pres-in-line', text)); }
-      if (f.questions.length) {
-        const list = add(block('Open questions', f.questions.length), 'ul', 'pres-in-questions');
-        f.questions.forEach(q => {
-          const li = add(list, 'li');
-          add(li, 'span', 'pres-in-ask', '?').setAttribute('aria-hidden', 'true');
-          add(li, 'span', '', q.text);
-        });
-      }
-
-      // The review box stands at the foot of the panel whatever is above it. It is built once per
-      // selection and then only patched, so the caret never moves while the viewer types.
-      const entry = reviewStore.get(id);
-      // Comments on elements stand in their own block above the box, so the box stays short; a pin
-      // with neither a comment nor a new text is not stored.
-      const pinBlock = make('section', 'pres-in-block pres-in-pins');
-      const review = add(panel, 'section', 'pres-in-review');
-      // Written before the slide (or the deck's order) changed: shown as stored, held back until confirmed or cleared.
-      let held = null;
-      if (reviewStore.old(id)) {
-        held = add(review, 'div', 'pres-in-held');
-        const n = entry.pins.length;
-        const parts = [entry.comment.trim() && 'comment', entry.approved && 'approval', entry.remove === true && 'removal', placeIn(entry) != null && 'move',
-          n && (n === 1 ? 'comment on one element' : 'comments on ' + n + ' elements')].filter(Boolean);
-        const many = parts.length > 1 || n > 1;
-        const what = 'Your ' + (parts.length > 1 ? parts.slice(0, -1).join(', ') + ' and ' + parts[parts.length - 1] : parts[0]);
-        const heading = add(held, 'p', 'pres-in-held-head');
-        heading.append(changedMark(), make('span', '', reviewStore.why(id) === 'deck' ? 'Written before the deck\'s slides changed' : 'Written before this slide changed'));
-        add(held, 'p', 'pres-in-held-text', what + (many ? ' are' : ' is') + ' left out of Copy review until you confirm ' + (many ? 'them.' : 'it.'));
-        const actions = add(held, 'div', 'pres-in-held-actions');
-        const keep = add(actions, 'button', 'pres-button', 'Still applies'), drop = add(actions, 'button', 'pres-button pres-plain', 'Clear');
-        keep.type = drop.type = 'button';
-        keep.addEventListener('click', () => reviewStore.set(id, {}));
-        drop.addEventListener('click', () => reviewStore.set(id, { comment: '', approved: false, pins: [], remove: false, place: null }));
-      }
-      const field = add(review, 'label', 'pres-in-field');
-      add(field, 'span', 'pres-in-label', 'Comment for the agent');
-      const box = add(field, 'textarea', 'pres-in-comment');
-      box.rows = 3;
-      box.placeholder = 'What should change on this slide?';
-      box.value = entry.comment;
-      box.addEventListener('input', () => reviewStore.set(id, { comment: box.value }));
-      const pickRow = add(review, 'div', 'pres-in-pick');
-      const pickButton = add(pickRow, 'button', 'pres-button');
-      pickButton.type = 'button';
-      pickButton.append(pinGlyph(), 'Comment on an element');
-      const pickNote = add(pickRow, 'p', 'pres-in-pick-note');
-      // The slide itself: taken out of the deck, or moved one place at a time, across a section's edge too.
-      const cutSwitch = add(review, 'label', 'pres-switch pres-in-pin-cut pres-in-slide-cut');
-      const cutBox = add(cutSwitch, 'input');
-      cutBox.type = 'checkbox';
-      cutSwitch.append('Remove this slide');
-      cutBox.addEventListener('change', () => reviewStore.set(id, cutBox.checked ? { remove: true, approved: false } : { remove: false }));
-      const moveRow = add(review, 'div', 'pres-in-pin-move');
-      const steps = [['Move slide earlier', -1, 'M7.5 2.5 4 6l3.5 3.5'], ['Move slide later', 1, 'M4.5 2.5 8 6 4.5 9.5']].map(([label, by, d]) => {
-        const b = add(moveRow, 'button', 'pres-button pres-in-pin-step');
-        b.type = 'button';
-        b.innerHTML = `<svg viewBox="0 0 12 12" aria-hidden="true"><path d="${d}" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
-        b.append(label);
-        b.setAttribute('aria-label', label + ': ' + id);
-        b.addEventListener('click', () => {
-          const s = stepsOf(id), to = by < 0 ? s.earlier : s.later;
-          if (!to) return;
-          moveSlide(id, s.view, to, by);
-          // the focus stays on the control pressed, or goes to the other step once this one has no place left
-          const other = steps[by < 0 ? 1 : 0];
-          if (b.disabled) (other.disabled ? cutBox : other).focus();
-        });
-        return b;
-      });
-      const where = add(review, 'p', 'pres-in-pin-where pres-in-slide-where');
-      const approve = add(review, 'label', 'pres-switch');
-      const tick = add(approve, 'input');
-      tick.type = 'checkbox';
-      tick.checked = entry.approved;
-      tick.addEventListener('change', () => reviewStore.set(id, { approved: tick.checked }));
-      approve.append(f.status === 'approved' ? 'Approved in the file' : 'Approve this slide');
-      live = { id, box, tick, approve, cutBox, steps, where, placeFact, statusFact, faultsBlock, held, pinBlock, pickButton, pickNote, pins: entry.pins, quiet: false };
-      live.sig = pinSig(id);
-      pickButton.addEventListener('click', () => {
-        if (ui.picking() === id) { ui.unpick(); syncPick(); return; }
-        ui.pick(id, pickButton, picked, () => { if (pickButton.isConnected) pickButton.focus(); });
-      });
-      drawPins();
-      syncPick();
-      syncSlide();
-      syncFaults();
-    }
-
-    // ---------- The slide's own place: removed, or moved among the slides ----------
-    // The steps a slide can take in the review's order: past the next slide still in the deck, or past
-    // a section's head into the neighbouring section; never in front of the first section.
-    function stepsOf(id) {
-      const view = deckView(deck, true);
-      const steps = view.order.filter(t => typeof t !== 'string' || t === id || !view.removed.has(t));
-      const at = steps.indexOf(id), first = steps.findIndex(t => typeof t !== 'string');
-      return { view, earlier: at > 0 && at - 1 !== first ? steps[at - 1] : null, later: steps[at + 1] || null };
-    }
-    // The slide goes beside a token. Every placed slide is given its place in the new order; a place the
-    // order keeps without is dropped, so moves that cancel leave none.
-    function moveSlide(id, view, by, step) {
-      const next = view.order.filter(t => t !== id);
-      next.splice(next.indexOf(by) + (step > 0 ? 1 : 0), 0, id);
-      const current = deck.ids.filter(s => !reviewStore.old(s));
-      const placed = new Map(current.filter(s => s === id || placeIn(reviewStore.get(s)) != null).map(s => [s, next.indexOf(s)]));
-      [...placed.keys()].forEach(s => {
-        const keep = placed.get(s);
-        placed.delete(s);
-        if (finalOrder(view.kids, placed).some((t, j) => t !== next[j])) placed.set(s, keep);
-      });
-      const patches = Object.create(null);
-      current.forEach(s => {
-        const had = placeIn(reviewStore.get(s)), now = placed.has(s) ? placed.get(s) : null;
-        if (had !== now) patches[s] = { place: now };
-      });
-      reviewStore.update(patches);
-    }
-    // The slide's controls follow the review, wherever it changed; the line under the steps says where
-    // the slide stands, in the same place whatever it says, so no control shifts.
-    function syncSlide() {
-      if (!live) return;
-      const id = live.id, entry = reviewStore.get(id), old = reviewStore.old(id), removed = entry.remove === true;
-      const s = stepsOf(id), to = s.view.moved.get(id), shown = ui.view();
-      live.cutBox.checked = removed;
-      live.cutBox.disabled = old;
-      live.steps[0].disabled = old || removed || !s.earlier;
-      live.steps[1].disabled = old || removed || !s.later;
-      // A slide the file approves has nothing to approve: the switch stays on and still, unless the
-      // review still holds an approval of it, which it must be able to withdraw.
-      const inFile = F[id].status === 'approved', mine = approvedHere(F[id], id), still = inFile && !entry.approved;
-      live.tick.checked = inFile || (entry.approved && !removed);
-      live.tick.disabled = still || removed;   // a slide that is to go cannot be approved
-      live.approve.classList.toggle('pres-in-off', still || removed);
-      live.statusFact.replaceChildren(statusMark(F[id].status, mine), make('span', 'pres-in-status', mine ? 'Approved by you' : STATUS_WORDS[F[id].status]));
-      const said = removed ? 'Removed from the deck' : to ? 'Now ' + to.side + ' “' + cut(F[to.id].title || to.id) + '”' : 'Not moved';
-      live.where.textContent = said + ((removed || to) && !ui.markers() ? '. Markers is off, so the board shows the file.' : '');
-      live.where.title = live.where.textContent;
-      const n = shown.numbers.get(id);
-      live.placeFact.textContent = n ? n + ' of ' + shown.shown.length : 'Removed in your review';
-    }
-    // The selected slide's faults, kept current as the check runs again.
-    function syncFaults() {
-      if (!live) { if (!ui.selected()) render(null); return; }
-      const mine = checked.list().filter(f => f.slide === live.id), el = live.faultsBlock;
-      el.textContent = '';
-      el.hidden = !mine.length;
-      if (!mine.length) return;
-      const heading = add(el, 'h2', 'pres-heading', 'Faults');
-      heading.append(' ');
-      add(heading, 'span', 'pres-quiet', mine.length);
-      faultLines(el, mine);
-    }
-
-    // ---------- Comments on single elements ----------
-    // The pin of a comment on one element: the same drop as on the slide, holding its number.
-    function pinGlyph(number) {
-      const el = make('span', 'pres-in-pin-mark' + (number == null ? ' pres-in-pin-sign' : ''), number == null ? null : number);
-      el.setAttribute('aria-hidden', 'true');
-      return el;
-    }
-    const pinSig = id => JSON.stringify(reviewStore.get(id).pins) + reviewStore.old(id);
-    // A pin field typed in writes the list as it stands; the store keeps only the pins with words.
-    function savePins() {
-      live.quiet = true;
-      try { reviewStore.set(live.id, { pins: live.pins }); } finally { live.quiet = false; }
-    }
-    function picked(el) {
-      const f = F[live.id], selector = selectorFor(el, f.el);
-      if (!selector) {   // only in a deck whose ids repeat, which the check reports
-        live.pickNote.textContent = 'That element cannot be told apart from another one in the deck (an id is used twice), so it cannot take a comment.';
-        live.pickNote.hidden = false;   // the pick that just ended hid the note
-        live.pickButton.focus();
-        return;
-      }
-      let pin = live.pins.find(p => p.selector === selector);
-      if (!pin) live.pins.push(pin = { selector, tag: el.localName, quote: quoteOf(el), comment: '', wording: '' });
-      drawPins();
-      syncPick();
-      const item = live.pinBlock.querySelectorAll('.pres-in-pin')[live.pins.indexOf(pin)];
-      const first = item && item.querySelector('textarea');
-      if (!first) return;
-      item.scrollIntoView({ block: 'nearest' });
-      first.focus({ preventScroll: true });
-    }
-    // The pin list, built again only when a pin is added or removed, or the entry changes from
-    // elsewhere: never while one of its fields is typed in.
-    function drawPins() {
-      const { id, pinBlock, pins } = live, f = F[id], old = reviewStore.old(id);
-      ui.showPins(id, pins);
-      pinBlock.textContent = '';
-      if (!pins.length) { pinBlock.remove(); return; }
-      const review = panel.querySelector('.pres-in-review');
-      if (!pinBlock.isConnected) panel.insertBefore(pinBlock, review);
-      // The review box stands over the foot of the panel: a pin field scrolled to is brought clear of it.
-      ui.right.style.scrollPaddingBottom = review.offsetHeight + 12 + 'px';
-      const heading = add(pinBlock, 'h2', 'pres-heading', 'Comments on elements');
-      heading.append(' ');
-      add(heading, 'span', 'pres-quiet', pins.length);
-      // With Markers off the slides show the file, so what is typed or marked here does not appear there.
-      live.markersOff = add(pinBlock, 'p', 'pres-in-pins-off', 'Markers is off, so the slide shows the file: no pins, new texts, removals or moves.');
-      live.markersOff.hidden = ui.markers();
-      const list = add(pinBlock, 'ol', 'pres-in-pins-list');
-      const shape = shapeOf(f.el, pins);
-      pins.forEach((p, i) => {
-        const el = shape.targets[i];
-        const li = add(list, 'li', 'pres-in-pin' + (p.remove ? ' pres-in-pin-out' : ''));
-        li.appendChild(pinGlyph(i + 1));
-        const body = add(li, 'div', 'pres-in-pin-body');
-        const head = add(body, 'div', 'pres-in-pin-head');
-        const what = add(head, 'div', 'pres-in-pin-what');
-        add(what, 'span', 'pres-in-label', p.quote ? '“' + p.quote + '”' : p.tag);
-        add(what, 'span', 'pres-quiet', p.quote ? p.tag : p.selector);
-        const words = (p.quote ? p.tag + ' “' + p.quote + '”' : p.tag);
-        if (!old) {
-          const remove = add(head, 'button', 'pres-button pres-plain pres-in-pin-remove');
-          remove.type = 'button';
-          remove.setAttribute('aria-label', 'Remove the comment on ' + words);
-          remove.title = 'Remove';
-          remove.innerHTML = '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 3l6 6M9 3l-6 6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
-          remove.addEventListener('click', () => {
-            live.pins.splice(live.pins.indexOf(p), 1);
-            savePins();
-            drawPins();
-            const next = live.pinBlock.querySelectorAll('.pres-in-pin-remove')[Math.min(i, live.pins.length - 1)];
-            (next || live.pickButton).focus();
-          });
-        }
-        if (!el) {
-          const lost = add(body, 'p', 'pres-in-pin-lost');
-          lost.append(changedMark(), make('span', '', 'No longer found on this slide'));
-        }
-        // A text field per thing said, or, while the entry is held back, the words as stored.
-        const text = el && onlyText(el) ? collapse(fileText(el)) : '';
-        const area = (label, className, value, placeholder, onInput) => {
-          if (old) {
-            if (collapse(value)) add(body, 'p', 'pres-in-pin-said', (label === 'New text' ? 'New text: ' : '') + collapse(value));
-            return;
-          }
-          const field = add(body, 'label', 'pres-in-field pres-in-pin-field');
-          add(field, 'span', 'pres-in-pin-label', label);
-          const input = add(field, 'textarea', className);
-          input.rows = label === 'New text' && collapse(value).length <= 32 ? 1 : 2;   // a short label needs no second line
-          input.value = value;
-          if (placeholder) input.placeholder = placeholder;
-          input.addEventListener('input', () => { onInput(input.value); savePins(); });
-        };
-        if (el && !old && shape.gone(fileParent(el))) add(body, 'p', 'pres-in-pin-said', 'Inside a removed element, so the review leaves it out.');
-        area('Comment', 'pres-in-pin-comment', p.comment, 'What should change here?', v => { p.comment = v; });
-        if (old) {
-          if (p.remove) add(body, 'p', 'pres-in-pin-said', 'To be removed');
-          else if (placeIn(p) != null) add(body, 'p', 'pres-in-pin-said', 'To be moved among its siblings');
-        } else if (el) editControls(p, el, shape, body, words);
-        // The element's own words are no new text. A removed element takes none: its field is last in
-        // the block, so nothing above it moves when it goes.
-        if ((text || collapse(p.wording)) && !(p.remove && !old)) area('New text', 'pres-in-pin-wording', collapse(p.wording) || old ? p.wording : text, '',
-          v => { p.wording = text && collapse(v) === text ? '' : v; });
-        const on = () => ui.highlightPin(id, live.pins.indexOf(p)), off = () => ui.highlightPin(null);
-        li.addEventListener('mouseenter', on);
-        li.addEventListener('mouseleave', off);
-        li.addEventListener('focusin', on);
-        li.addEventListener('focusout', off);
-      });
-    }
-    // Moves step past the siblings shown on the slide now; the where-line keeps one place whatever
-    // it says, so no control shifts when a value changes.
-    function editControls(p, el, shape, body, words) {
-      const o = shape.orders.get(fileParent(el)), kids = elementsOf(fileParent(el)), order = o ? o.order : kids;
-      const steps = order.filter(k => k === el || (!shape.removed.has(k) && k.getClientRects().length > 0));
-      const at = steps.indexOf(el);
-      const toggle = add(body, 'label', 'pres-switch pres-in-pin-cut');
-      const tick = add(toggle, 'input');
-      tick.type = 'checkbox';
-      tick.checked = !!p.remove;
-      toggle.append('Remove this element');
-      tick.addEventListener('change', () => {
-        if (tick.checked) p.remove = true; else delete p.remove;
-        edited(p, '.pres-in-pin-cut input');
-      });
-      const row = add(body, 'div', 'pres-in-pin-move');
-      [['Move element earlier', -1, 'M7.5 2.5 4 6l3.5 3.5'], ['Move element later', 1, 'M4.5 2.5 8 6 4.5 9.5']].forEach(([label, step, d]) => {
-        const b = add(row, 'button', 'pres-button pres-in-pin-step');
-        b.type = 'button';
-        b.innerHTML = `<svg viewBox="0 0 12 12" aria-hidden="true"><path d="${d}" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
-        b.append(label);
-        b.setAttribute('aria-label', label + ': ' + words);
-        b.disabled = !!p.remove || !steps[at + step];
-        b.dataset.step = step;
-        b.addEventListener('click', () => { moveBy(p, el, order, kids, steps[at + step], step); edited(p, '[data-step="' + step + '"]'); });
-      });
-      const to = placeIn(p) != null && movedTo(el, shape);
-      const name = n => { const q = quoteOf(n); return q ? '“' + q + '”' : n.localName; };
-      add(body, 'p', 'pres-in-pin-where', p.remove ? 'Removed from this slide'
-        : to ? 'Now ' + to.side + ' ' + name(to.el) : 'Not moved');
-    }
-    // The element goes beside a sibling. Every placed element of the parent is given its slot in
-    // the new order; a place the order keeps without is dropped, so moves that cancel leave none.
-    function moveBy(p, el, order, kids, by, step) {
-      if (!by) return;
-      const next = order.filter(k => k !== el);
-      next.splice(next.indexOf(by) + (step > 0 ? 1 : 0), 0, el);
-      const targets = live.pins.map(q => pinTarget(q, F[live.id].el));
-      const mine = live.pins.map((q, j) => [q, targets[j]]).filter(([, k]) => k && kids.includes(k));
-      mine.forEach(([q, k]) => { if (q === p || placeIn(q) != null) q.place = next.indexOf(k); });
-      const places = () => new Map(mine.filter(([q]) => placeIn(q) != null).map(([q, k]) => [k, q.place]));
-      mine.forEach(([q]) => {
-        if (placeIn(q) == null) return;
-        const keep = q.place;
-        delete q.place;
-        if (finalOrder(kids, places()).some((k, j) => k !== next[j])) q.place = keep;
-      });
-    }
-    // After a remove or a move the list is built again; the focus stays on the control pressed,
-    // or on the other move button once this one has no sibling left on its side.
-    function edited(p, control) {
-      savePins();
-      drawPins();
-      const item = live.pinBlock.querySelectorAll('.pres-in-pin')[live.pins.indexOf(p)];
-      if (!item) return;
-      let target = item.querySelector(control);
-      if (target && target.disabled) target = [...item.querySelectorAll('.pres-in-pin-step')].find(b => !b.disabled) || item.querySelector('.pres-in-pin-cut input');
-      if (target) target.focus();
-    }
-    // The pick control: pressed while a pick is on, and not offered while the entry is held back or
-    // while the slide is off the board.
-    function syncPick() {
-      if (!live) return;
-      const on = ui.picking() === live.id, old = reviewStore.old(live.id), off = ui.view().removed.has(live.id);
-      live.pickButton.setAttribute('aria-pressed', String(on));
-      live.pickButton.disabled = old || off;
-      live.pickNote.textContent = old ? 'Confirm or clear the note above first, then comment on an element.'
-        : off ? 'This slide is removed in your review, so it is not on the board to point at.'
-          : on ? 'Click an element on the slide, or step through them with the arrow keys and press Enter. Escape stops.' : '';
-      live.pickNote.hidden = !live.pickNote.textContent;
-    }
-
-    function render(id) {
-      ui.highlightPin(null);   // a line that is removed never reports the pointer leaving it
-      ui.showPins(null);
-      live = null;
-      panel.textContent = '';
-      ui.right.scrollTop = 0;
-      if (id && F[id]) renderSlide(id); else renderDeck();
-    }
-    ui.on('select', render);
-    ui.on('pick', syncPick);
-    ui.on('markers', on => { if (live && live.markersOff) live.markersOff.hidden = on; });
-    ui.on('view', () => { syncSlide(); syncPick(); });
-    checked.onChange(syncFaults);
-    // The review changed here or from the top bar. The text box and the pin fields are never redrawn
-    // while typed in; a held note that goes hands its focus to the comment box.
-    reviewStore.onChange(() => {
-      if (!live) {
-        if (panel.querySelector('.pres-in-changed') || Object.keys(F).some(id => reviewStore.old(id))) render(ui.selected());
-        return;
-      }
-      const entry = reviewStore.get(live.id);
-      if (ui.root.activeElement !== live.box && live.box.value !== entry.comment) live.box.value = entry.comment;
-      if (live.held && !reviewStore.old(live.id)) {
-        const focused = live.held.contains(ui.root.activeElement);
-        live.held.remove();
-        live.held = null;
-        if (focused) live.box.focus();
-      }
-      const sig = pinSig(live.id);
-      if (sig !== live.sig && !live.quiet) {
-        live.pins = entry.pins;
-        drawPins();
-      }
-      live.sig = sig;
-      syncSlide();
-      syncPick();
-    });
-    render(ui.selected());
-  }
-
-
-  // ==========================================================================
-  // 8. The presenter window
-  // ==========================================================================
-  // The same file opened at #presenter:<id>: the current slide, the next one smaller, the notes, a
-  // clock and the time elapsed. The real slides are placed (never copied: an id must stay unique).
-  // It moves with the window that opened it; opened alone it moves through the file's slides alone.
+  // The presenter window: the same file opened at #presenter:<id>, with the current slide, the next
+  // one smaller, the notes, a clock and the time elapsed. The real slides are placed, never copied.
   function startPresenter(firstId) {
     const deck = readDeck(), F = deck.slides;
     if (!deck.ids.length) return;
@@ -2651,7 +2049,7 @@
 
 
   // ==========================================================================
-  // 9. Start
+  // 11. Start
   // ==========================================================================
   function start() {
     takePrints();
@@ -2660,7 +2058,6 @@
     let hash = location.hash;
     try { hash = decodeURIComponent(hash); } catch { /* read as written */ }
     const ui = hash.startsWith('#presenter:') ? startPresenter(hash.slice(11)) : startCanvas();
-    if (ui) { renderTopBar(ui); renderStoryline(ui); renderInspector(ui); }
     // The check is printed once the page, its fonts and the canvas are in, and again whenever an image
     // in a slide or a font arrives late and changes it.
     const loaded = new Promise(done => (document.readyState === 'complete' ? done() : window.addEventListener('load', done, { once: true })));
