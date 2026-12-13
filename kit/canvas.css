@@ -241,7 +241,7 @@ textarea.pres-field { height: auto; min-height: 88px; padding: 9px 16px; border-
 .pres-tg.pres-open .pres-tg-tip { opacity: 1; filter: none; transform: none; visibility: visible; transition: opacity var(--pres-tg-show) linear 30ms, filter var(--pres-tg-show) linear 30ms, transform var(--pres-tg-show) var(--pres-tg-ease), visibility 0s; }
 .pres-tg.pres-hopping .pres-tg-tip { animation: pres-swap var(--pres-tg-hop) linear; }
 @keyframes pres-swap { 30%, 45% { opacity: 0; filter: blur(5px); transform: translateY(12px); } }
-.pres-tg-measure { position: absolute; visibility: hidden; white-space: nowrap; font-size: 13px; font-weight: 500; pointer-events: none; }
+.pres-tg-measure { position: fixed; left: 0; top: 0; visibility: hidden; white-space: nowrap; font-size: 13px; font-weight: 500; pointer-events: none; }
 /* Near the top edge the tooltip hangs below its button. */
 .pres-tg.pres-down .pres-tg-tipshape { transform: translateY(calc(-1 * (var(--pres-tg-tip-h) + var(--pres-tg-lift)))) scale(.4, .6); }
 .pres-tg.pres-down.pres-open .pres-tg-tipshape { transform: none; }
