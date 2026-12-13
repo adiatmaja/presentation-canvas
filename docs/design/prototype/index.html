@@ -600,6 +600,7 @@
     const ruler = document.createElement('span');
     ruler.className = 'lk-tg-measure'; ruler.setAttribute('aria-hidden', 'true'); root.append(ruler);
     const view = root.closest('.lk-deck, .lk-tray, .lk-read') || root.closest('.lk-in');
+    const clip = root.closest('.lk-deck, .lk-tray-b, .lk-read'), down = root.classList.contains('lk-tg-down');
     let current = -1, swap = 0;
     const text = i => btns[i].dataset.tip;
     const place = i => {
@@ -615,7 +616,10 @@
       if (current === i) return;
       clearTimeout(swap);
       if (current === -1) {
-        root.classList.add('is-placing'); place(i); tip.textContent = text(i); root.offsetWidth; root.classList.remove('is-placing');
+        root.classList.add('is-placing');
+        // Opens downward where the top edge of its scroll area would cut a tooltip that rises.
+        if (clip && !down) root.classList.toggle('lk-tg-down', box(root, clip).y < 44);
+        place(i); tip.textContent = text(i); root.offsetWidth; root.classList.remove('is-placing');
         root.classList.add('is-open');
       } else {
         place(i);
