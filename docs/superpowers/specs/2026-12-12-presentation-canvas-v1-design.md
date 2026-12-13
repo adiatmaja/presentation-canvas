@@ -495,11 +495,13 @@ way: "back to narrow single list. what about when clicking an entry, it will ope
 right side? so it opens the entry details." So Titles is one list no wider than 1320 px, as on the
 board, with every part of a row centred. The second sentence is a proposal for the empty side of a
 wide window: a slide's details beside the list. It is drawn as a proposal in
-`docs/design/prototype/titles-detail.html` (open it from a file and press Play) and is not approved
-or built. The owner's part of it is the slide beside the list on a click. The rest are calls open to
-the owner: the pane only in Titles and only on a window of about 1600 px or more with no tray open;
+`docs/design/prototype/titles-detail.html` (open it from a file and press Play), and the owner
+approved that page as drawn ("approved", 2026-12-13); the build follows it. The owner's own part of
+it is the slide beside the list on a click. The rest were the session's and the builder's calls,
+which his approval of the page covers as drawn: the pane only in Titles and only on a window of about 1600 px or more with no tray open;
 a list of 900 px beside it; what the pane holds (the picture, number, title and status, then the
 notes, source line, open question, check and review, read only); a click or the arrow keys choose,
 and Enter, a double click or Open in Slide open Slide; a slide is always chosen; the pane scrolls by
-itself when the notes outgrow it. Not drawn: the check's faults in the pane, and the window with a
-tray open.
+itself when the notes outgrow it. Not drawn, so the build's own calls: the check's faults in the
+pane (listed as Slide's column lists them), and the window with a tray open (no pane while the room
+left is under the 1600 px).
