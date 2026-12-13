@@ -1,4 +1,4 @@
-<!-- presentation-canvas 0.2.1 -->
+<!-- presentation-canvas 0.3.0 -->
 # presentation-canvas: the rules for a deck
 
 You are a coding agent asked to write or change a presentation deck. This folder is everything you
@@ -326,7 +326,7 @@ means by them.
 |---|---|
 | `deck.html#<id>` | Slide, on that slide |
 | `deck.html#present:<id>` | Present, on that slide |
-| `deck.html#read` | Read: every slide down one page, in a column as wide as the window up to 1024 px, with none of the review's tools. The view for someone who was sent the link |
+| `deck.html#read` | Read: every slide down one page, each as large as the window can show whole (in a small window, a column of 1024 px or the window's width), with none of the review's tools. The view for someone who was sent the link |
 | `deck.html#read:<id>` | Read, at that slide |
 | `deck.html#presenter:<id>` | The presenter window, on that slide. Open it with `P` from Present; opened alone it says it is not connected |
 
@@ -346,7 +346,7 @@ it shows the file as written. Keys:
 | A number, then Enter | Jump to that slide |
 | `B` | Blank the screen; any key brings it back |
 | `F` | Full screen |
-| `P` | Open the presenter window: the current slide, the next slide, the notes, a clock and the time elapsed, kept in step with the main window |
+| `P` | Open the presenter window: the current slide, the next slide, the notes with two buttons for their size, a clock and the time elapsed, kept in step with the main window |
 | Escape | Back to where Present was started: Deck, Slide or Read |
 
 The same keys work in the presenter window and move both windows, except `F` and `P`; there `B`

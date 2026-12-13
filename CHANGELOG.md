@@ -3,6 +3,18 @@
 Versions follow [Semantic Versioning](https://semver.org/). The public interface is the attribute
 contract in [`kit/README.md`](kit/README.md); every change to it gets a line here.
 
+## 0.3.0 (2026-12-13)
+
+No change to the contract.
+
+- Read: a slide grows until one whole slide fits the window. It was a 1024 px column at every
+  window size, which left a slide small on a large screen. A window too small for that keeps the
+  1024 px column.
+- The presenter window has Smaller notes and Larger notes again: five sizes from 18 to 40 px,
+  remembered in the browser. 0.2.0 had dropped them.
+- One deck open in two tabs: each tab takes up the notes the other saves. Before, the tab that
+  saved last wrote over the other's notes.
+
 ## 0.2.1 (2026-12-13)
 
 No change to the contract.

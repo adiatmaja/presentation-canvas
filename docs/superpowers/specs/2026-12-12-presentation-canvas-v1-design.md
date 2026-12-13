@@ -11,8 +11,11 @@ first build) and `docs/superpowers/plans/2026-12-13-interface-f.md` (the approve
 
 The owner asked for "another canvas just like prototype-canvas but for presentation", able to
 stand in for PowerPoint and friendly to a coding agent, and said presentations are a problem they
-usually meet. The owner has not said what the problem is. **What follows is inferred** from the
-commit histories of the owner's decks, and is to be corrected by the owner.
+usually meet. **What follows was inferred** from the commit histories of the owner's decks. Asked on
+2026-12-13 whether it is the real problem, the owner chose "Partly" from a list the session wrote,
+and marked three parts as the hard ones: making a deck look good, writing the story, and giving the
+agent feedback. Handing the deck over was not marked. Where the kit stands on each is under "Open
+for the owner".
 
 The owner's recent decks were written by a coding agent as HTML. Three engines exist for them, in
 three projects, and none is a tool: one keeps its slides in a JavaScript array, one is a single
@@ -218,10 +221,11 @@ the presenter window are always dark.
   End move; a number and Enter jumps to that slide; `B` blanks the screen; `F` is full screen; `P`
   opens the presenter window; Escape ends.
 - **The presenter window**: the slide on the screen, the next slide, the notes large enough to read
-  at arm's length, a clock and the time elapsed with pause, kept in step with Present. Opened by
+  at arm's length with two buttons for their size, a clock and the time elapsed with pause, kept in
+  step with Present. Opened by
   its address with no Present behind it, it says so and offers one button, Open the deck.
-- **Read**: every slide down one page, numbered, section by section, as wide as the window allows
-  up to a comfortable size, with Save as PDF and Present and none of the owner's tools. It shows
+- **Read**: every slide down one page, numbered, section by section, each as large as the window
+  can show whole, with Save as PDF and Present and none of the owner's tools. It shows
   the file as written. reveal.js calls the same view "the format best suited for consumption".
 - **Save as PDF**: the browser's print with the page set to the slide's size, one slide per page,
   the interface left out, the file as written. Reliable in Chrome and Edge only
@@ -233,7 +237,7 @@ hidden: on every screen `scrollWidth` is no larger than `clientWidth` for the pa
 scroll area, at window widths 1024, 1366, 1920 and 2560 (Read and Present also at 360). The
 owner's screens are designed for windows 1024 px wide and up.
 
-**What the board does not draw; the session's calls, open to the owner**
+**What the board does not draw; the session's calls**
 
 | Case | What the kit does |
 |---|---|
@@ -376,11 +380,19 @@ exporting a deck is free almost everywhere; payment is for what surrounds the sl
 
 ## Open for the owner
 
-1. **Is a PDF enough to hand over, or do recipients need a `.pptx` they can edit?** This design says
-   PDF only. An editable `.pptx` needs a library and a Node step or a served page, which breaks "a
-   deck opens from a file with nothing installed", and it makes a second copy of the deck that
-   drifts from the HTML the moment someone edits it. If it is needed, it becomes a separate export
-   script outside the kit, after this version.
+The hand-over is settled: the owner chose PDF only on 2026-12-13, so no `.pptx` is made.
+
+What is open comes from the owner's answer on the problem (see "Intent"). Of the three hard parts
+the owner marked, the kit serves one:
+
+| The hard part | What the kit does for it | What it lacks |
+|---|---|---|
+| Giving the agent feedback | The review: a comment, new text, a cut or a move on a slide or on one element, copied out as text the agent applies | Nothing known |
+| Writing the story | Titles and the outline show the storyline once slides exist, and a slide can be cut or moved in the review | Nothing before the first slide exists: no way to settle the story as titles alone and review it |
+| Making a deck look good | Nothing, on purpose: the kit never styles the inside of a slide. `kit/starter.css` is a blank, and the check catches small text, crowding and cut-off parts | Designed looks or layouts a deck can start from |
+
+Neither gap is designed or scheduled. Each is a new piece of work that starts with the owner's
+word and a prototype.
 
 ## Probed before the plan
 
@@ -452,6 +464,17 @@ The cause was the tooltip group's drawing box, which added 68 to 76 px of empty 
 area and the tray; it is removed on the board, and the ruling is written into "The canvas". The
 board is frozen (`docs/approved-surfaces.md`) and the kit's interface is built to follow it.
 
-Listed for the owner beside the board and not answered, so each stands as written until they say
-otherwise: the kit ships the Albert Sans font file (SIL Open Font License) that F needs; the
-contract keeps `data-pres-bleed`; and the session's calls in "The canvas".
+**After the build, 2026-12-13.** The session put its open questions to the owner as lists of
+choices, each with a recommendation. The table holds the owner's choices from those lists; they are
+not the owner's own words.
+
+| Question | The owner's choice | What follows |
+|---|---|---|
+| Read's size on a large screen | A slide fills the window's height | Read departs from the board's 1024 px column: a slide grows until one whole slide and the gap to the next fill the window under the bar. A window too small for that keeps the column. The board is not redrawn |
+| One deck open in two tabs, each saving notes | The tabs share the notes | Each tab takes up the other's notes as they are saved |
+| The presenter window's notes size | The two buttons come back | Smaller notes and Larger notes at the foot, five sizes from 18 to 40 px, 22 px to start. The board does not draw them |
+| The demo deck's cream, serif slides | Leave them | The demo shows that a deck's look is its own |
+| A PDF, or a `.pptx` people can edit | PDF only | See "Open for the owner" |
+| One repository for every canvas, or one each | One each | A shared engine is extracted when a third canvas exists |
+| Who can see the repository | Public, with the demo on GitHub Pages and a version tag | Done with version 0.3.0 |
+| The shipped Albert Sans file; a tooltip that opens downward near a top edge; `deck.html#slide-id` opening Slide | All three stand | The other calls in "The canvas" were not put to the owner and stand as written, as does `data-pres-bleed` |
