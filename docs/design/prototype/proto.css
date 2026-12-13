@@ -150,7 +150,8 @@
 [data-proto-frame] .lk-lv.warn { color: var(--warn); }
 
 /* ---------- Deck ---------- */
-[data-proto-frame] .lk-deck { flex: 1; min-width: 0; overflow: auto; padding: 24px 32px 72px; }
+/* The areas scroll down only: a tooltip group's drawing box reaches 100 px past its buttons and must not add width to scroll. */
+[data-proto-frame] .lk-deck { flex: 1; min-width: 0; overflow: hidden auto; padding: 24px 32px 72px; }
 [data-proto-frame] .lk-head { display: flex; align-items: center; gap: 24px; min-height: 48px; }
 [data-proto-frame] .lk-sum { margin-right: auto; font-size: 15px; font-weight: 500; white-space: nowrap; font-variant-numeric: tabular-nums; }
 [data-proto-frame] .lk-sec { margin-top: 32px; }
@@ -197,7 +198,7 @@
 [data-proto-frame] .lk-tray-h h2 { font-size: 20px; font-weight: 600; line-height: 1.2; letter-spacing: -.02em; }
 [data-proto-frame] .lk-tray-h p { color: var(--ink-2); font-size: 14px; font-variant-numeric: tabular-nums; }
 [data-proto-frame] .lk-tray-h .lk-tg { margin-left: auto; }
-[data-proto-frame] .lk-tray-b { flex: 1; min-height: 0; overflow: auto; padding: 0 24px 24px; }
+[data-proto-frame] .lk-tray-b { flex: 1; min-height: 0; overflow: hidden auto; padding: 0 24px 24px; }
 [data-proto-frame] .lk-tray-f { flex: none; display: grid; gap: 16px; padding: 20px 24px 24px; border-top: 1px solid var(--rule); }
 [data-proto-frame] .lk-tray-f .lk-btns { display: flex; gap: 12px; }
 /* A note in the review: number, what it is about, undo. */
@@ -312,7 +313,7 @@
 [data-proto-frame] .lk-pr-slides img { width: 100%; height: auto; }
 [data-proto-frame] .lk-pr-next { display: grid; grid-template-columns: 50%; gap: 16px; }
 [data-proto-frame] .lk-pr-next figcaption { font-size: 14px; color: var(--ink-2); }
-[data-proto-frame] .lk-pr-notes { overflow: auto; font-size: 22px; line-height: 1.5; }
+[data-proto-frame] .lk-pr-notes { overflow: hidden auto; font-size: 22px; line-height: 1.5; }
 [data-proto-frame] .lk-pr-notes p + p { margin-top: 16px; }
 [data-proto-frame] .lk-pr-f { display: flex; align-items: center; gap: 12px; padding: 0 24px; border-top: 1px solid var(--rule); }
 [data-proto-frame] .lk-pr-f > :last-child { margin-left: auto; }
@@ -320,7 +321,7 @@
 [data-proto-frame] .lk-alone p { max-width: 36em; font-size: 17px; }
 
 /* ---------- Read: the deck as one page ---------- */
-[data-proto-frame] .lk-read { position: absolute; top: 64px; left: 0; right: 0; bottom: 0; overflow: auto; padding: 8px 32px 72px; }
+[data-proto-frame] .lk-read { position: absolute; top: 64px; left: 0; right: 0; bottom: 0; overflow: hidden auto; padding: 8px 32px 72px; }
 [data-proto-frame] .lk-read .lk-sec { width: min(100%, 1024px); margin: 32px auto 0; }
 [data-proto-frame] .lk-read ol { display: grid; gap: 32px; }
 [data-proto-frame] .lk-read li { display: grid; grid-template-columns: 48px minmax(0, 1fr); column-gap: 16px; }
