@@ -484,4 +484,12 @@ On Deck in Titles, the same day, in the owner's words: "is it better to make it 
 vertically", then "not just numbering and title name but every component inside the entry". So
 every part of a Titles row is centred on the row, which departs from the board, where they sit at
 the top. "Fit to screen" is read by the session as the Titles list: it stopped at 1320 px (a call of
-the session's, drawn on the board) and is now as wide as the window, like Deck in Slides.
+the session's, drawn on the board) and was made as wide as the window, like Deck in Slides.
+
+The owner then saw one row run the whole width of a 2560 px window and said, in words another
+session relayed: "i think on a bigger screen the component inside the entry is too far for an
+eyesight to reach, making user tired looking far left to far right for every entry". The owner
+named the problem, not the fix. The session's fix, open to the owner: the list still fills the
+window, in as many columns of rows as fit at 840 px or more each, read across like the tiles, so a
+row is never wider than about 1300 px. The other way to meet the owner's words is the 1320 px
+limit the board draws, which leaves the rest of a wide window empty.

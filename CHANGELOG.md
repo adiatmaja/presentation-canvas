@@ -3,6 +3,15 @@
 Versions follow [Semantic Versioning](https://semver.org/). The public interface is the attribute
 contract in [`kit/README.md`](kit/README.md); every change to it gets a line here.
 
+## 0.3.2 (2026-12-13)
+
+No change to the contract.
+
+- Deck in Titles: a wide window holds two or more columns of rows, read across like the tiles, so
+  the parts of a row stay close together. In 0.3.1 one row ran the whole width of the window, which
+  put a title far from its status on a large screen. A slide can be dragged from one column to
+  another.
+
 ## 0.3.1 (2026-12-13)
 
 No change to the contract.
