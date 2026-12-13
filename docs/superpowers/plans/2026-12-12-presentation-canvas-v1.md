@@ -27,9 +27,9 @@
 
 | Name | Path | Use |
 |---|---|---|
-| `<PROTO>` | `C:/working-space/prototype-canvas` | The engine to port (`kit/canvas.js`, `kit/canvas.css`), its `kit/README.md`, its demo |
+| `<PROTO>` | `a checkout of prototype-canvas on this machine` | The engine to port (`kit/canvas.js`, `kit/canvas.css`), its `kit/README.md`, its demo |
 | `<PLAYWRIGHT>` | `a Playwright install on this machine (its node_modules/playwright folder)` | `import(pathToFileURL('<PLAYWRIGHT>/index.mjs'))` from a scratch script; `chromium`, `firefox`, `webkit` are installed |
-| `<DESIGN>` | `C:/working-space/design-reference` | `guide/slides.md`, `guide/anti-ai-design.md`, `guide/ux-theory.md`, `guide/visualisation.md`; component entries the prototype-canvas spec names |
+| `<DESIGN>` | `the owner's design reference on this machine` | `guide/slides.md`, `guide/anti-ai-design.md`, `guide/ux-theory.md`, `guide/visualisation.md`; component entries the prototype-canvas spec names |
 
 **The drive every task runs** (a scratch `.mjs` in the task's scratch folder, written with the Write tool, never committed): open the page's `file:///` URL in Chromium at 1366 x 768, 1920 x 1080 and 2560 x 1440 with `deviceScaleFactor: 2`; collect `console` errors and `pageerror` (must be none); call `presCanvas.check()`; perform each thing the task adds; screenshot the state each action lands in; Read the PNGs, zoomed crops included. A defect seen in any screenshot is fixed before the task reports.
 
