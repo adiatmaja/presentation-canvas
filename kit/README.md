@@ -1,4 +1,4 @@
-<!-- presentation-canvas 0.3.4 -->
+<!-- presentation-canvas 0.4.0 -->
 # presentation-canvas: the rules for a deck
 
 You are a coding agent asked to write or change a presentation deck. This folder is everything you
@@ -312,7 +312,7 @@ means by them.
 
 | Name | What it is |
 |---|---|
-| Deck | The first screen: every slide under its section, as pictures (Slides) or as a list (Titles), with the owner's review applied or as the file is. The owner cuts and moves slides here |
+| Deck | The first screen: every slide under its section, as pictures (Slides) or as a list (Titles), with the owner's review applied or as the file is. The owner cuts and moves slides here. On a wide window, Titles shows the slide the owner chooses beside the list, with its notes, source line, open questions, faults and review notes: a click or the Up and Down arrows choose a slide, Enter or a double click opens it in Slide |
 | Slide | One slide large, with its notes, source line, open questions and faults beside it. The owner approves it, comments on it, or picks one element and writes a note on it |
 | Review | In the top bar, with the count of notes. It lists the notes, each with its undo, and copies the review as text |
 | The check | In the top bar, with the count of faults. It lists them by slide |

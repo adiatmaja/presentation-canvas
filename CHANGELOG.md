@@ -3,6 +3,18 @@
 Versions follow [Semantic Versioning](https://semver.org/). The public interface is the attribute
 contract in [`kit/README.md`](kit/README.md); every change to it gets a line here.
 
+## 0.4.0 (2026-12-13)
+
+No change to the contract.
+
+- Deck in Titles, on a window wide enough (the Deck screen 1600 px or more): the list keeps 900 px
+  and the slide the owner chooses shows beside it, large, with its number, title and status, then
+  its notes, source line, open questions, the check's faults and the notes in the review, read
+  only. A click on a row or the Up and Down arrows choose a slide; Enter, a double click or Open in
+  Slide opens it in Slide. The list scrolls by itself and the pane holds still. A slide moved by
+  drag or by its grip becomes the chosen one.
+- A narrower window, or an open tray that leaves less room, shows Titles as before.
+
 ## 0.3.4 (2026-12-13)
 
 No change to the contract.
