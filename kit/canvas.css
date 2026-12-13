@@ -469,7 +469,7 @@ textarea.pres-field { height: auto; min-height: 88px; padding: 9px 16px; border-
 }
 .pres-sl-q .pres-i { width: 18px; height: 18px; }
 /* Each mark is orange with a band of the ground beside it, so it holds 3:1 on a light or a dark slide. */
-.pres-sl-ring { position: absolute; border-radius: 4px; box-shadow: 0 0 0 2px var(--pres-acc), 0 0 0 3px var(--pres-area); }
+.pres-sl-ring { position: absolute; border-radius: 3px; outline: 2px solid var(--pres-acc); outline-offset: 2px; box-shadow: 0 0 0 1px var(--pres-area); }
 .pres-sl-edge { position: absolute; border-radius: 3px; outline: 2px dashed var(--pres-acc); outline-offset: 2px; box-shadow: 0 0 0 1px var(--pres-area); }
 .pres-sl-catch { position: absolute; inset: 0; z-index: 3; display: block; cursor: crosshair; }
 .pres-sl-catch:focus-visible { outline-offset: 6px; }
