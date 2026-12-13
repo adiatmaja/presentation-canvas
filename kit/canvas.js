@@ -1,11 +1,11 @@
-/* presentation-canvas 0.3.1 | MIT | the rules are in README.md beside this file */
+/* presentation-canvas 0.3.2 | MIT | the rules are in README.md beside this file */
 (() => {
   'use strict';
 
   // ==========================================================================
   // 1. Contract
   // ==========================================================================
-  const VERSION = '0.3.1';
+  const VERSION = '0.3.2';
   const P = 'data-pres-';
   const DECK_ATTRS = ['section', 'slide', 'status', 'notes', 'title', 'exhibit', 'source', 'question', 'bleed'];
   const KIT_ATTRS = ['theme'];
@@ -1732,8 +1732,7 @@
       items.forEach((li, id) => {
         if (id === drag.id || (ui.withReview() && view.removed.has(id))) return;
         const r = li.getBoundingClientRect();
-        const d = titles ? (drag.cy < r.top ? r.top - drag.cy : drag.cy > r.bottom ? drag.cy - r.bottom : 0)
-          : Math.hypot(Math.max(r.left - drag.cx, 0, drag.cx - r.right), Math.max(r.top - drag.cy, 0, drag.cy - r.bottom));
+        const d = Math.hypot(Math.max(r.left - drag.cx, 0, drag.cx - r.right), Math.max(r.top - drag.cy, 0, drag.cy - r.bottom));
         if (!best || d < best.d) best = { d, id, r, after: titles ? drag.cy > r.top + r.height / 2 : drag.cx > r.left + r.width / 2 };
       });
       list.querySelectorAll('.pres-empty[data-section]').forEach(p => {

@@ -1,4 +1,4 @@
-/* presentation-canvas 0.3.1 | MIT */
+/* presentation-canvas 0.3.2 | MIT */
 
 /* ========================================================================== */
 /* A. Slides in the page */
@@ -362,8 +362,10 @@ textarea.pres-field { height: auto; min-height: 88px; padding: 9px 16px; border-
 .pres-sts { display: grid; grid-auto-rows: 40px; row-gap: 8px; align-items: center; justify-items: start; min-width: 0; }
 .pres-is-cut .pres-tt { color: var(--pres-ink-2); text-decoration: line-through; text-decoration-color: var(--pres-acc); text-decoration-thickness: 2px; }
 /* Titles: number, title, status, picture, tools; the rows part by a hairline. */
-.pres-rows { border-bottom: 1px solid var(--pres-rule); }
-.pres-row { display: grid; grid-template-columns: 48px minmax(0, 1fr) 200px 112px 84px; align-items: center; column-gap: 24px; padding: 16px 0; border-top: 1px solid var(--pres-rule); }
+/* A row's parts stay within a glance of each other: a wide window holds two or more columns of rows,
+   read across like the tiles. Neighbouring rows share one rule. */
+.pres-rows { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 840px), 1fr)); column-gap: 48px; padding-top: 1px; }
+.pres-row { display: grid; grid-template-columns: 48px minmax(0, 1fr) 200px 112px 84px; align-items: center; column-gap: 24px; margin-top: -1px; padding: 16px 0; border: solid var(--pres-rule); border-width: 1px 0; }
 .pres-row .pres-no { padding-top: 0; }
 .pres-row .pres-tt { margin: 0; min-width: 0; font-size: 17px; line-height: 1.4; overflow-wrap: anywhere; }
 .pres-row .pres-sts { grid-auto-rows: 26px; row-gap: 12px; }
