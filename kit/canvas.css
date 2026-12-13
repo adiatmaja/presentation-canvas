@@ -317,7 +317,8 @@ textarea.pres-field { height: auto; min-height: 88px; padding: 9px 16px; border-
 /* D. Deck */
 /* ========================================================================== */
 .pres-deck { padding: 24px 32px 72px; }
-.pres-head { display: flex; align-items: center; gap: 24px; min-height: 48px; }
+/* Beside an open tray the row can be narrower than its two switches: they go under each other, at the right. */
+.pres-head { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 12px 24px; min-height: 48px; }
 .pres-sum { margin: 0 auto 0 0; font-size: 15px; font-weight: 500; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .pres-sec { margin-top: 32px; }
 .pres-sec-h { display: flex; align-items: center; gap: 12px; min-height: 32px; margin-bottom: 20px; }
