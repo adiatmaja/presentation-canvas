@@ -1,11 +1,11 @@
-/* presentation-canvas 0.2.0 | MIT | the rules are in README.md beside this file */
+/* presentation-canvas 0.2.1 | MIT | the rules are in README.md beside this file */
 (() => {
   'use strict';
 
   // ==========================================================================
   // 1. Contract
   // ==========================================================================
-  const VERSION = '0.2.0';
+  const VERSION = '0.2.1';
   const P = 'data-pres-';
   const DECK_ATTRS = ['section', 'slide', 'status', 'notes', 'title', 'exhibit', 'source', 'question', 'bleed'];
   const KIT_ATTRS = ['theme'];
@@ -2644,12 +2644,14 @@
     }
 
     // ---------- The filmstrip: the slides that fit around the current one, sections as gaps ----------
-    const THUMB = 64, GAP = 8, SECTION_GAP = 24;
+    const THUMB = 64, GAP = 8, SECTION_GAP = 24, MORE = 64;   // MORE: the width of "12 earlier" at an end
     let filmKey = '';
     function drawFilm() {
-      const id = ui.current(), v = review(), order = orderOf(v), room = film.clientWidth, i = order.findIndex(o => o.id === id);
-      if (!room || i < 0) { if (filmKey) { film.replaceChildren(); filmKey = ''; } return; }
+      const id = ui.current(), v = review(), order = orderOf(v), whole = film.clientWidth, i = order.findIndex(o => o.id === id);
+      if (!whole || i < 0) { if (filmKey) { film.replaceChildren(); filmKey = ''; } return; }
       const width = (a, b) => { let w = 0; for (let k = a; k <= b; k++) w += THUMB + (k > a ? (order[k].s !== order[k - 1].s ? SECTION_GAP : GAP) : 0); return w; };
+      // A deck too long for the strip keeps room at both ends to say how many slides lie beyond.
+      const room = width(0, order.length - 1) <= whole ? whole : whole - 2 * (MORE + SECTION_GAP);
       let a = i, b = i, right = true;
       for (;;) {
         const canR = b + 1 < order.length && width(a, b + 1) <= room, canL = a > 0 && width(a - 1, b) <= room;
@@ -2657,9 +2659,10 @@
         if ((right && canR) || !canL) b++; else a--;
         right = !right;
       }
-      const shown = order.slice(a, b + 1), key = shown.map(o => o.id + ':' + o.s + ':' + (v.numbers.get(o.id) || 'x')).join(',');
+      const shown = order.slice(a, b + 1), after = order.length - 1 - b;
+      const key = a + '<' + shown.map(o => o.id + ':' + o.s + ':' + (v.numbers.get(o.id) || 'x')).join(',') + '>' + after;
       const focused = film.contains(ui.root.activeElement);
-      if (key !== filmKey) build(shown, v);
+      if (key !== filmKey) build(shown, v, a, after);
       filmKey = key;
       // Stepping inside the window only moves the mark, so the thumbnails are not cloned again.
       film.querySelectorAll('li').forEach(li => {
@@ -2669,7 +2672,7 @@
       });
       if (focused) { const cur = film.querySelector('[aria-current]'); if (cur) cur.focus({ preventScroll: true }); }
     }
-    function build(shown, v) {
+    function build(shown, v, before, after) {
       const groups = [];
       shown.forEach((o, k) => {
         if (!k || o.s !== shown[k - 1].s) groups.push(make('ol'));
@@ -2686,6 +2689,8 @@
         groups[groups.length - 1].append(li);
       });
       film.replaceChildren(...groups);
+      if (before) film.prepend(make('span', 'pres-sl-more', before + ' earlier'));
+      if (after) film.append(make('span', 'pres-sl-more', after + ' later'));
     }
 
     // ---------- Showing a slide, stepping, and keeping it all current ----------

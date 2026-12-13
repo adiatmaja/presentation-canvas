@@ -1,4 +1,4 @@
-/* presentation-canvas 0.2.0 | MIT */
+/* presentation-canvas 0.2.1 | MIT */
 
 /* ========================================================================== */
 /* A. Slides in the page */
@@ -451,6 +451,9 @@ textarea.pres-field { height: auto; min-height: 88px; padding: 9px 16px; border-
 .pres-sl-row > .pres-tg + .pres-sl-say { margin-left: 4px; }
 .pres-sl-film { display: flex; gap: 24px; margin-top: 24px; height: 64px; }
 .pres-sl-film ol { display: flex; gap: 8px; margin: 0; padding: 0; list-style: none; }
+/* At an end the strip cuts off: how many slides lie beyond it, level with the thumbnails. */
+.pres-sl-more { flex: none; display: flex; align-items: center; width: 64px; height: 36px; font-size: 13px; line-height: 1; white-space: nowrap; color: var(--pres-ink-2); font-variant-numeric: tabular-nums; }
+.pres-sl-more:first-child { justify-content: flex-end; }
 .pres-sl-fb { appearance: none; display: grid; justify-items: center; gap: 6px; width: 64px; margin: 0; padding: 0; border: 0; background: none; cursor: pointer; font: inherit; font-size: 13px; line-height: 22px; color: var(--pres-ink-2); font-variant-numeric: tabular-nums; }
 .pres-sl-fb .pres-picture { border-radius: 3px; }
 .pres-sl-fb:hover { color: var(--pres-ink); }
