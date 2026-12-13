@@ -1,11 +1,11 @@
-/* presentation-canvas 0.3.0 | MIT | the rules are in README.md beside this file */
+/* presentation-canvas 0.3.1 | MIT | the rules are in README.md beside this file */
 (() => {
   'use strict';
 
   // ==========================================================================
   // 1. Contract
   // ==========================================================================
-  const VERSION = '0.3.0';
+  const VERSION = '0.3.1';
   const P = 'data-pres-';
   const DECK_ATTRS = ['section', 'slide', 'status', 'notes', 'title', 'exhibit', 'source', 'question', 'bleed'];
   const KIT_ATTRS = ['theme'];
@@ -3015,6 +3015,17 @@
       el.scrollTop += li.getBoundingClientRect().top - el.getBoundingClientRect().top - 24;
       ui.rehash();
     }
+    // A page key goes to the next or the previous slide, under its section's heading when it opens one,
+    // so a slide lands whole whatever lies between two slides.
+    function step(by) {
+      const list = [...rows.values()], top = el.getBoundingClientRect().top, tall = list.length ? list[0].lastElementChild.offsetHeight : 0;
+      // Several small slides to a window are paged through; one that fills most of it is stepped to.
+      if (tall < el.clientHeight / 2 || tall > el.clientHeight - 100) return false;
+      const stops = list.map((li, i) => !i ? 0 : el.scrollTop + ((!li.previousElementSibling && li.closest('section').querySelector('h2')) || li).getBoundingClientRect().top - top - 24);
+      const to = by > 0 ? stops.find(s => s > el.scrollTop + 1) : stops.reverse().find(s => s < el.scrollTop - 1);
+      el.scrollTop = to == null ? (by > 0 ? el.scrollHeight : 0) : to;
+      return true;
+    }
     return {
       el, inner, places,
       enter(id) {
@@ -3025,10 +3036,11 @@
       },
       hash: () => '#read' + (readAt ? ':' + readAt : ''),
       key(e) {
-        const page = el.clientHeight - 80;
+        const page = el.clientHeight - 80, paged = e.key === 'PageDown' || e.key === 'PageUp' || e.key === ' ';
         const by = { ArrowDown: 60, ArrowUp: -60, PageDown: page, ' ': e.shiftKey ? -page : page, PageUp: -page, Home: -Infinity, End: Infinity }[e.key];
         if (e.key === 'Escape') ui.show('deck');
         else if (by === Infinity || by === -Infinity) el.scrollTop = by > 0 ? el.scrollHeight : 0;
+        else if (paged && step(by)) return true;
         else if (by) el.scrollBy({ top: by });
         else return false;
         return true;

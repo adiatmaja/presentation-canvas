@@ -1,4 +1,4 @@
-/* presentation-canvas 0.3.0 | MIT */
+/* presentation-canvas 0.3.1 | MIT */
 
 /* ========================================================================== */
 /* A. Slides in the page */
@@ -363,12 +363,11 @@ textarea.pres-field { height: auto; min-height: 88px; padding: 9px 16px; border-
 .pres-is-cut .pres-tt { color: var(--pres-ink-2); text-decoration: line-through; text-decoration-color: var(--pres-acc); text-decoration-thickness: 2px; }
 /* Titles: number, title, status, picture, tools; the rows part by a hairline. */
 .pres-rows { border-bottom: 1px solid var(--pres-rule); }
-.pres-row { display: grid; grid-template-columns: 48px minmax(0, 1fr) 200px 112px 84px; align-items: start; column-gap: 24px; padding: 16px 0; border-top: 1px solid var(--pres-rule); }
-.pres-row .pres-tt { margin: 0; min-width: 0; padding-top: 4px; font-size: 17px; line-height: 1.4; overflow-wrap: anywhere; }
-.pres-row .pres-sts { grid-auto-rows: 26px; row-gap: 12px; padding-top: 4px; }
+.pres-row { display: grid; grid-template-columns: 48px minmax(0, 1fr) 200px 112px 84px; align-items: center; column-gap: 24px; padding: 16px 0; border-top: 1px solid var(--pres-rule); }
+.pres-row .pres-no { padding-top: 0; }
+.pres-row .pres-tt { margin: 0; min-width: 0; font-size: 17px; line-height: 1.4; overflow-wrap: anywhere; }
+.pres-row .pres-sts { grid-auto-rows: 26px; row-gap: 12px; }
 .pres-row .pres-tools { justify-content: flex-end; }
-/* A title stays within reach of its status: on a very wide window the rows stop, the ground goes on. */
-.pres-titles { max-width: 1320px; }
 .pres-empty { margin: 0; padding: 16px 0; border-top: 1px solid var(--pres-rule); border-bottom: 1px solid var(--pres-rule); color: var(--pres-ink-2); font-size: 14px; }
 /* A slide being dragged: its place stays, faded; a bar marks where it will go; its name follows the pointer. */
 .pres-dragged { opacity: .45; }
@@ -566,8 +565,8 @@ textarea.pres-field { height: auto; min-height: 88px; padding: 9px 16px; border-
   display: flex; align-items: center; gap: 16px; padding: 6px 6px 6px 20px; border-radius: 24px; font-weight: 500; box-shadow: var(--pres-shade);
 }
 
-/* Read: every slide down one page, numbered, section by section. A slide grows until one whole slide
-   and the gap to the next fill a page of the Page Down key: the window less the 64 px bar and 80 px. */
+/* Read: every slide down one page, numbered, section by section. A slide grows until one whole slide,
+   its section's heading and the margins fill the window under the 64 px bar. */
 .pres-read-in { padding: 8px 32px 72px; }
 .pres-read-sec { width: min(100%, max(1024px, (100vh - 176px) * 16 / 9 + 64px)); margin: 32px auto 0; }
 .pres-read-sec > h2 { display: flex; align-items: center; min-height: 32px; margin: 0 0 20px; font-size: 24px; font-weight: 500; line-height: 1.2; letter-spacing: -.03em; overflow-wrap: anywhere; }
