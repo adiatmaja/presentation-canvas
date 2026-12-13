@@ -10,13 +10,19 @@
   content: ""; position: absolute; z-index: -1; inset: -1px -16px 0; border-radius: 16px;
   transition: background-color 200ms linear;
 }
-[data-proto-frame] .lk-td-row:hover::before { background: var(--fill); }
+/* A hovered or chosen row is a surface of its own, so it sets its buttons' fills as the bar does
+   (proto.css): on the ground's fill they would vanish into a hovered row. */
+[data-proto-frame].lk { --td-hover: #17181D; }
+.lk-light [data-proto-frame].lk:not(.lk-dark) { --td-hover: #FFFFFF; }
+[data-proto-frame] :is(.lk-td-row:hover, .lk-td-on) { --fill: #2A2C33; --fill-h: #353841; }
+.lk-light [data-proto-frame].lk:not(.lk-dark) :is(.lk-td-row:hover, .lk-td-on) { --fill: #EDEFF3; --fill-h: #E2E5EB; }
+[data-proto-frame] .lk-td-row:hover::before { background: var(--td-hover); }
 /* The chosen state is the switch's chosen pill: the pill fill and its edge ring. */
 [data-proto-frame] .lk-td-row.lk-td-on::before { background: var(--pill); box-shadow: inset 0 0 0 1px var(--edge); }
 [data-proto-frame] :is(.lk-td-row:hover, .lk-td-on) + .lk-td-row { border-top-color: transparent; }
 [data-proto-frame] .lk-rows:has(> :is(.lk-td-row:hover, .lk-td-on):last-child) { border-bottom-color: transparent; }
 [data-proto-frame].lk .lk-td-row:focus-visible { outline: none; }
-[data-proto-frame].lk .lk-td-row:focus-visible::before { outline: 2px solid var(--acc); outline-offset: 2px; }
+[data-proto-frame].lk .lk-td-row:focus-visible::before { outline: 2px solid var(--acc); outline-offset: 3px; }
 
 /* ---------- The pane: the ground, parted from the list by a hairline; it does not scroll ---------- */
 [data-proto-frame] .lk-td-pane {
