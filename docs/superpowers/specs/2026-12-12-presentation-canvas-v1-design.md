@@ -489,7 +489,10 @@ the session's, drawn on the board) and was made as wide as the window, like Deck
 The owner then saw one row run the whole width of a 2560 px window and said, in words another
 session relayed: "i think on a bigger screen the component inside the entry is too far for an
 eyesight to reach, making user tired looking far left to far right for every entry". The owner
-named the problem, not the fix. The session's fix, open to the owner: the list still fills the
-window, in as many columns of rows as fit at 840 px or more each, read across like the tiles, so a
-row is never wider than about 1300 px. The other way to meet the owner's words is the 1320 px
-limit the board draws, which leaves the rest of a wide window empty.
+named the problem, not the fix. The session tried columns of rows that fill the window (0.3.2) and
+put them to the owner beside the 1320 px limit the board draws. The owner's choice, relayed the same
+way: "back to narrow single list. what about when clicking an entry, it will open the slide in the
+right side? so it opens the entry details." So Titles is one list no wider than 1320 px, as on the
+board, with every part of a row centred. The second sentence is a proposal for the empty side of a
+wide window: a slide's details beside the list. It is not designed or built; it starts with a
+prototype the owner approves.
