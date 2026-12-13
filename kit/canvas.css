@@ -381,6 +381,51 @@ textarea.pres-field { height: auto; min-height: 88px; padding: 9px 16px; border-
 }
 .pres-ghost > span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .pres-ghost .pres-i { color: var(--pres-ink-2); }
+/* Titles on a wide screen (the script sets pres-split): the list keeps a reading width and scrolls by
+   itself, the chosen slide's pane takes the rest. Without it the column's box gives way. */
+.pres-deck-col { display: contents; }
+.pres-split { display: flex; overflow: hidden; }
+.pres-split > .pres-deck-col { display: block; flex: none; width: 900px; overflow: hidden auto; }
+.pres-split .pres-titles { max-width: none; }
+/* A row is chosen by a click. Its fill reaches 16 px past the row and lies under the row's parts
+   without a stacking context of its own, so the live slide's picture keeps its button and cut above it. */
+.pres-split .pres-row { position: relative; cursor: pointer; }
+.pres-split .pres-row > * { position: relative; }
+.pres-split .pres-row::before { content: ""; position: absolute; inset: -1px -16px 0; border-radius: 16px; transition: background-color 200ms linear; }
+/* A hovered or chosen row is a surface of its own, so its buttons take the raised surface's fills. */
+.pres-split .pres-row:is(:hover, .pres-chosen) { --pres-fill: #EDEFF3; --pres-fill-h: #E2E5EB; }
+:host([data-pres-theme="dark"]) .pres-split .pres-row:is(:hover, .pres-chosen) { --pres-fill: #2A2C33; --pres-fill-h: #353841; }
+.pres-split .pres-row:hover::before { background: var(--pres-bar); }
+.pres-split .pres-row.pres-chosen::before { background: var(--pres-pill); box-shadow: inset 0 0 0 1px var(--pres-edge); }
+.pres-split .pres-row:is(:hover, .pres-chosen) + .pres-row { border-top-color: transparent; }
+.pres-split .pres-rows:has(> :is(:hover, .pres-chosen):last-child) { border-bottom-color: transparent; }
+.pres-split .pres-row:focus-visible { outline: none; }
+.pres-split .pres-row:focus-visible::before { outline: 2px solid var(--pres-acc); outline-offset: 3px; }
+/* The pane, on the ground, parted from the list by a hairline. It scrolls only when a slide's notes
+   outgrow it, and keeps the scroll bar's gutter either way, so the bar coming or going moves nothing. */
+.pres-pane {
+  flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; padding: 24px 32px;
+  border-left: 1px solid var(--pres-rule); overflow: hidden auto; scrollbar-gutter: stable;
+}
+/* One column edge for picture, title and parts: the pane's width, unless the window is too low to keep
+   about 320 px of the parts under a picture that wide. The window's height: a container query would put
+   style containment above the live slides. */
+.pres-pane > * { flex: none; width: min(100%, calc((100vh - 572px) * 16 / 9)); }
+/* Fixed rows: a one-line title, a third status or a missing one never moves what is below. */
+.pres-pane-head { display: grid; grid-template-columns: 48px minmax(0, 1fr) auto; grid-template-rows: 52px 26px; column-gap: 24px; row-gap: 12px; margin-top: 24px; }
+.pres-pane-head > .pres-no { grid-row: 1 / 3; min-width: 0; padding-top: 2px; font-size: 44px; }
+.pres-pane-tt {
+  margin: 0; min-width: 0; font-size: 20px; font-weight: 500; line-height: 1.3; letter-spacing: -.02em; overflow-wrap: anywhere;
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden;
+}
+.pres-pane-head > .pres-sts { grid-column: 2; display: flex; gap: 8px; min-width: 0; overflow: hidden; }
+.pres-pane-head > .pres-btn { grid-column: 3; grid-row: 1; align-self: start; }
+/* What Slide's column holds, read only, in three columns. The upper part of the second and third keeps
+   a least height, so the heading under it holds its place from slide to slide. */
+.pres-pane-parts { display: grid; align-items: start; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1fr); column-gap: 32px; margin-top: 24px; }
+.pres-pane-col { display: grid; min-width: 0; }
+.pres-pane-col + .pres-pane-col { grid-template-rows: minmax(146px, auto) auto; }
+.pres-pane-notes { max-width: 68ch; }
 
 
 /* ========================================================================== */

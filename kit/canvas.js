@@ -964,7 +964,7 @@
     let current = -1, swap = 0, closing = 0;
     const set = (name, px) => root.style.setProperty(name, px + 'px');
     const area = () => {
-      const s = root.closest('.pres-tray-b, .pres-tray, .pres-screen');
+      const s = root.closest('.pres-tray-b, .pres-tray, .pres-split > .pres-deck-col, .pres-screen');
       const r = s ? s.getBoundingClientRect() : { left: 0, top: 0, right: window.innerWidth };
       return { l: Math.max(0, r.left), t: Math.max(0, r.top), r: Math.min(window.innerWidth, r.right) };
     };
@@ -1480,10 +1480,11 @@
   // ==========================================================================
   // Every slide in its section, as pictures (Slides) or as rows (Titles), with the review applied or
   // as the file is. Each slide has a grip (drag it, move it with the arrow keys, or press it for a
-  // menu: WCAG 2.2 SC 2.5.7) and cut; a cut or moved slide offers its undo.
+  // menu: WCAG 2.2 SC 2.5.7) and cut; a cut or moved slide offers its undo. On a screen of 1600 px or
+  // more, Titles shows the chosen slide beside the list (split): the list scrolls, the pane holds still.
   screen('deck', ui => {
     const { deck, F } = ui;
-    const el = make('main', 'pres-screen'), inner = make('div', 'pres-in pres-deck');
+    const el = make('main', 'pres-screen'), col = make('div', 'pres-deck-col'), inner = make('div', 'pres-in pres-deck');
     el.setAttribute('aria-label', 'Deck');
     const head = make('div', 'pres-head pres-ui'), sum = make('p', 'pres-sum'), list = make('div');
     list.id = 'pres-deck-list';
@@ -1496,7 +1497,20 @@
     const drop = make('span', 'pres-drop pres-ui');
     drop.hidden = true;
     inner.append(head, list, drop);
-    el.append(inner);
+    col.append(inner);
+    // The pane's picture is a copy: the live slides stay in the rows, inside the column that scrolls.
+    const pane = make('aside', 'pres-pane pres-ui'), shotBox = make('div', 'pres-pic pres-pane-pic');
+    const shotMarks = make('div', 'pres-sl-marks'), shotX = make('span', 'pres-pic-x');
+    const paneHead = make('div', 'pres-pane-head'), paneNo = make('span', 'pres-no'), paneTitle = make('h2', 'pres-tt pres-pane-tt');
+    const paneSts = make('span', 'pres-sts'), paneParts = make('div', 'pres-pane-parts');
+    const openSlide = pill('Open in Slide', { click: () => ui.show('slide', ui.current()) });
+    pane.setAttribute('aria-label', 'The chosen slide');
+    pane.hidden = true;
+    shotX.setAttribute('aria-hidden', 'true');
+    shotBox.append(shotMarks, shotX);
+    paneHead.append(paneNo, paneTitle, paneSts, openSlide);
+    pane.append(shotBox, paneHead, paneParts);
+    el.append(col, pane);
     const places = new Map(), items = new Map();   // slide id -> its li, for the drag
 
     const QUESTION = n => count(n, 'open question');
@@ -1561,9 +1575,10 @@
     function pictureCell(id, n) {
       const pic = make('div', 'pres-pic'), open = make('button', 'pres-pic-open'), x = make('span', 'pres-pic-x');
       open.type = 'button';
-      open.setAttribute('aria-label', 'Open ' + (n ? 'slide ' + n : 'the cut slide') + ' in Slide');
+      // Split, the click reaches the row, which chooses the slide.
+      open.setAttribute('aria-label', split ? 'Show ' + (n ? 'slide ' + n : 'the cut slide') + ' beside the list' : 'Open ' + (n ? 'slide ' + n : 'the cut slide') + ' in Slide');
       open.dataset.keep = id + ':open';
-      open.addEventListener('click', () => { ui.setCurrent(id); ui.show('slide', id); });
+      if (!split) open.addEventListener('click', () => { ui.setCurrent(id); ui.show('slide', id); });
       x.setAttribute('aria-hidden', 'true');
       pic.append(open, x);
       places.set(id, pic);
@@ -1579,6 +1594,14 @@
       if (density === 'titles') {
         li = make('li', 'pres-row');
         li.append(no, tt, sts, pictureCell(id, n), tools || make('span'));
+        if (split) {
+          const on = id === ui.current();
+          li.dataset.id = id;
+          li.dataset.keep = id + ':row';
+          li.tabIndex = on ? 0 : -1;
+          li.classList.toggle('pres-chosen', on);
+          if (on) li.setAttribute('aria-current', 'true');
+        }
       } else {
         li = make('li', 'pres-sl');
         const t = make('p', 'pres-t'), meta = make('div', 'pres-meta');
@@ -1593,7 +1616,8 @@
     }
 
     // ---------- The whole deck ----------
-    let focusKey = null;
+    let focusKey = null, split = false, picked = false;
+    const wantSplit = () => density === 'titles' && deck.ids.length > 0 && el.offsetWidth >= 1600;
     function render() {
       const view = ui.view(), withReview = ui.withReview(), active = ui.root.activeElement;
       const keep = focusKey || (active && list.contains(active) && active.dataset.keep) || null;
@@ -1601,6 +1625,21 @@
       closeGroups();
       places.clear();
       items.clear();
+      // The reader's place goes to the box that scrolls now; the other is left at its top.
+      let top = null;
+      if (wantSplit() !== split) {
+        top = (split ? col : el).scrollTop;
+        split = !split;
+        el.classList.toggle('pres-split', split);
+        pane.hidden = !split;
+        el.scrollTop = col.scrollTop = 0;
+      }
+      // A slide is always chosen: the first one shown, until another is chosen or opened.
+      if (split) {
+        const rows = view.sections.flatMap(s => s.ids);
+        if (!picked || !rows.includes(ui.current())) ui.setCurrent(rows[0]);
+        picked = true;
+      }
       const shown = view.shown, approved = shown.filter(id => F[id].status === 'approved' || (withReview && approvedHere(F[id], id))).length;
       sum.textContent = count(shown.length, 'slide') + (shown.length ? ', ' + approved + ' approved, ' + (shown.length - approved) + ' draft' : '');
       const sections = view.sections.map((s, i) => {
@@ -1627,6 +1666,8 @@
       const box = make('div', density === 'titles' ? 'pres-titles' : null);
       box.append(...sections);
       list.replaceChildren(box);
+      if (top !== null) (split ? col : el).scrollTop = top;
+      drawPane();
       ui.layout();
       if (keep) {
         const back = list.querySelector('[data-keep="' + CSS.escape(keep) + '"]') || list.querySelector('[data-keep="' + CSS.escape(keep.split(':')[0] + ':grip') + '"]');
@@ -1643,6 +1684,7 @@
       const s = stepsOf(deck, id), to = by < 0 ? s.earlier : s.later;
       if (!to) return false;
       focusKey = id + ':grip';
+      if (split) ui.setCurrent(id);
       moveSlide(deck, id, to, by);
       const v = deckView(deck, true);
       ui.say('Slide ' + v.numbers.get(id) + ' of ' + v.shown.length + ', in ' + (collapse(v.sections.find(x => x.ids.includes(id)).name) || 'a section with no name'));
@@ -1720,9 +1762,9 @@
     const cancelKey = e => { if (e.key === 'Escape' && drag) { e.preventDefault(); e.stopPropagation(); endDrag(false); } };
     function edgeScroll() {
       if (!drag) return;
-      const r = el.getBoundingClientRect(), y = drag.cy, edge = 56;
+      const box = split ? col : el, r = box.getBoundingClientRect(), y = drag.cy, edge = 56;
       const by = y < r.top + edge ? -Math.ceil((r.top + edge - y) / 4) : y > r.bottom - edge ? Math.ceil((y - r.bottom + edge) / 4) : 0;
-      if (by) { el.scrollTop += by; follow(); }
+      if (by) { box.scrollTop += by; follow(); }
     }
     // Where the slide would land: beside the slide under the pointer (before or after its middle), or
     // into an empty section. The bar shows it; nothing moves until the drop.
@@ -1773,6 +1815,7 @@
       if (!apply || !t) return;
       if (!ui.withReview()) ui.setWithReview(true);
       focusKey = d.id + ':grip';
+      if (split) ui.setCurrent(d.id);
       if (t.section != null) moveSlide(deck, d.id, deckView(deck, true).kids.find(k => typeof k !== 'string' && k.section === t.section), 1);
       else moveSlide(deck, d.id, t.id, t.after ? 1 : -1);
       const v = deckView(deck, true);
@@ -1781,12 +1824,155 @@
       closeGroups();   // the grip keeps the focus for the arrow keys; its tooltip would open away from the pointer
     }
 
+    // ---------- Split: the chosen row, and the chosen slide beside the list ----------
+    function choose(id, focus) {
+      const was = ui.current();
+      ui.setCurrent(id);
+      items.forEach((li, k) => {
+        const on = k === id;
+        li.classList.toggle('pres-chosen', on);
+        li.tabIndex = on ? 0 : -1;
+        if (on) li.setAttribute('aria-current', 'true'); else li.removeAttribute('aria-current');
+      });
+      if (id !== was) pane.scrollTop = 0;
+      drawPane();
+      const li = items.get(id);
+      if (!focus || !li) return;
+      li.focus({ preventScroll: true });
+      // Only the list scrolls to keep the row in view, never a box around it.
+      const r = li.getBoundingClientRect(), c = col.getBoundingClientRect(), pad = 24;
+      if (r.top - pad < c.top) col.scrollTop -= c.top - r.top + pad;
+      else if (r.bottom + pad > c.bottom) col.scrollTop += r.bottom + pad - c.bottom;
+    }
+    const rowOf = e => (split && !e.target.closest('.pres-tools') ? e.target.closest('.pres-row') : null);
+    list.addEventListener('click', e => { const li = rowOf(e); if (li) choose(li.dataset.id); });
+    list.addEventListener('dblclick', e => { const li = rowOf(e); if (li) ui.show('slide', li.dataset.id); });
+    // The keys act on the row itself; the grip and the other tools keep their own.
+    list.addEventListener('keydown', e => {
+      const li = split && e.target.matches('.pres-row') ? e.target : null, by = { ArrowDown: 1, ArrowUp: -1 }[e.key];
+      if (!li || (!by && e.key !== 'Enter')) return;
+      e.preventDefault();
+      if (!by) { ui.show('slide', li.dataset.id); return; }
+      const rows = [...items.values()], next = rows[rows.indexOf(li) + by];
+      if (next) choose(next.dataset.id, true);
+    });
+
+    function drawPane() {
+      if (!split) return;
+      const id = ui.current(), f = F[id], view = ui.view(), withReview = ui.withReview(), title = f.title || id;
+      const n = withReview ? view.numbers.get(id) : deck.ids.indexOf(id) + 1, cut = withReview && view.removed.has(id);
+      pane.classList.toggle('pres-is-cut', cut);
+      paneNo.textContent = cut ? '' : String(n);
+      paneTitle.textContent = title;
+      hint(paneTitle, title, true);
+      // The row's own statuses; here they are read, not stops for the Tab key.
+      paneSts.replaceChildren(...chipsOf(id, view, withReview).map(c => { c.removeAttribute('tabindex'); return c; }));
+      openSlide.setAttribute('aria-label', 'Open ' + (cut ? 'the cut slide' : 'slide ' + n) + ' in Slide');
+      drawShot();
+      const part = (words, ...body) => { const sec = make('section', 'pres-sl-part'); sec.append(make('h3', null, words), ...body); return sec; };
+      const lines = (texts, none) => (texts.length ? texts.map(t => make('p', null, t)) : [make('p', 'pres-sl-quiet', none)]);
+      const notes = make('div', 'pres-sl-notes pres-pane-notes');
+      if (f.notes) notes.innerHTML = f.notes; else notes.append(make('p', 'pres-sl-quiet', 'No speaker notes on this slide.'));
+      const questions = f.questions.map(q => collapse(q.text)), faults = checked.list().filter(x => x.slide === id);
+      let check;
+      if (faults.length) {
+        check = make('ul', 'pres-sl-faults');
+        faults.forEach(x => {
+          const li = make('li'), lv = make('span', 'pres-lv pres-' + (x.level === 'error' ? 'err' : 'warn'));
+          lv.append(icon(x.level), x.level === 'error' ? 'Error' : 'Warning');
+          li.append(lv, make('span', null, x.message));
+          check.append(li);
+        });
+      } else {
+        check = make('p', 'pres-sl-clean');
+        check.append(icon('ok'), 'Nothing to correct on this slide.');
+      }
+      const held = reviewStore.why(id), what = ui.region('trays').noteWhat;
+      const mine = lines(ui.notes().filter(x => x.id === id).map(x => what(x, view)), 'Nothing in your review on this slide.');
+      if (held) mine.push(make('p', 'pres-sl-quiet', 'Written before ' + (held === 'slide' ? 'this slide changed' : 'the deck\'s order changed') + ', so these notes stay out of the review until you confirm them in Slide.'));
+      const cols = [0, 1, 2].map(() => make('div', 'pres-pane-col'));
+      cols[0].append(part('Notes', notes));
+      cols[1].append(part('Source line', ...lines(f.sources.map(s => collapse(fileText(s))).filter(Boolean), 'No source line on this slide.')),
+        part(questions.length > 1 ? 'Open questions' : 'Open question', ...lines(questions, 'No open question on this slide.')));
+      cols[2].append(part('Check', check), part('In your review', ...mine));
+      paneParts.replaceChildren(...cols);
+    }
+    // A fresh copy of the live slide at the picture's width, so it shows the file as it is now.
+    let shot = null, shotId = null, shotW = 0, marksKey = '';
+    function drawShot() {
+      const id = ui.current(), w = shotBox.getBoundingClientRect().width;
+      if (!w || !F[id]) return;
+      if (shot) shot.remove();
+      shot = ui.picture(id, w);
+      shotId = id;
+      shotW = w;
+      shotBox.prepend(shot);
+      dressShot();
+    }
+    new ResizeObserver(() => { if (split && shotBox.getBoundingClientRect().width !== shotW) drawShot(); }).observe(shotBox);
+    // On the copy, as Slide shows them on the slide: each new text in place with its dashed edge, and
+    // the open questions. Done again after the copy is redrawn, and once its stylesheets have loaded.
+    function dressShot() {
+      const f = F[shotId], copy = shot && shot.isConnected && shot.shadowRoot.querySelector(sel('slide'));
+      if (!copy) return;
+      [...shot.shadowRoot.querySelectorAll('link')].filter(l => !l.sheet).forEach(l => l.addEventListener('load', dressShot, { once: true }));
+      const twin = node => {
+        const path = [];
+        for (let n = node; n && n !== f.el; n = n.parentNode) path.unshift([...n.parentNode.childNodes].indexOf(n));
+        return path.reduce((t, i) => t && t.childNodes[i], copy);
+      };
+      const s = shot.getBoundingClientRect(), list = [];
+      const box = r => {
+        const l = clamp(r.left, s.left, s.right), t = clamp(r.top, s.top, s.bottom);
+        return [l - s.left, t - s.top, clamp(r.right, s.left, s.right) - l, clamp(r.bottom, s.top, s.bottom) - t].map(Math.round);
+      };
+      if (ui.withReview() && !reviewStore.old(shotId)) {
+        const pins = reviewStore.get(shotId).pins, shape = asFile(() => shapeOf(f.el, pins));
+        pins.forEach((p, i) => {
+          const t = shape.targets[i], words = collapse(p.wording), c = t && words && !p.remove && onlyText(t) && twin(t);
+          if (!c) return;
+          if (c.textContent !== words) c.replaceChildren(document.createTextNode(words));
+          list.push(['edge', ...box(c.getBoundingClientRect())]);
+        });
+      }
+      f.questions.forEach((q, i) => {
+        const c = q.el !== f.el && twin(q.el);
+        if (!c || !c.getClientRects().length) return;
+        const r = c.getBoundingClientRect(), y = clamp(r.top + r.height / 2, s.top + 14, s.bottom - 14);
+        const x = r.right + 32 <= s.right ? r.right + 18 : r.left - 32 >= s.left ? r.left - 18 : clamp(r.right - 14, s.left + 14, s.right - 14);
+        list.push(['q', Math.round(x - s.left), Math.round(y - s.top), i]);
+      });
+      const key = shotId + JSON.stringify(list);
+      if (key === marksKey) return;
+      marksKey = key;
+      shotMarks.replaceChildren(...list.map(([kind, x, y, w, h]) => {
+        const m = make('span', 'pres-sl-' + kind);
+        m.style.left = x + 'px';
+        m.style.top = y + 'px';
+        if (kind !== 'q') { m.style.width = w + 'px'; m.style.height = h + 'px'; return m; }
+        const text = collapse(f.questions[w].text);
+        m.tabIndex = 0;
+        m.setAttribute('role', 'img');
+        m.setAttribute('aria-label', 'Open question: ' + text);
+        m.append(icon('question'));
+        hint(m, text);
+        return m;
+      }));
+    }
+
     ui.on('review', () => { if (ui.screen() === 'deck') render(); else dirty = true; });
     ui.on('view', on => { shownAs.set(on ? 'review' : 'file'); if (ui.screen() === 'deck') render(); else dirty = true; });
+    ui.on('check', () => { if (ui.screen() === 'deck') drawPane(); });
+    ui.on('placed', () => { if (split && ui.screen() === 'deck') dressShot(); });
+    // The pane comes and goes with the room the screen has: the window's width, or a tray beside it.
+    new ResizeObserver(() => requestAnimationFrame(() => { if (ui.screen() === 'deck' && el.offsetWidth && wantSplit() !== split) render(); })).observe(el);
     let dirty = true;
     return {
       el, inner, places,
-      enter() { if (dirty) { dirty = false; render(); } },
+      enter(arg, was) {
+        if (was) picked = true;   // another screen may have opened a slide, which is then the one chosen
+        if (dirty || wantSplit() !== split) { dirty = false; render(); } else if (split) choose(ui.current());
+      },
       hash: () => '',
       key(e) {
         if (e.key === 'Escape' && drag) { endDrag(false); return true; }
@@ -2147,7 +2333,7 @@
         share(button, e.key === 'ArrowUp');
       });
     });
-    return { check, review, share, pdf };
+    return { check, review, share, pdf, noteWhat };
   });
 
 
