@@ -393,10 +393,10 @@ textarea.pres-field { height: auto; min-height: 88px; padding: 9px 16px; border-
 .pres-blank { position: absolute; inset: 0; z-index: 5; display: block; background: #000; }
 /* The strip floats over the slide's foot; hidden, it can be neither pressed nor reached with Tab. */
 .pres-strip {
-  position: absolute; z-index: 6; left: 50%; bottom: 24px; display: flex; align-items: center; gap: 12px; padding: 6px; border-radius: 999px; box-shadow: var(--pres-shade);
-  opacity: 0; visibility: hidden; transform: translate(-50%, 6px); transition: opacity .2s ease-out, transform .2s ease-out, visibility 0s .2s;
+  position: absolute; z-index: 6; left: 0; right: 0; bottom: 18px; width: max-content; margin: 0 auto; display: flex; align-items: center; gap: 12px; padding: 6px; border-radius: 999px; box-shadow: var(--pres-shade);
+  opacity: 0; visibility: hidden; transition: opacity .2s ease-out, bottom .2s ease-out, visibility 0s .2s;
 }
-.pres-present.pres-awake .pres-strip { opacity: 1; visibility: visible; transform: translate(-50%, 0); transition: opacity .12s ease-out, transform .12s ease-out; }
+.pres-present.pres-awake .pres-strip { opacity: 1; visibility: visible; bottom: 24px; transition: opacity .12s ease-out, bottom .12s ease-out; }
 .pres-strip-count { min-width: 72px; text-align: center; font-size: 15px; font-variant-numeric: tabular-nums; }
 .pres-typed { position: absolute; z-index: 6; top: 24px; right: 24px; padding: 8px 16px; border-radius: 999px; font-weight: 500; box-shadow: var(--pres-shade); }
 .pres-notice {
