@@ -193,7 +193,7 @@ textarea.pres-field { height: auto; min-height: 88px; padding: 9px 16px; border-
 .pres-cut { padding: 0 11px; background: var(--pres-acc-bg); color: var(--pres-acc-ink); font-weight: 600; }
 /* A fault's level: the word and its shape (a filled square for an error, a triangle for a warning). */
 .pres-lv { display: inline-flex; align-items: center; gap: 6px; flex: none; white-space: nowrap; font-size: 13px; font-weight: 600; }
-.pres-lv .pres-i { width: 14px; height: 14px; }
+.pres-lv .pres-i, .pres-btn .pres-lv .pres-i { width: 14px; height: 14px; color: inherit; }   /* the level's colour, also inside a button */
 .pres-lv.pres-err { color: var(--pres-err); }
 .pres-lv.pres-warn { color: var(--pres-warn); }
 
