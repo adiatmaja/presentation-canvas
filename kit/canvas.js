@@ -2114,34 +2114,600 @@
   // ==========================================================================
   // 9. Slide
   // ==========================================================================
-  // One slide large, with the next and previous a key away.
+  // One slide large in the review's order (cut slides included, so a cut can be looked at and undone),
+  // its notes and the check beside it, two fixed rows of review tools under it, the filmstrip. With
+  // Note on an element, one element is picked and given a note, shown on the slide before it is added.
+  ICON.pick = '<path d="M2.5 5.5v-3h3M10.5 2.5h3v3M13.5 10.5v3h-3M5.5 13.5h-3v-3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><path d="M6.4 6.4 12 8.3l-2.5 1.2-1.2 2.5z" fill="currentColor"/>';
   screen('slide', ui => {
-    const el = make('main', 'pres-screen'), inner = make('div', 'pres-in pres-slide-in'), stage = make('div', 'pres-slide-stage');
+    const { deck, F } = ui;
+    const el = make('main', 'pres-screen pres-sl-screen'), inner = make('div', 'pres-in pres-sl-in');
     el.setAttribute('aria-label', 'Slide');
-    inner.append(stage);
+    const work = make('div', 'pres-sl-work pres-ui'), stage = make('div', 'pres-sl-stage');
+    const marks = make('div', 'pres-sl-marks'), strike = make('span', 'pres-sl-x'), catcher = make('div', 'pres-sl-catch');
+    strike.setAttribute('aria-hidden', 'true');
+    catcher.setAttribute('role', 'application');
+    catcher.hidden = true;
+    stage.append(strike, marks, catcher);
+    const film = make('nav', 'pres-sl-film');
+    film.setAttribute('aria-label', 'Slides');
+    const side = make('aside', 'pres-sl-side pres-ui pres-raised'), head = make('header', 'pres-sl-head'), parts = make('div', 'pres-sl-body');
+    side.setAttribute('aria-label', 'Notes and the check');
+    side.append(head, parts);
+
+    // ---------- The two rows under the slide: one grid, so the kinds of note take a row of their own when narrow ----------
+    const tools = make('div', 'pres-sl-tools');
+    const approve = pill('Approve', { icon: 'check' }), noteTool = pill('Note on an element', { icon: 'pick' });
+    noteTool.setAttribute('aria-pressed', 'false');
+    const kinds = tabs('Kind of note', [['comment', 'Comment'], ['wording', 'New text'], ['remove', 'Remove'], ['move', 'Move']], 'comment', v => { kind = v; noteChanged(true); });
+    kinds.el.classList.add('pres-sl-kinds');
+    const row = make('div', 'pres-sl-row'), label = make('label', 'pres-sl-label'), say = make('p', 'pres-sl-say');
+    const field = make('input', 'pres-field'), noteField = make('input', 'pres-field');
+    field.type = noteField.type = 'text';
+    field.id = 'pres-sl-say';
+    field.placeholder = 'What should change on this slide?';
+    noteField.id = 'pres-sl-note';
+    const earlier = iconButton('Move the element earlier', 'left', () => moveStep(-1)), later = iconButton('Move the element later', 'right', () => moveStep(1));
+    const moveGroup = tipGroup('Move the element', [earlier, later]);
+    const add = pill('Add to review'), cancel = pill('Cancel', { click: () => leaveTool(true) });
+    row.append(label, field, noteField, moveGroup, say, add, cancel);
+    tools.append(approve, noteTool, kinds.el, row);
+    work.append(stage, tools, film);
+    inner.append(work, side);
     el.append(inner);
     const places = new Map();
-    function enter(id) {
-      const shown = ui.view().shown;
-      if (!ui.F[id]) id = ui.current() && shown.includes(ui.current()) ? ui.current() : shown[0];
+
+    // ---------- The deck in the review's order; the slide's name in words ----------
+    const review = () => deckView(deck, true);
+    const orderOf = v => v.sections.flatMap((s, si) => s.ids.map(id => ({ id, s: si })));
+    const NAMES = [['title', 'the title'], ['exhibit', 'the exhibit'], ['source', 'the source line']];
+    const cap = s => s.replace(/^the /, 'The ');   // a tag name keeps its case
+    function nameOf(node) {
+      const known = NAMES.find(([a]) => node.hasAttribute(P + a));
+      if (known) return known[1];
+      const q = quoteOf(node);
+      return node.localName + (q ? ' “' + q + '”' : '');
+    }
+    const pinName = (pin, slideEl) => { const t = slideEl && pinTarget(pin, slideEl); return t ? nameOf(t) : pin.tag + (pin.quote ? ' “' + pin.quote + '”' : ''); };
+    const sectionName = (v, si) => collapse(v.sections[si] ? v.sections[si].name : '') || 'A section with no name';
+    // A write from this screen: the deck turns to the review first, so its result shows (as in Deck).
+    function act(write) {
+      if (!ui.withReview()) ui.setWithReview(true);
+      write();
+    }
+
+    // ---------- The review's new texts, removals and moves, shown in place on the slide shown ----------
+    // The slide's own nodes are kept in previews and put back on leaving, on stepping and before print,
+    // so the markup returns exactly as the file has it. Only what differs is touched.
+    let showing = false, printing = false;
+    function wantedPreviews() {
+      const want = new Map(), id = ui.current();
+      if (!showing || printing || !id || !F[id] || reviewStore.old(id) || (!ui.withReview() && mode !== 'note')) return want;
+      const pins = mode === 'note' ? draftPins() : reviewStore.get(id).pins, shape = shapeOf(F[id].el, pins);
+      pins.forEach((p, i) => {
+        const t = shape.targets[i], words = collapse(p.wording);
+        if (t && words && !p.remove && onlyText(t)) want.set(t, words);
+      });
+      shape.orders.forEach(({ order }, parent) => {
+        let i = 0;
+        want.set(parent, (previews.get(parent) || [...parent.childNodes])
+          .map(n => (n.nodeType === Node.ELEMENT_NODE ? order[i++] : n)).filter(n => !shape.removed.has(n)));
+      });
+      return want;
+    }
+    function showPreviews() {
+      const want = wantedPreviews(), scrolls = [];
+      [...previews.keys()].forEach(node => {
+        if (want.has(node)) return;
+        scrolls.push(...scrollsIn(node));
+        node.replaceChildren(...previews.get(node));
+        previews.delete(node);
+      });
+      want.forEach((show, node) => {
+        if (!previews.has(node)) previews.set(node, [...node.childNodes]);
+        if (typeof show === 'string') { if (node.textContent !== show) node.replaceChildren(document.createTextNode(show)); }
+        else if (show.length !== node.childNodes.length || show.some((n, i) => n !== node.childNodes[i])) { scrolls.push(...scrollsIn(node)); node.replaceChildren(...show); }
+      });
+      putScrolls(scrolls);
+    }
+    window.addEventListener('beforeprint', () => { printing = true; showPreviews(); });
+    window.addEventListener('afterprint', () => { printing = false; showPreviews(); });
+
+    // ---------- Marks over the slide: open questions, the dashed edge of a change, the ring of a pick ----------
+    let marksKey = '';
+    function drawMarks() {
+      const id = ui.current(), s = stage.getBoundingClientRect(), list = [];
+      if (showing && id && F[id] && s.width) {
+        const f = F[id], box = r => {
+          const l = clamp(r.left, s.left, s.right), t = clamp(r.top, s.top, s.bottom);
+          return [l - s.left, t - s.top, clamp(r.right, s.left, s.right) - l, clamp(r.bottom, s.top, s.bottom) - t].map(Math.round);
+        };
+        const shown = n => n && n.isConnected && f.el.contains(n) && n.getClientRects().length;
+        const target = mode === 'note' ? picked : mode === 'pick' ? hovered : null;
+        if (!reviewStore.old(id) && (ui.withReview() || mode === 'note')) {
+          const pins = mode === 'note' ? draftPins() : reviewStore.get(id).pins, shape = shapeOf(f.el, pins);
+          pins.forEach((p, i) => {
+            const t = shape.targets[i];
+            if (!shown(t) || t === target || p.remove) return;
+            if ((collapse(p.wording) && onlyText(t)) || movedTo(t, shape)) list.push(['edge', ...box(t.getBoundingClientRect())]);
+          });
+        }
+        if (shown(target)) list.push(['ring', ...box(target.getBoundingClientRect())]);
+        f.questions.forEach((q, i) => {
+          if (q.el === f.el || !shown(q.el)) return;
+          const r = q.el.getBoundingClientRect(), y = clamp(r.top + r.height / 2, s.top + 14, s.bottom - 14);
+          const x = r.right + 32 <= s.right ? r.right + 18 : r.left - 32 >= s.left ? r.left - 18 : clamp(r.right - 14, s.left + 14, s.right - 14);
+          list.push(['q', Math.round(x - s.left), Math.round(y - s.top), i]);
+        });
+      }
+      const key = JSON.stringify(list);
+      if (key === marksKey) return;
+      marksKey = key;
+      const had = ui.root.activeElement, focusedQ = had && marks.contains(had) ? had.dataset.q : null;
+      marks.replaceChildren(...list.map(([kind, x, y, w, h]) => {
+        const m = make('span', 'pres-sl-' + kind);
+        m.style.left = x + 'px';
+        m.style.top = y + 'px';
+        if (kind !== 'q') { m.style.width = w + 'px'; m.style.height = h + 'px'; return m; }
+        const text = collapse(F[id].questions[w].text);
+        m.tabIndex = 0;
+        m.dataset.q = String(w);
+        m.setAttribute('role', 'img');
+        m.setAttribute('aria-label', 'Open question: ' + text);
+        m.append(icon('question'));
+        hint(m, text);
+        return m;
+      }));
+      const back = focusedQ != null && marks.querySelector('[data-q="' + focusedQ + '"]');
+      if (back) back.focus({ preventScroll: true });
+    }
+
+    // ---------- Note on an element: pick, then write one kind of note; nothing is stored until Add ----------
+    let mode = 'off', hovered = null, picked = null, kind = 'comment', basePins = [], movedPins = [], at = -1, ownText = '';
+    const typed = { comment: '', wording: '' };
+    const clonePins = pins => pins.map(p => ({ ...p }));
+    // The slide's pins as they would be stored: the stored ones, with this element's pin given the kind chosen.
+    function draftPins() {
+      const list = clonePins(kind === 'move' ? movedPins : basePins), p = list[at];
+      if (!p) return list;
+      if (kind === 'comment') p.comment = typed.comment;
+      if (kind === 'wording' && onlyText(picked)) p.wording = ownText && collapse(typed.wording) === ownText ? '' : typed.wording;
+      if (kind === 'remove') p.remove = true;
+      return list;
+    }
+    const sameAsStored = () => JSON.stringify(keptPins(draftPins())) === JSON.stringify(reviewStore.get(ui.current()).pins);
+    // The innermost element of the slide under a point (an svg counts as a whole); null on its ground.
+    const outermost = (node, slideEl) => {
+      for (let s = node.closest('svg'); s && slideEl.contains(s); s = s.parentElement && s.parentElement.closest('svg')) node = s;
+      return node;
+    };
+    function elementAt(x, y) {
+      const slideEl = F[ui.current()].el;
+      for (const node of document.elementsFromPoint(x, y)) {
+        if (node === slideEl) return null;
+        if (slideEl.contains(node)) return outermost(node, slideEl);
+      }
+      return null;
+    }
+    // What the arrow keys step through: every element of the slide shown now, in document order.
+    function pickable() {
+      const slideEl = F[ui.current()].el, s = stage.getBoundingClientRect();
+      return [...slideEl.querySelectorAll('*')].filter(node => {
+        if (outermost(node, slideEl) !== node || !node.getClientRects().length) return false;
+        const r = node.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
+        return r.width > 0 && r.height > 0 && x >= s.left && x <= s.right && y >= s.top && y <= s.bottom && getComputedStyle(node).visibility === 'visible';
+      });
+    }
+    function startTool() {
+      const id = ui.current();
+      if (!id || reviewStore.old(id) || review().removed.has(id)) return;
+      mode = 'pick';
+      hovered = picked = null;
+      catcher.hidden = false;
+      catcher.tabIndex = 0;
+      catcher.setAttribute('aria-label', 'Choose an element of the slide. The arrow keys step through them, Enter picks, Escape stops.');
+      syncRows();
+      drawMarks();
+      catcher.focus({ preventScroll: true });
+    }
+    // focus: the tool button takes the focus back (the owner left the tool, rather than stepping away).
+    function leaveTool(focus) {
+      if (mode === 'off') return;
+      mode = 'off';
+      hovered = picked = null;
+      catcher.hidden = true;
+      syncRows();
+      showPreviews();
+      drawMarks();
+      if (focus) noteTool.focus({ preventScroll: true });
+    }
+    function pick(node) {
+      const id = ui.current(), slideEl = F[id].el, selector = selectorFor(node, slideEl);
+      if (!selector) {   // only in a deck whose ids repeat, which the check reports
+        mode = 'pick';
+        syncRows('That element cannot be told apart from another one (an id is used twice), so it takes no note.');
+        return;
+      }
+      basePins = clonePins(reviewStore.get(id).pins);
+      at = basePins.findIndex(p => p.selector === selector || pinTarget(p, slideEl) === node);   // one note per element, however it was named
+      if (at < 0) { basePins.push({ selector, tag: node.localName, quote: quoteOf(node), comment: '', wording: '' }); at = basePins.length - 1; }
+      movedPins = clonePins(basePins);
+      ownText = onlyText(node) ? collapse(fileText(node)) : '';
+      typed.comment = basePins[at].comment;
+      typed.wording = collapse(basePins[at].wording) || ownText;
+      mode = 'note';
+      picked = node;
+      hovered = null;
+      kind = 'comment';
+      kinds.set('comment');
+      ui.say('Picked ' + nameOf(node));
+      noteChanged(false);
+      noteField.focus({ preventScroll: true });
+    }
+    // The element goes beside a sibling. Every placed element of the parent is given its slot in the
+    // new order; a place the order keeps without is dropped, so moves that cancel leave none.
+    function moveBy(pins, p, kids, order, by, step) {
+      if (!by) return;
+      const next = order.filter(k => k !== picked);
+      next.splice(next.indexOf(by) + (step > 0 ? 1 : 0), 0, picked);
+      const slideEl = F[ui.current()].el, targets = pins.map(q => pinTarget(q, slideEl));
+      const mine = pins.map((q, j) => [q, targets[j]]).filter(([, k]) => k && kids.includes(k));
+      mine.forEach(([q, k]) => { if (q === p || placeIn(q) != null) q.place = next.indexOf(k); });
+      const placesNow = () => new Map(mine.filter(([q]) => placeIn(q) != null).map(([q, k]) => [k, q.place]));
+      mine.forEach(([q]) => {
+        if (placeIn(q) == null) return;
+        const keep = q.place;
+        delete q.place;
+        if (finalOrder(kids, placesNow()).some((k, j) => k !== next[j])) q.place = keep;
+      });
+    }
+    // The siblings the element can step past: the ones shown on the slide now, in the draft's order.
+    function moveSteps() {
+      const shape = shapeOf(F[ui.current()].el, movedPins), parent = fileParent(picked);
+      const o = shape.orders.get(parent), kids = elementsOf(parent), order = o ? o.order : kids;
+      const steps = order.filter(k => k === picked || (!shape.removed.has(k) && k.getClientRects().length > 0));
+      return { shape, kids, order, steps, i: steps.indexOf(picked) };
+    }
+    function moveStep(step) {
+      if (mode !== 'note' || kind !== 'move') return;
+      const m = moveSteps();
+      moveBy(movedPins, movedPins[at], m.kids, m.order, m.steps[m.i + step], step);
+      noteChanged(false);
+      const b = step < 0 ? earlier : later;
+      if (b.disabled) (step < 0 ? later : earlier).focus({ preventScroll: true });
+    }
+    function noteChanged(focus) {
+      syncRows();
+      showPreviews();
+      drawMarks();
+      if (!focus) return;
+      const to = kind === 'move' ? (earlier.disabled ? later : earlier) : !noteField.hidden ? noteField : null;
+      if (to && !to.disabled) to.focus({ preventScroll: true });
+    }
+    function addNote() {
+      const id = ui.current();
+      if (mode === 'note') {
+        if (sameAsStored()) return;
+        const pins = draftPins();
+        leaveTool(true);
+        act(() => reviewStore.set(id, { pins }));
+        ui.say('Note added to the review');
+        return;
+      }
+      if (mode !== 'off' || !field.value.trim()) return;
+      const had = reviewStore.get(id).comment, text = field.value;
+      field.value = '';
+      act(() => reviewStore.set(id, { comment: had.trim() ? had + '\n' + text : text }));
+      ui.say('Comment added to the review');
+    }
+
+    catcher.addEventListener('pointermove', e => { if (mode === 'pick') { hovered = elementAt(e.clientX, e.clientY); drawMarks(); } });
+    catcher.addEventListener('pointerleave', () => { if (mode === 'pick') { hovered = null; drawMarks(); } });
+    catcher.addEventListener('click', e => { const node = elementAt(e.clientX, e.clientY); if (node) pick(node); });
+    catcher.addEventListener('keydown', e => {
+      const step = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key];
+      if (step) {
+        const list = pickable(), now = mode === 'note' ? picked : hovered, i = list.indexOf(now);
+        const next = list[i < 0 ? (step > 0 ? 0 : list.length - 1) : (i + step + list.length) % list.length];
+        if (next) { if (mode === 'note') leaveToPick(); hovered = next; drawMarks(); ui.say(cap(nameOf(next))); }
+      } else if (e.key === 'Enter' || e.key === ' ') { if (hovered) pick(hovered); }
+      else if (e.key === 'Escape') leaveTool(true);
+      else return;
+      e.preventDefault();
+      e.stopPropagation();
+    });
+    // The arrow keys on the slide while a note is being written go back to choosing an element.
+    function leaveToPick() { mode = 'pick'; picked = null; syncRows(); showPreviews(); }
+    noteTool.addEventListener('click', () => (mode === 'off' ? startTool() : leaveTool(true)));
+    approve.addEventListener('click', () => {
+      const id = ui.current();
+      if (id) act(() => reviewStore.set(id, { approved: !reviewStore.get(id).approved }));
+    });
+    add.addEventListener('click', addNote);
+    field.addEventListener('input', syncRows);
+    noteField.addEventListener('input', () => {
+      if (kind === 'comment') typed.comment = noteField.value; else typed.wording = noteField.value;
+      noteChanged(false);
+    });
+    [field, noteField].forEach(f => f.addEventListener('keydown', e => { if (e.key === 'Enter' && !add.disabled) { e.preventDefault(); addNote(); } }));
+    tools.addEventListener('keydown', e => { if (e.key === 'Escape' && mode !== 'off') { e.stopPropagation(); leaveTool(true); } });
+
+    // ---------- The rows follow the tool and the review; each keeps its place whatever it holds ----------
+    function syncRows(message) {
+      const id = ui.current(), entry = id ? reviewStore.get(id) : null, held = !!(id && reviewStore.old(id));
+      const cut = !!(id && review().removed.has(id)), inFile = !!(id && F[id].status === 'approved');
+      approve.setAttribute('aria-pressed', String(!!id && (inFile || (entry.approved && !cut))));
+      approve.disabled = !id || held || cut || (inFile && !entry.approved);
+      noteTool.setAttribute('aria-pressed', String(mode !== 'off'));
+      noteTool.disabled = !id || held || cut;
+      kinds.el.hidden = mode !== 'note';
+      const note = mode === 'note', name = picked ? cap(nameOf(picked)) : '';
+      const words = { comment: 'comment', wording: 'new text', remove: 'remove', move: 'move' };
+      label.textContent = mode === 'off' ? 'Comment for the agent' : note ? name + ', ' + words[kind] : 'Note on an element';
+      label.htmlFor = mode === 'off' ? field.id : note ? noteField.id : '';
+      hint(label, label.textContent, true);
+      field.hidden = mode !== 'off';
+      field.disabled = held;
+      const textKind = note && (kind === 'comment' || (kind === 'wording' && !!ownText));
+      noteField.hidden = !textKind;
+      if (textKind) {
+        const value = kind === 'comment' ? typed.comment : typed.wording;
+        if (noteField.value !== value) noteField.value = value;
+        noteField.placeholder = kind === 'comment' ? 'What should change here?' : 'The new text';
+      }
+      moveGroup.hidden = !(note && kind === 'move');
+      let line = '';
+      if (mode === 'pick') line = message || 'Click an element on the slide, or step with the arrow keys and press Enter.';
+      else if (note && kind === 'wording' && !ownText) line = 'This element holds more than text, so it takes no new text here.';
+      else if (note && kind === 'remove') line = 'The slide shows it removed until you add the note or cancel.';
+      else if (note && kind === 'move') {
+        const m = moveSteps(), to = placeIn(draftPins()[at]) != null && movedTo(picked, shapeOf(F[id].el, movedPins));
+        earlier.disabled = !m.steps[m.i - 1];
+        later.disabled = !m.steps[m.i + 1];
+        line = to ? 'Now ' + to.side + ' ' + nameOf(to.el) : m.steps.length > 1 ? 'Not moved yet' : 'No sibling to move past';
+      } else if (mode === 'off' && held) line = '';
+      say.hidden = !line;
+      say.textContent = line;
+      hint(say, line, true);
+      add.disabled = held || (mode === 'off' ? !field.value.trim() : mode === 'pick' || sameAsStored());
+      cancel.hidden = mode === 'off';
+    }
+
+    // ---------- The column: the position, the notes, the source line, the questions, the check, the review ----------
+    function chipsOf(id, v) {
+      const f = F[id], held = reviewStore.why(id), out = [];
+      if (v.removed.has(id)) out.push(chip('cut', 'Cut', 'cut'));
+      else {
+        const mine = approvedHere(f, id);
+        out.push(f.status === 'approved' || mine ? chip('ok', mine ? 'Approved by you' : 'Approved', 'check') : chip('draft', 'Draft', 'dot'));
+      }
+      if (f.questions.length) {
+        const q = chip('q', count(f.questions.length, 'open question'), 'question');
+        q.tabIndex = 0;
+        hint(q, f.questions.map(x => collapse(x.text)).join(' / '));
+        out.push(q);
+      }
+      if (held) {
+        const w = chip('warn', 'Notes held back', 'warning');
+        w.tabIndex = 0;
+        hint(w, 'Your notes on this slide were written before the ' + (held === 'slide' ? 'slide changed' : 'deck\'s order changed') + '. They are not in the review until you confirm them.');
+        out.push(w);
+      }
+      return out;
+    }
+    const prev = iconButton('Previous slide', 'left', () => go(-1), 'Previous slide (Left arrow)');
+    const next = iconButton('Next slide', 'right', () => go(1), 'Next slide (Right arrow)');
+    const stepGroup = tipGroup('Step through the slides', [prev, next], true);
+    const number = make('span', 'pres-no'), position = make('span', 'pres-sl-pos'), sts = make('span', 'pres-sts');
+    const lines = make('p');
+    lines.append(position, sts);
+    head.append(number, lines, stepGroup);
+    function part(title, glyph) {
+      const sec = make('section', 'pres-sl-part'), h = make('h3');
+      if (glyph) h.append(icon(glyph));
+      h.append(title);
+      sec.append(h);
+      parts.append(sec);
+      return sec;
+    }
+    function noteWords(n, v, slideEl, shape) {
+      if (n.kind === 'cut') return 'Cut from the deck';
+      if (n.kind === 'approval') return 'Approved';
+      if (n.kind === 'comment') return 'Comment: ' + n.text;
+      if (n.kind === 'move') {
+        const to = n.to;
+        return !to ? 'Moved' : to.id ? 'Moved ' + to.side + ' “' + (F[to.id].title || to.id) + '”' : 'Moved into “' + sectionName(v, to.section) + '”';
+      }
+      const p = n.pin, bits = [], t = shape && shape.targets[n.index];
+      if (p.remove) bits.push('remove');
+      else {
+        const to = t && placeIn(p) != null && movedTo(t, shape);
+        if (to) bits.push('move ' + to.side + ' ' + nameOf(to.el));
+        if (collapse(p.wording)) bits.push('new text: ' + collapse(p.wording));
+      }
+      if (collapse(p.comment)) bits.push('comment: ' + collapse(p.comment));
+      const who = pinName(p, slideEl);
+      return (who.startsWith('the ') ? who.charAt(4).toUpperCase() + who.slice(5) : who) + ', ' + (bits.join('; ') || 'note');
+    }
+    function undoNote(n) {
+      const id = n.id;
+      act(() => {
+        if (n.kind === 'cut') reviewStore.set(id, { remove: false });
+        else if (n.kind === 'approval') reviewStore.set(id, { approved: false });
+        else if (n.kind === 'comment') reviewStore.set(id, { comment: '' });
+        else if (n.kind === 'move') reviewStore.set(id, { place: null });
+        else reviewStore.set(id, { pins: reviewStore.get(id).pins.filter((p, i) => i !== n.index) });
+      });
+    }
+    function renderSide() {
+      const id = ui.current(), v = review(), had = ui.root.activeElement;
+      const keep = had && side.contains(had) && had.dataset.keep ? had.dataset.keep : null;
+      parts.replaceChildren();
+      if (!id) {
+        number.textContent = '';
+        position.textContent = 'This page has no slide yet.';
+        sts.replaceChildren();
+        prev.disabled = next.disabled = true;
+        return;
+      }
+      const f = F[id], order = orderOf(v), i = order.findIndex(o => o.id === id), n = v.numbers.get(id);
+      number.textContent = n ? String(n) : '';
+      position.textContent = sectionName(v, order[i] ? order[i].s : 0) + (n ? ', slide ' + n + ' of ' + v.shown.length : ', cut from the deck');
+      sts.replaceChildren(...chipsOf(id, v));
+      prev.disabled = i <= 0;
+      next.disabled = i < 0 || i >= order.length - 1;
+
+      const notes = part('Notes'), body = make('div', 'pres-sl-notes');
+      if (f.notes) body.innerHTML = f.notes; else body.append(make('p', 'pres-sl-quiet', 'No speaker notes on this slide.'));
+      notes.append(body);
+      const sources = f.sources.map(s => collapse(fileText(s))).filter(Boolean);
+      if (sources.length) part('Source line').append(...sources.map(t => make('p', null, t)));
+      const on = node => node === f.el ? 'the slide' : NAMES.some(([n]) => node.hasAttribute(P + n)) || !quoteOf(node) ? nameOf(node) : '“' + quoteOf(node) + '”';
+      f.questions.forEach(q => part('Open question, on ' + on(q.el), 'question').append(make('p', null, collapse(q.text))));
+      const faults = checked.list().filter(x => x.slide === id), check = part('Check');
+      if (faults.length) {
+        const list = make('ul', 'pres-sl-faults');
+        faults.forEach(x => {
+          const li = make('li'), lv = make('span', 'pres-lv pres-' + (x.level === 'error' ? 'err' : 'warn'));
+          lv.append(icon(x.level), x.level === 'error' ? 'Error' : 'Warning');
+          li.append(lv, make('span', null, x.message));
+          list.append(li);
+        });
+        check.append(list);
+      } else {
+        const clean = make('p', 'pres-sl-clean');
+        clean.append(icon('ok'), 'Nothing to correct on this slide.');
+        check.append(clean);
+      }
+
+      const mine = part('In your review'), held = reviewStore.why(id), list = ui.notes().filter(x => x.id === id);
+      const slideEl = f.el, pins = reviewStore.get(id).pins, shape = asFile(() => shapeOf(slideEl, pins));
+      if (!list.length) mine.append(make('p', 'pres-sl-quiet', 'No note on this slide yet. Approve it, note an element or comment for the agent under the slide.'));
+      list.forEach((x, k) => {
+        const line = make('div', 'pres-sl-mine');
+        line.append(make('p', null, noteWords(x, v, slideEl, shape)));
+        if (!held) {
+          const undo = iconButton('Undo this note: ' + noteWords(x, v, slideEl, shape), 'undo', () => undoNote(x), 'Undo this note');
+          undo.dataset.keep = 'undo:' + k;
+          line.append(tipGroup('Note', [undo]));
+        }
+        mine.append(line);
+      });
+      if (held) {
+        const box = make('div', 'pres-sl-held'), btns = make('div', 'pres-sl-btns');
+        box.append(make('p', null, 'Written before ' + (held === 'slide' ? 'this slide changed' : 'the deck\'s order changed') + ', so these notes stay out of the review until you confirm them.'));
+        const still = pill('Still applies', { click: () => reviewStore.set(id, {}) }), clear = pill('Clear', { click: () => reviewStore.set(id, { comment: '', approved: false, pins: [], remove: false, place: null }) });
+        still.dataset.keep = 'still';
+        clear.dataset.keep = 'clear';
+        btns.append(still, clear);
+        box.append(btns);
+        mine.append(box);
+      }
+      if (keep) {
+        const back = side.querySelector('[data-keep="' + keep + '"]') || [...side.querySelectorAll('[data-keep^="undo:"]')].pop();
+        (back || (mode === 'off' ? noteTool : catcher)).focus({ preventScroll: true });
+      }
+    }
+
+    // ---------- The filmstrip: the slides that fit around the current one, sections as gaps ----------
+    const THUMB = 64, GAP = 8, SECTION_GAP = 24;
+    let filmKey = '';
+    function drawFilm() {
+      const id = ui.current(), v = review(), order = orderOf(v), room = film.clientWidth, i = order.findIndex(o => o.id === id);
+      if (!room || i < 0) { if (filmKey) { film.replaceChildren(); filmKey = ''; } return; }
+      const width = (a, b) => { let w = 0; for (let k = a; k <= b; k++) w += THUMB + (k > a ? (order[k].s !== order[k - 1].s ? SECTION_GAP : GAP) : 0); return w; };
+      let a = i, b = i, right = true;
+      for (;;) {
+        const canR = b + 1 < order.length && width(a, b + 1) <= room, canL = a > 0 && width(a - 1, b) <= room;
+        if (!canR && !canL) break;
+        if ((right && canR) || !canL) b++; else a--;
+        right = !right;
+      }
+      const shown = order.slice(a, b + 1), key = id + '|' + shown.map(o => o.id + ':' + o.s + ':' + (v.numbers.get(o.id) || 'x')).join(',');
+      if (key === filmKey) return;
+      filmKey = key;
+      const focused = film.contains(ui.root.activeElement);
+      const groups = [];
+      shown.forEach((o, k) => {
+        if (!k || o.s !== shown[k - 1].s) groups.push(make('ol'));
+        const n = v.numbers.get(o.id), title = F[o.id].title || o.id, li = make('li', n ? null : 'pres-is-cut'), btn = make('button', 'pres-sl-fb');
+        btn.type = 'button';
+        btn.setAttribute('aria-label', (n ? 'Slide ' + n : 'Cut') + ': ' + title);
+        hint(btn, (n ? n + '. ' : 'Cut: ') + title);
+        const no = make('span', 'pres-sl-fn');
+        if (n) no.textContent = String(n); else no.append(icon('cut'));
+        btn.append(ui.picture(o.id, THUMB), no);
+        btn.addEventListener('click', () => go(o.id));
+        if (o.id === id) { li.classList.add('pres-on'); btn.setAttribute('aria-current', 'true'); }
+        li.append(btn);
+        groups[groups.length - 1].append(li);
+      });
+      film.replaceChildren(...groups);
+      if (focused) { const cur = film.querySelector('[aria-current]'); if (cur) cur.focus({ preventScroll: true }); }
+    }
+
+    // ---------- Showing a slide, stepping, and keeping it all current ----------
+    function refresh() {
+      if (ui.screen() !== 'slide') return;
+      showPreviews();
+      strike.hidden = !(ui.current() && review().removed.has(ui.current()));
+      renderSide();
+      syncRows();
+      drawFilm();
+      drawMarks();
+    }
+    // The page's address names the slide's id, so the browser scrolls the screen to the slide on
+    // load; the screen opens at its top instead, where the stage keeps its margin.
+    const toTop = () => { if (ui.screen() === 'slide') el.scrollTop = 0; };
+    window.addEventListener('load', () => requestAnimationFrame(toTop));
+    function enter(arg, was) {
+      if (was !== 'slide') requestAnimationFrame(toTop);
+      const order = orderOf(review()).map(o => o.id);
+      const id = F[arg] ? arg : ui.current() && F[ui.current()] ? ui.current() : order[0];
+      if (id !== ui.current()) leaveTool(false);
+      showing = true;
       places.clear();
-      if (!id) return;
-      ui.setCurrent(id);
-      places.set(id, stage);
+      if (id) { ui.setCurrent(id); places.set(id, stage); }
+      field.value = '';
+      refresh();
       ui.layout();
+    }
+    // by: a step through the review's order (-1 or 1), or the id of the slide to show.
+    function go(by) {
+      const order = orderOf(review()).map(o => o.id), i = order.indexOf(ui.current());
+      const id = typeof by === 'string' ? by : order[i + by];
+      if (!id || id === ui.current()) return;
+      leaveTool(false);
+      enter(id, 'slide');
       ui.rehash();
     }
-    ui.on('review', () => { if (ui.screen() === 'slide') enter(ui.current()); });
-    ui.on('view', () => { if (ui.screen() === 'slide') enter(ui.current()); });
+    ui.on('review', () => {
+      // A note being written survives a change that leaves this slide's stored pins as they were.
+      if (mode === 'note' && JSON.stringify(reviewStore.get(ui.current()).pins) !== JSON.stringify(keptPins(basePins))) leaveTool(false);
+      refresh();
+    });
+    ui.on('view', refresh);
+    ui.on('check', () => { if (ui.screen() === 'slide') renderSide(); });
+    ui.on('placed', () => { if (ui.screen() === 'slide') { drawFilm(); drawMarks(); } });
     return {
       el, inner, places, enter,
+      leave() {
+        leaveTool(false);
+        showing = false;
+        showPreviews();
+        drawMarks();
+      },
       hash: () => (ui.current() ? '#' + ui.current() : ''),
       key(e) {
-        const shown = ui.view().shown, i = shown.indexOf(ui.current());
-        const by = { ArrowRight: 1, ArrowDown: 1, PageDown: 1, ArrowLeft: -1, ArrowUp: -1, PageUp: -1 }[e.key];
+        if (mode !== 'off') {
+          if (e.key === 'Escape') { leaveTool(true); return true; }
+          return false;
+        }
         if (e.key === 'Escape') { ui.show('deck'); return true; }
-        if (!by || i < 0 || !shown[i + by]) return false;
-        enter(shown[i + by]);
+        const order = orderOf(review()).map(o => o.id);
+        if (e.key === 'Home' || e.key === 'End') { go(order[e.key === 'Home' ? 0 : order.length - 1]); return true; }
+        const by = { ArrowRight: 1, ArrowDown: 1, PageDown: 1, ArrowLeft: -1, ArrowUp: -1, PageUp: -1 }[e.key];
+        if (!by) return false;
+        go(by);
         return true;
       },
     };

@@ -428,8 +428,94 @@ textarea.pres-field { height: auto; min-height: 88px; padding: 9px 16px; border-
 /* ========================================================================== */
 /* F. Slide */
 /* ========================================================================== */
-.pres-slide-in { display: flex; flex-direction: column; align-items: center; padding: 24px 32px; }
-.pres-slide-stage { position: relative; width: min(100%, calc((100vh - 64px - 48px) * 16 / 9)); aspect-ratio: 16 / 9; }
+/* The slide as large as the screen's height allows under two rows of tools and the filmstrip (244 px:
+   the margins, the rows and the strip); its column beside it, or under it when the screen is narrow. */
+.pres-sl-screen { container-type: size; }
+.pres-sl-in { display: grid; grid-template-columns: minmax(0, 1fr) 400px; align-items: start; }
+.pres-sl-work { --pres-sl-w: min(100%, calc((100cqh - 244px) * 16 / 9)); display: flex; flex-direction: column; align-items: center; min-width: 0; padding: 24px 32px; }
+.pres-sl-work > * { flex: none; width: var(--pres-sl-w); }
+.pres-sl-stage { position: relative; aspect-ratio: 16 / 9; }
+/* Two rows of one height whatever they hold, so picking an element moves nothing. */
+.pres-sl-tools { display: grid; grid-template-columns: auto auto minmax(0, 1fr); grid-template-rows: var(--pres-h) var(--pres-h); gap: 12px; margin-top: 24px; }
+.pres-sl-kinds { justify-self: start; }
+.pres-sl-row { grid-column: 1 / -1; display: flex; align-items: center; gap: 12px; min-width: 0; }
+/* One label width for every second row, so the field starts at one x whichever row shows. */
+.pres-sl-label { flex: none; width: 172px; margin-right: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; font-weight: 500; color: var(--pres-ink-2); }
+.pres-sl-row > .pres-field, .pres-sl-say { flex: 1; min-width: 0; }
+.pres-sl-say { margin: 0 4px 0 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; color: var(--pres-ink-2); }
+.pres-sl-row > .pres-tg + .pres-sl-say { margin-left: 4px; }
+.pres-sl-film { display: flex; gap: 24px; margin-top: 24px; height: 64px; }
+.pres-sl-film ol { display: flex; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.pres-sl-fb { appearance: none; display: grid; justify-items: center; gap: 6px; width: 64px; margin: 0; padding: 0; border: 0; background: none; cursor: pointer; font: inherit; font-size: 13px; line-height: 22px; color: var(--pres-ink-2); font-variant-numeric: tabular-nums; }
+.pres-sl-fb .pres-picture { border-radius: 3px; }
+.pres-sl-fb:hover { color: var(--pres-ink); }
+.pres-sl-fn { display: flex; align-items: center; height: 22px; }
+.pres-on > .pres-sl-fb { color: var(--pres-ink); font-weight: 600; }
+.pres-on > .pres-sl-fb .pres-picture { box-shadow: 0 0 0 2px var(--pres-area), 0 0 0 4px var(--pres-ink); }
+.pres-is-cut > .pres-sl-fb .pres-picture { opacity: .4; }
+.pres-is-cut > .pres-sl-fb .pres-sl-fn { color: var(--pres-acc-ink); }
+/* Over the slide: the cut, the marks, and while the tool is on the layer that takes the pointer. */
+.pres-sl-x {
+  position: absolute; inset: 0; z-index: 2; pointer-events: none;
+  background:
+    linear-gradient(to top right, transparent calc(50% - var(--pres-cut-w) / 2), var(--pres-acc) calc(50% - var(--pres-cut-w) / 2) calc(50% + var(--pres-cut-w) / 2), transparent calc(50% + var(--pres-cut-w) / 2)),
+    linear-gradient(to bottom right, transparent calc(50% - var(--pres-cut-w) / 2), var(--pres-acc) calc(50% - var(--pres-cut-w) / 2) calc(50% + var(--pres-cut-w) / 2), transparent calc(50% + var(--pres-cut-w) / 2)),
+    color-mix(in srgb, var(--pres-area) 60%, transparent);
+}
+.pres-sl-marks { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
+.pres-sl-q {
+  position: absolute; display: grid; place-items: center; width: 28px; height: 28px; margin: -14px 0 0 -14px; border-radius: 50%;
+  background: var(--pres-acc); color: #14161C; box-shadow: 0 0 0 2px var(--pres-area); cursor: help; pointer-events: auto;
+}
+.pres-sl-q .pres-i { width: 18px; height: 18px; }
+/* Each mark is orange with a band of the ground beside it, so it holds 3:1 on a light or a dark slide. */
+.pres-sl-ring { position: absolute; border-radius: 4px; box-shadow: 0 0 0 2px var(--pres-acc), 0 0 0 3px var(--pres-area); }
+.pres-sl-edge { position: absolute; border-radius: 3px; outline: 2px dashed var(--pres-acc); outline-offset: 2px; box-shadow: 0 0 0 1px var(--pres-area); }
+.pres-sl-catch { position: absolute; inset: 0; z-index: 3; display: block; cursor: crosshair; }
+.pres-sl-catch:focus-visible { outline-offset: 6px; }
+/* The column: the position and the steps, then what the speaker says and what the check found. */
+.pres-sl-side { position: sticky; top: 0; display: flex; flex-direction: column; height: 100cqh; min-width: 0; border-left: 1px solid var(--pres-rule); }
+.pres-sl-head { display: flex; align-items: flex-start; gap: 16px; flex: none; padding: 24px 24px 20px; }
+.pres-sl-head > .pres-no { min-width: 0; padding-top: 2px; font-size: 44px; }
+.pres-sl-head > .pres-no:empty { display: none; }
+.pres-sl-head > p { display: grid; gap: 12px; flex: 1; min-width: 0; margin: 0; }
+/* Two rows of states are kept, so approving (a wider state) moves nothing under it. */
+.pres-sl-head .pres-sts { display: flex; flex-wrap: wrap; align-content: flex-start; gap: 8px; min-height: 60px; }
+.pres-sl-pos { overflow-wrap: anywhere; }
+.pres-sl-body { flex: 1; min-height: 0; overflow: hidden auto; padding: 4px 24px 24px; }
+.pres-sl-part { padding: 20px 0; border-top: 1px solid var(--pres-rule); }
+.pres-sl-part > h3 { display: flex; align-items: center; gap: 8px; margin: 0 0 16px; font-size: 14px; font-weight: 600; line-height: 1.4; color: var(--pres-ink-2); }
+.pres-sl-part > h3 .pres-i { color: var(--pres-acc-ink); }
+:where(.pres-sl-part p, .pres-sl-notes > *) { margin: 0; overflow-wrap: anywhere; }
+.pres-sl-part > p + p, .pres-sl-notes > * + * { margin-top: 12px; }
+.pres-sl-notes :is(ul, ol) { padding-left: 20px; }
+.pres-sl-notes li + li { margin-top: 4px; }
+.pres-sl-notes a { color: inherit; }
+.pres-sl-quiet { color: var(--pres-ink-2); }
+.pres-sl-clean { display: flex; align-items: center; gap: 8px; }
+.pres-sl-clean .pres-i { color: var(--pres-ink-2); }
+.pres-sl-faults { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.pres-sl-faults li { display: flex; align-items: baseline; gap: 12px; }
+.pres-sl-faults .pres-lv { flex: none; width: 76px; }
+.pres-sl-mine { display: flex; align-items: center; gap: 16px; }
+.pres-sl-mine > p { flex: 1; min-width: 0; }
+.pres-sl-mine + .pres-sl-mine, .pres-sl-mine + .pres-sl-held { margin-top: 12px; }
+.pres-sl-held { display: grid; gap: 16px; }
+.pres-sl-btns { display: flex; gap: 12px; }
+/* Narrow: the column goes under the slide and the screen scrolls down; narrower still, the kinds of
+   note take a row of their own, kept whatever the tool shows. */
+@container (max-width: 1135px) {
+  .pres-sl-in { grid-template-columns: minmax(0, 1fr); }
+  .pres-sl-side { position: static; height: auto; border-left: 0; border-top: 1px solid var(--pres-rule); }
+  .pres-sl-body { overflow: visible; }
+}
+@container (max-width: 735px) {
+  .pres-sl-work { --pres-sl-w: min(100%, calc((100cqh - 292px) * 16 / 9)); }
+  .pres-sl-tools { grid-template-rows: var(--pres-h) var(--pres-h) var(--pres-h); }
+  .pres-sl-kinds { grid-column: 1 / -1; grid-row: 2; }
+  .pres-sl-row { grid-row: 3; }
+  .pres-sl-label { width: 136px; }
+}
 
 
 /* ========================================================================== */
