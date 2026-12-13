@@ -1637,7 +1637,7 @@
       // A slide is always chosen: the first one shown, until another is chosen or opened.
       if (split) {
         const rows = view.sections.flatMap(s => s.ids);
-        if (!picked || !rows.includes(ui.current())) ui.setCurrent(rows[0]);
+        if (!picked || !rows.includes(ui.current())) ui.setCurrent(view.shown[0] || rows[0]);
         picked = true;
       }
       const shown = view.shown, approved = shown.filter(id => F[id].status === 'approved' || (withReview && approvedHere(F[id], id))).length;
@@ -1836,10 +1836,12 @@
       });
       if (id !== was) pane.scrollTop = 0;
       drawPane();
+      if (focus && items.get(id)) { items.get(id).focus({ preventScroll: true }); reveal(id); }
+    }
+    // Only the list scrolls to keep the row in view, never a box around it.
+    function reveal(id) {
       const li = items.get(id);
-      if (!focus || !li) return;
-      li.focus({ preventScroll: true });
-      // Only the list scrolls to keep the row in view, never a box around it.
+      if (!li) return;
       const r = li.getBoundingClientRect(), c = col.getBoundingClientRect(), pad = 24;
       if (r.top - pad < c.top) col.scrollTop -= c.top - r.top + pad;
       else if (r.bottom + pad > c.bottom) col.scrollTop += r.bottom + pad - c.bottom;
@@ -1915,7 +1917,17 @@
     function dressShot() {
       const f = F[shotId], copy = shot && shot.isConnected && shot.shadowRoot.querySelector(sel('slide'));
       if (!copy) return;
-      [...shot.shadowRoot.querySelectorAll('link')].filter(l => !l.sheet).forEach(l => l.addEventListener('load', dressShot, { once: true }));
+      // Unstyled, the copy is the wrong picture and its elements are not where they will be: it and its
+      // marks wait for its stylesheets.
+      const waiting = [...shot.shadowRoot.querySelectorAll('link')].filter(l => !l.sheet && !l.presDone);
+      shot.style.visibility = waiting.length ? 'hidden' : '';
+      if (waiting.length) {
+        const done = e => { e.target.presDone = true; dressShot(); };
+        waiting.forEach(l => ['load', 'error'].forEach(type => l.addEventListener(type, done, { once: true })));
+        shotMarks.replaceChildren();
+        marksKey = '';
+        return;
+      }
       const twin = node => {
         const path = [];
         for (let n = node; n && n !== f.el; n = n.parentNode) path.unshift([...n.parentNode.childNodes].indexOf(n));
@@ -1972,6 +1984,7 @@
       enter(arg, was) {
         if (was) picked = true;   // another screen may have opened a slide, which is then the one chosen
         if (dirty || wantSplit() !== split) { dirty = false; render(); } else if (split) choose(ui.current());
+        if (split && was) reveal(ui.current());
       },
       hash: () => '',
       key(e) {
