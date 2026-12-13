@@ -326,7 +326,7 @@ means by them.
 |---|---|
 | `deck.html#<id>` | Slide, on that slide |
 | `deck.html#present:<id>` | Present, on that slide |
-| `deck.html#read` | Read: every slide down one page, scaled to the window's width, with none of the review's tools. The view for someone who was sent the link |
+| `deck.html#read` | Read: every slide down one page, in a column as wide as the window up to 1024 px, with none of the review's tools. The view for someone who was sent the link |
 | `deck.html#read:<id>` | Read, at that slide |
 | `deck.html#presenter:<id>` | The presenter window, on that slide. Open it with `P` from Present; opened alone it says it is not connected |
 

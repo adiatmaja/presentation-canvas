@@ -332,7 +332,9 @@ textarea.pres-field { height: auto; min-height: 88px; padding: 9px 16px; border-
 .pres-sec-h > p { flex: none; margin: 0; font-size: 14px; color: var(--pres-ink-2); font-variant-numeric: tabular-nums; }
 .pres-list { margin: 0; padding: 0; list-style: none; }
 .pres-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 32px 24px; }
-.pres-sl { display: flex; flex-direction: column; min-width: 0; }
+/* A tile's picture, title and state lie on the grid's own rows: a row of tiles is as tall as its
+   longest title needs, and the states and tools of one row stand on one line. */
+.pres-sl { display: grid; grid-row: span 3; grid-template-rows: subgrid; row-gap: 0; align-content: start; min-width: 0; }
 /* A slide's picture: the live slide lies over it, placed and scaled by the script. */
 .pres-pic { position: relative; display: block; flex: none; aspect-ratio: 16 / 9; background: var(--pres-fill); }
 .pres-pic-open { position: absolute; inset: 0; z-index: 2; display: block; width: 100%; margin: 0; padding: 0; border: 0; background: none; cursor: pointer; }
@@ -346,10 +348,10 @@ textarea.pres-field { height: auto; min-height: 88px; padding: 9px 16px; border-
 }
 .pres-t { display: flex; align-items: flex-start; gap: 12px; margin: 14px 0 0; }
 .pres-no { flex: none; min-width: 36px; padding-top: 3px; font-size: 28px; font-weight: 500; line-height: .9; letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
-/* Every title reserves three lines, so the state rows and tools of one grid row stand on one line. */
+/* A title stops at three lines; its whole text is in its tooltip. */
 .pres-sl .pres-tt {
   display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden;
-  min-width: 0; min-height: calc(3lh + 8px); padding-top: 8px; font-size: 15px; line-height: 1.4; overflow-wrap: anywhere;
+  min-width: 0; padding-top: 8px; font-size: 15px; line-height: 1.4; overflow-wrap: anywhere;
 }
 /* A tile's first status shares its row with the tools; the others take the tile's whole width under them. */
 .pres-meta { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-auto-rows: 40px; gap: 8px 16px; align-items: center; padding: 16px 0 0 48px; }
