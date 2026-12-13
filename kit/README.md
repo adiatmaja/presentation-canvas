@@ -1,4 +1,4 @@
-<!-- presentation-canvas 0.3.2 -->
+<!-- presentation-canvas 0.3.3 -->
 # presentation-canvas: the rules for a deck
 
 You are a coding agent asked to write or change a presentation deck. This folder is everything you

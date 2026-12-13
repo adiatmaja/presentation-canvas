@@ -3,6 +3,16 @@
 Versions follow [Semantic Versioning](https://semver.org/). The public interface is the attribute
 contract in [`kit/README.md`](kit/README.md); every change to it gets a line here.
 
+## 0.3.3 (2026-12-13)
+
+No change to the contract.
+
+- Deck in Titles: a status too long for its column ("Moved here from" a section with a long name)
+  is cut there with an ellipsis and read whole in a tooltip. It used to run on under the slide's
+  picture.
+- After a slide is dropped, the grip's tooltip no longer opens away from the pointer. The grip
+  still keeps the focus, so the arrow keys go on moving the slide.
+
 ## 0.3.2 (2026-12-13)
 
 No change to the contract.
