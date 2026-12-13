@@ -3,6 +3,25 @@
 Versions follow [Semantic Versioning](https://semver.org/). The public interface is the attribute
 contract in [`kit/README.md`](kit/README.md); every change to it gets a line here.
 
+## 0.2.0 (2026-12-13)
+
+The interface is rebuilt. The contract is unchanged: every attribute, `check()`, `review()`,
+`outline()`, the stored review and the printed PDF read as in 0.1.0.
+
+- Deck replaces the pan-and-zoom canvas and its side panels: the slides under their sections as
+  pictures (Slides) or as a list (Titles), with the review applied or as the file is.
+- Slide: one slide large, its notes, source line, open questions and faults beside it, and the note
+  on one element.
+- Review and the check open from the top bar; Read, the link to Read, Save as PDF and Copy outline
+  are under Share.
+- **A link changes meaning:** `deck.html#<id>` opens Slide on that slide. In 0.1.0 it opened the
+  canvas with the slide selected.
+- Present started from Deck or Slide follows the review (cut slides skipped, moved slides in their
+  new place); started from Read or a link it shows the file. Escape returns to where it started.
+- The kit folder gains `AlbertSans.woff2` and `AlbertSans-OFL.txt`, the typeface of the kit's own
+  interface. Copy the whole folder. No slide is given that font.
+- No screen scrolls sideways.
+
 ## 0.1.0 (2026-12-12)
 
 The first version.

@@ -201,8 +201,8 @@ reusable parts; the event a screen listens to when the review or the check chang
 
 | Step | State |
 |---|---|
-| Task 1 | not started |
-| Tasks 2, 3, 4 in parallel, each rebased on main and gated on the merged tree before it lands | not started |
-| Task 5 | not started |
+| Task 1 | merged |
+| Tasks 2, 3, 4 in parallel, each rebased on main and gated on the merged tree before it lands | merged |
+| Task 5 | done |
 | One Fable review of the whole diff from `e1139d1`; the session's own critical drive of every screen at the three sizes of the owner's matrix; fixes | not started |
 | Push `main` | not started |

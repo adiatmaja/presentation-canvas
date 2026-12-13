@@ -1,4 +1,4 @@
-<!-- presentation-canvas 0.1.0 -->
+<!-- presentation-canvas 0.2.0 -->
 # presentation-canvas: the rules for a deck
 
 You are a coding agent asked to write or change a presentation deck. This folder is everything you
@@ -7,9 +7,9 @@ need. Read this page once, in full, before you write a line.
 ## What a deck is
 
 A deck is one HTML page that holds every slide as a section, grouped in sections of the storyline.
-Each slide names its own title, its one exhibit and its source line in attributes. The canvas reads
-them to lay the storyline out, to present it, to print it to PDF and to check the deck against the
-rules of a good deck. The canvas checks the deck each time it opens and reports its own mistakes,
+Each slide names its own title, its one exhibit and its source line in attributes. The kit reads
+them to show the storyline, to present it, to print it to PDF and to check the deck against the
+rules of a good deck. The kit checks the deck each time it opens and reports the deck's mistakes,
 so you can correct them without looking at the screen.
 
 ## How to start
@@ -23,6 +23,10 @@ so you can correct them without looking at the screen.
 Nothing is installed or generated. The deck opens from a plain file, offline, in a browser. If the
 script does not run, the page still reads as a plain document: the slides follow each other down
 the page.
+
+Keep this folder whole. `canvas.css` loads `AlbertSans.woff2` from beside it, the typeface of the
+kit's own top bar and screens (its licence is `AlbertSans-OFL.txt`). A slide never gets that font:
+a deck's typefaces come from its own stylesheet.
 
 The rules of this page bind every deck: write only the attributes listed below, with the meaning
 given. Anything else that starts with `data-pres-` is reported by the check as a typing mistake.
@@ -73,7 +77,7 @@ These names are the whole interface. Use them exactly.
 |---|---|
 | `<title>` | The deck's name in the top bar |
 | `<html lang>` | The deck's language. The check reads it for the word "and": English ("and") and Indonesian ("dan") are covered; in any other language that one rule is skipped |
-| `<div data-pres-section="Name">` | A section: a row of the canvas and a group in the storyline. It holds slides, in order |
+| `<div data-pres-section="Name">` | A section: a group of slides under its name in Deck, and a heading of the outline. It holds slides, in order |
 
 Every slide must sit inside a section.
 
@@ -92,7 +96,7 @@ Every slide needs an `id`.
 
 | Attribute | Meaning |
 |---|---|
-| `data-pres-title` | The element that holds the slide's title. Every slide has exactly one. It is the slide's name on the canvas and its line in the storyline |
+| `data-pres-title` | The element that holds the slide's title. Every slide has exactly one. It is the slide's name in Deck and in the review, and its line in the outline |
 | `data-pres-exhibit` | The exhibit: the one chart, table, diagram or screen that proves the title |
 | `data-pres-source` | The source line of the exhibit |
 | `data-pres-question="..."` | An open question, for example a figure you could not confirm: a marker on the element and a line in the notes. Also allowed on the slide |
@@ -102,7 +106,7 @@ Every slide needs an `id`.
 
 | Where | Attribute | Meaning |
 |---|---|---|
-| On `<html>` | `data-pres-theme="light"` or `"dark"` | The theme of the canvas's own interface. Never write it yourself |
+| On `<html>` | `data-pres-theme="light"` or `"dark"` | The theme of the kit's own interface. Never write it yourself |
 
 The kit sets nothing inside a slide, except that while its Markers switch is on it previews what the
 owner marked in the review (see below): a new text in place of an element's own text, an element
@@ -117,15 +121,15 @@ public.
 
 ## The slides' own stylesheet
 
-The kit draws its top bar and panels apart from the page, so your stylesheet cannot restyle them
-and they cannot restyle your slides. Each slide is a box of 1920 x 1080 pixels, whatever the window
-or the zoom. Write the slides' CSS under these rules:
+The kit draws its top bar and screens apart from the page, so your stylesheet cannot restyle them
+and they cannot restyle your slides. Each slide is a box of 1920 x 1080 pixels, whatever the
+window: the kit scales the whole box to fit. Write the slides' CSS under these rules:
 
 - **Size in the slide's own pixels.** The slide is always 1920 x 1080, so every size is a plain
-  pixel of that box. Never use `vh`, `vw` or `@media`: the window is not the slide, and the canvas
+  pixel of that box. Never use `vh`, `vw` or `@media`: the window is not the slide, and Deck
   shows many slides at once.
 - **The kit sizes, places and hides the slide.** Its rules for the slide's width, height, their
-  minimum and maximum, overflow, position while shown on the canvas and visibility win over
+  minimum and maximum, overflow, position while the kit shows it and visibility win over
   yours. Do not set them. The slide's `display` and everything inside the slide belong to your stylesheet.
 - **Scope selectors under `[data-pres-slide]`**, for example `[data-pres-slide] .card { ... }`, so a
   rule cannot reach anything outside the slides.
@@ -199,7 +203,7 @@ The top bar also shows the count; clicking it lists the faults and goes to each 
 
 ## When the owner pastes a review
 
-The owner reviews on the canvas and copies the result as text, in this form:
+The owner reviews the deck in the browser and copies the review as text, in this form:
 
 ```text
 Review of "A second branch for the Tool Library" (deck.html)
@@ -263,7 +267,7 @@ An indented line under a slide's line is about one element of that slide, and on
   adds, removes or moves an element can make a later selector point at a different one.
 - Act on the comment for that element alone. Its slide's own comment, if any, is on the line above.
 - `new text: <wording>` on the next line means that element's text becomes exactly that wording.
-  Change nothing else about the element for it. The owner may have seen the new text on the canvas
+  Change nothing else about the element for it. The owner may have seen the new text on the slide
   already: the deck previews it in their browser while they type. The file still holds the old text
   until you edit it, and a deck you open yourself shows the file.
 - `remove` on the next line means: delete that element, with everything inside it, and nothing
@@ -283,14 +287,13 @@ carry element lines. Lines under `Slides no longer in the deck:` carry theirs th
 
 The review holds only what the owner wrote about a slide as it is now. A comment or approval written
 before the slide's markup, or the deck's order, changed is held back: it is left out of the text and
-the count, and the canvas marks that slide until the owner confirms the note still applies or clears
+the count, and the kit marks that slide until the owner confirms the note still applies or clears
 it. Changing `data-pres-status`, or only the whitespace, does not count as a change; a change made
 only in the stylesheet is not seen.
 
 ## The outline
 
-The owner copies an outline from the canvas (Copy outline, in the panel shown when no slide is
-selected), or you read it with `presCanvas.outline()`. It is Markdown: the deck in slide order, for
+The owner copies an outline from Share (Copy outline), or you read it with `presCanvas.outline()`. It is Markdown: the deck in slide order, for
 a second reader of the copy and for the speaker. It says only what the file says: each slide's
 section, id, title, status, the text on it, its source line and its notes.
 
@@ -302,11 +305,26 @@ These headings are stable:
 | `## <section>` | One per section |
 | `### <number>. <id> "<title>"` | One per slide, in deck order |
 
+## What the owner sees
+
+You never need these screens to write a deck. They are named here so that you know what the owner
+means by them.
+
+| Name | What it is |
+|---|---|
+| Deck | The first screen: every slide under its section, as pictures (Slides) or as a list (Titles), with the owner's review applied or as the file is. The owner cuts and moves slides here |
+| Slide | One slide large, with its notes, source line, open questions and faults beside it. The owner approves it, comments on it, or picks one element and writes a note on it |
+| Review | In the top bar, with the count of notes. It lists the notes, each with its undo, and copies the review as text |
+| The check | In the top bar, with the count of faults. It lists them by slide |
+| Share | Read, a link to Read, Save as PDF and Copy outline |
+| Present | One slide fills the window |
+| Read | Every slide down one page, for someone who was sent the link |
+
 ## Links
 
 | Link | Opens |
 |---|---|
-| `deck.html#<id>` | The canvas with that slide selected and in view |
+| `deck.html#<id>` | Slide, on that slide |
 | `deck.html#present:<id>` | Present, on that slide |
 | `deck.html#read` | Read: every slide down one page, scaled to the window's width, with none of the review's tools. The view for someone who was sent the link |
 | `deck.html#read:<id>` | Read, at that slide |
@@ -316,7 +334,9 @@ A link to a slide that does not exist opens the deck in its normal first view.
 
 ## Present and Save as PDF
 
-In Present, one slide fills the window. Keys:
+In Present, one slide fills the window. Started from Deck or Slide it follows the owner's review:
+cut slides are skipped and moved slides come in their new place. Started from Read or from a link
+it shows the file as written. Keys:
 
 | Key | Does |
 |---|---|
@@ -327,20 +347,20 @@ In Present, one slide fills the window. Keys:
 | `B` | Blank the screen; any key brings it back |
 | `F` | Full screen |
 | `P` | Open the presenter window: the current slide, the next slide, the notes, a clock and the time elapsed, kept in step with the main window |
-| Escape | Back to the canvas |
+| Escape | Back to where Present was started: Deck, Slide or Read |
 
 The same keys work in the presenter window and move both windows, except `F` and `P`; there `B`
-blanks the main window and the presenter window says so. Either window can be reloaded: the two
+blanks the main window and the presenter window says so, and Escape ends the presentation in both. Either window can be reloaded: the two
 find each other again. While the presenter window cannot reach the main window, it says it is not
 connected, and its keys move only itself.
 
 Save as PDF opens the browser's print, with the page set to the slide's size and one slide to a
-page, the canvas's interface left out. The PDF is the file as written: a review's removals, moves
+page, the kit's interface left out. The PDF is the file as written: a review's removals, moves
 and new texts are not in it. The page size is reliable in Chrome and Edge only.
 
 ## What the kit does not do
 
-- Edit on the canvas: dragging, resizing or typing into a slide. You change the file.
+- Edit a slide in the browser: dragging, resizing or typing into it. You change the file.
 - Export a `.pptx`, or a PDF with notes pages.
 - Help with callout pins on a screenshot, or with a live page inside a slide. Both stay plain
   markup in the slide: a positioned label, an `<iframe>`. The check catches a pin that lands

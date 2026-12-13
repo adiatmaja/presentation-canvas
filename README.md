@@ -1,10 +1,10 @@
 # presentation-canvas
 
-> A storyline canvas for HTML slide decks: every slide in its section, a check that lists the deck's
-> faults, Present with a presenter window, a reading view, a PDF, and a review that goes back to a
-> coding agent as text.
+> A review and presenting tool for HTML slide decks: every slide in its section, a check that lists
+> the deck's faults, Present with a presenter window, a reading view, a PDF, and a review that goes
+> back to a coding agent as text.
 
-![The demo deck: slides laid out by section, the storyline on the left, and one slide's notes and comment box on the right](docs/demo.png)
+![The demo deck in Deck: the slides of each section as pictures with their titles and status, and the review's notes open on the right](docs/demo.png)
 
 [Rules for the agent](kit/README.md) · [Changelog](CHANGELOG.md)
 
@@ -18,8 +18,9 @@
 
 | Part | What you get |
 |---|---|
-| Canvas | Every slide is real HTML, a 1920 x 1080 box, laid out in its section on a pan-and-zoom canvas, in a light and a dark theme |
-| Storyline | The sections and the numbered titles of their slides, read top to bottom as the deck's argument |
+| Deck | Every slide is real HTML, a 1920 x 1080 box, shown under its section as a picture, in a light and a dark theme. Slides are cut and moved here |
+| Titles | The same deck as a list: the sections and the numbered titles of their slides, read top to bottom as the deck's argument |
+| Slide | One slide large, with its notes, source line, open questions and faults beside it |
 | Check | The deck lists its own faults each time it opens: cut-off text, a missing image, a long title, small text, a missing source line |
 | Review | A comment or an approval per slide, a comment on one element, or a slide cut or moved, copied as text |
 | Present | One slide filling the window, with a presenter window for the notes, the next slide and a clock |
@@ -35,7 +36,7 @@ A coding agent writes the deck, you review it, and the review goes back to the a
   ┌───────────────────┐     ┌───────────────────┐     ┌───────────────────┐
   │  The agent writes │     │  You open it      │     │  You review it    │
   │  the deck         │────▶│  in a browser     │────▶│  and press        │
-  │  (one HTML page)  │     │  (storyline,      │     │  "Copy review"    │
+  │  (one HTML page)  │     │  (Deck, the       │     │  "Copy review"    │
   │                   │     │   check)          │     │                   │
   └───────────────────┘     └───────────────────┘     └─────────┬─────────┘
             ▲                                                   │
@@ -51,10 +52,10 @@ A coding agent writes the deck, you review it, and the review goes back to the a
 | Step | In the browser | From a script |
 |---|---|---|
 | Check | The badge in the top bar counts the faults and lists each one | `window.presCanvas.check()` |
-| Review | Select a slide, comment or approve, then press "Copy review" and paste it to the agent | `window.presCanvas.review()` |
-| Outline | Press "Copy outline" in the panel shown when no slide is selected | `window.presCanvas.outline()` |
+| Review | Open a slide, comment or approve, then open Review, press "Copy review" and paste it to the agent | `window.presCanvas.review()` |
+| Outline | Press "Copy outline" under Share | `window.presCanvas.outline()` |
 
-A new text, a removed element, a removed slide or a moved one shows on the canvas at once. The file
+A new text, a removed element, a cut slide or a moved one shows in the browser at once. The file
 stays as it is until the agent applies the review.
 
 ## Quick start
@@ -90,8 +91,10 @@ To update, replace the folder with a newer version and read [`CHANGELOG.md`](CHA
 
 ```text
 kit/              the tool: copy this folder into a project
-  canvas.js       the canvas, the check, the review, Present and the outline
+  canvas.js       the screens, the check, the review, Present and the outline
   canvas.css      its look, in a light and a dark theme, and the print rules
+  AlbertSans.woff2      the typeface of the tool's own interface, loaded from this folder
+  AlbertSans-OFL.txt    its licence
   README.md       every attribute and rule, written for the agent
   starter.html    an empty deck to start from
   starter.css     the stylesheet that deck starts with: base layouts, type sizes, margins
@@ -121,7 +124,7 @@ The five closest open tools. None was run: each row is read from the tool's own 
 | One document | All slides share one page, so a slide's stylesheet must be scoped under `[data-pres-slide]` |
 | No editable PowerPoint file | The handover is a PDF. A `.pptx` that people can edit is not made |
 | The review | It lives in the browser until it is copied |
-| The file | The canvas never changes it. Every change to the deck is made by the agent, in the file |
+| The file | The tool never changes it. Every change to the deck is made by the agent, in the file |
 
 ## Licence
 
