@@ -87,7 +87,8 @@ html.pres-on.pres-reading [data-pres-slide] svg text { text-rendering: geometric
   color: var(--pres-ink); -webkit-font-smoothing: antialiased; color-scheme: var(--pres-scheme);
   scrollbar-color: color-mix(in srgb, var(--pres-edge) 55%, transparent) transparent; scrollbar-width: thin;
 }
-:host([data-pres-theme="dark"]) :is(.pres-ui, .pres-popover, .pres-pv > :not(.pres-pv-slides)) {
+/* .pres-dark: a surface that is dark in either theme (Present). */
+:host([data-pres-theme="dark"]) :is(.pres-ui, .pres-popover, .pres-pv > :not(.pres-pv-slides)), .pres-dark .pres-ui, .pres-ui.pres-dark {
   --pres-bar: #17181D; --pres-area: #0C0D10; --pres-ink: #ECEDF1; --pres-ink-2: #B9BCC6; --pres-ink-3: #989CA9;
   --pres-rule: #2A2D35; --pres-edge: #7A7F8C; --pres-ok: #86DBA6; --pres-err: #FFB4AB; --pres-warn: #F2C94C;
   --pres-acc: #FF9B3D; --pres-acc-ink: #FF9B3D; --pres-tint: rgb(255 155 61 / .35);
@@ -102,7 +103,7 @@ html.pres-on.pres-reading [data-pres-slide] svg text { text-rendering: geometric
 }
 /* The raised surface (the bar, a tray, a menu, Present's strip) sets the fills of what sits on it. */
 .pres-raised, .pres-popover { --pres-fill: #EDEFF3; --pres-fill-h: #E2E5EB; --pres-pill: #D3D7DF; background: var(--pres-bar); }
-:host([data-pres-theme="dark"]) :is(.pres-raised, .pres-popover) { --pres-fill: #2A2C33; --pres-fill-h: #353841; --pres-pill: #4A4D58; }
+:host([data-pres-theme="dark"]) :is(.pres-raised, .pres-popover), .pres-dark .pres-raised { --pres-fill: #2A2C33; --pres-fill-h: #353841; --pres-pill: #4A4D58; }
 
 /* The shell: the bar docked to the top edge, the screens under it, a tray beside them. */
 .pres-shell { position: absolute; inset: 0; display: grid; grid-template-rows: 64px minmax(0, 1fr); }
@@ -523,59 +524,83 @@ textarea.pres-field { height: auto; min-height: 88px; padding: 9px 16px; border-
 .pres-present-fit { position: absolute; inset: 0; margin: auto; width: min(100vw, calc(100vh * 16 / 9)); aspect-ratio: 16 / 9; }
 /* B: the projector's black over the slide, until any key or a click. */
 .pres-blank { position: absolute; inset: 0; z-index: 5; display: block; background: #000; }
-/* The strip floats over the slide's foot; hidden, it can be neither pressed nor reached with Tab. */
+/* A key shown on its button, and the position "2 of 9": shared by Present and the presenter window. */
+.pres-kbd {
+  display: inline-grid; place-items: center; flex: none; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 6px;
+  font-size: 12px; font-weight: 600; line-height: 1; color: var(--pres-ink-2); box-shadow: inset 0 0 0 1px var(--pres-edge);
+}
+.pres-btn.pres-primary .pres-kbd { color: inherit; box-shadow: inset 0 0 0 1px currentColor; }
+.pres-btn[aria-pressed="true"] .pres-kbd { color: var(--pres-ink); }   /* 4.5:1 on the pressed fill */
+.pres-pos { margin: 0; min-width: 72px; text-align: center; font-size: 15px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.pres-pos > b { font-weight: 600; }
+.pres-pos > span { color: var(--pres-ink-2); }
+.pres-step { display: flex; align-items: center; gap: 8px; flex: none; }
+.pres-sep { flex: none; width: 1px; height: 24px; background: var(--pres-rule); }
+/* The strip lies over the slide's foot, at the right like the board; a window too narrow for one row
+   wraps it. Hidden, it can be neither pressed nor reached with Tab. */
 .pres-strip {
-  position: absolute; z-index: 6; left: 0; right: 0; bottom: 18px; width: max-content; margin: 0 auto; display: flex; align-items: center; gap: 12px; padding: 6px; border-radius: 999px; box-shadow: var(--pres-shade);
+  position: absolute; z-index: 6; left: 8px; right: 8%; bottom: 18px; width: max-content; max-width: calc(100% - 8% - 8px); margin: 0 0 0 auto;
+  display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 12px; padding: 6px; border-radius: 999px; box-shadow: var(--pres-shade);
   opacity: 0; visibility: hidden; transition: opacity .2s ease-out, bottom .2s ease-out, visibility 0s .2s;
 }
 .pres-present.pres-awake .pres-strip { opacity: 1; visibility: visible; bottom: 24px; transition: opacity .12s ease-out, bottom .12s ease-out; }
-.pres-strip-count { min-width: 72px; text-align: center; font-size: 15px; font-variant-numeric: tabular-nums; }
-.pres-typed { position: absolute; z-index: 6; top: 24px; right: 24px; padding: 8px 16px; border-radius: 999px; font-weight: 500; box-shadow: var(--pres-shade); }
+/* No keyboard on a phone: the keys and the long words give way, the strip centres and takes two rows. */
+@media (max-width: 720px) {
+  .pres-strip { right: 8px; margin: 0 auto; max-width: calc(100% - 16px); border-radius: 30px; }
+  .pres-strip :is(.pres-kbd, .pres-btn > span), .pres-strip > .pres-sep { display: none; }
+  .pres-strip .pres-btn:last-child > span { display: inline; }
+  .pres-strip > .pres-step { flex-basis: 100%; justify-content: center; }
+}
+.pres-typed { position: absolute; z-index: 6; top: 24px; right: 24px; padding: 8px 16px; border-radius: 999px; font-weight: 500; font-variant-numeric: tabular-nums; box-shadow: var(--pres-shade); }
 .pres-notice {
-  position: absolute; left: 50%; bottom: calc(100% + 12px); display: flex; align-items: center; gap: 10px; width: max-content; max-width: min(36em, calc(100vw - 48px));
-  padding: 6px 6px 6px 16px; border-radius: 22px; transform: translateX(-50%); font-weight: 500; background: var(--pres-bar); box-shadow: var(--pres-shade);
+  position: absolute; z-index: 6; top: 24px; left: 16px; right: 16px; width: max-content; max-width: min(36em, calc(100% - 32px)); margin: 0 auto;
+  display: flex; align-items: center; gap: 16px; padding: 6px 6px 6px 20px; border-radius: 24px; font-weight: 500; box-shadow: var(--pres-shade);
 }
 
-/* Read: every slide down one page, numbered, section by section, up to a comfortable width. */
+/* Read: every slide down one page, numbered, section by section, up to the board's width. */
 .pres-read-in { padding: 8px 32px 72px; }
 .pres-read-sec { width: min(100%, 1024px); margin: 32px auto 0; }
-.pres-read-sec > h2 { margin: 0 0 20px 64px; font-size: 24px; font-weight: 500; line-height: 1.2; letter-spacing: -.03em; overflow-wrap: anywhere; }
+.pres-read-sec > h2 { display: flex; align-items: center; min-height: 32px; margin: 0 0 20px; font-size: 24px; font-weight: 500; line-height: 1.2; letter-spacing: -.03em; overflow-wrap: anywhere; }
 .pres-read-list { display: grid; gap: 32px; }
 .pres-read-list > li { display: grid; grid-template-columns: 48px minmax(0, 1fr); column-gap: 16px; }
+/* On a phone: the number over its slide, the bar's actions as their icons, the slide count left out. */
+@media (max-width: 600px) {
+  .pres-read-in { padding: 8px 16px 48px; }
+  .pres-read-list > li { grid-template-columns: minmax(0, 1fr); row-gap: 12px; }
+  .pres-bar[data-screen="read"] .pres-btn > span, .pres-bar[data-screen="read"] .pres-file { display: none; }
+}
 
-/* The presenter window: the current slide large on the left; the next slide and the notes on the
-   right; the clock above. The slides lie in a layer over the two stages, placed by the script. */
-.pres-pv { grid-template: auto minmax(0, 1fr) / minmax(0, 3fr) minmax(320px, 2fr); gap: 16px 24px; padding: 0 24px 24px; background-color: #FFFFFF; }
-:host(:where([data-pres-theme="dark"])) .pres-pv { background-color: #17181D; }
-.pres-pv-bar { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: 24px; min-height: 64px; border-bottom: 1px solid var(--pres-rule); }
-.pres-pv-state { margin: 0; color: var(--pres-ink-2); }
-.pres-pv-state.pres-pv-alone { color: var(--pres-err); font-weight: 600; }
-.pres-pv-times { display: flex; align-items: center; gap: 12px; }
-.pres-pv-clock { margin-right: 20px; }
-.pres-pv-clock, .pres-pv-time { font-size: 22px; font-weight: 600; line-height: 1.2; font-variant-numeric: tabular-nums; }
-.pres-pv-clock { color: var(--pres-ink-2); font-weight: 500; }
-.pres-pv-now { grid-row: 2; grid-column: 1; align-self: start; aspect-ratio: 16 / 9; max-height: 100%; background: var(--pres-area); }
-.pres-pv-side { grid-row: 2; grid-column: 2; display: flex; flex-direction: column; min-height: 0; }
-.pres-pv-head { display: flex; align-items: center; gap: 12px; min-height: var(--pres-h); margin-bottom: 8px; }
-.pres-pv-label { margin: 0; color: var(--pres-ink-2); font-size: 14px; font-weight: 600; }
-.pres-pv-count { color: var(--pres-ink-3); font-variant-numeric: tabular-nums; }
-.pres-pv-sizes { display: flex; gap: 12px; margin-left: auto; }
-.pres-pv-next { position: relative; flex: none; display: grid; place-items: center; aspect-ratio: 16 / 9; margin-bottom: 20px; background: var(--pres-area); }
-.pres-pv-end { margin: 0; color: var(--pres-ink-3); }
-.pres-pv-notes { flex: 1 1 0; min-height: 0; overflow: hidden auto; padding-right: 8px; line-height: 1.5; overflow-wrap: break-word; }
-.pres-pv-notes :where(p, ul, ol) { margin: 0 0 .6em; }
+/* The presenter window, always dark: the bar with the position and the clock; the slide on the screen
+   and the next one on the left, the notes in the wider column; Previous, Next and End at the foot.
+   The slides lie in a layer over the two stages, placed by the script. */
+.pres-pv { grid-template-rows: 64px minmax(0, 1fr) 76px; background-color: #0C0D10; }
+.pres-pv > .pres-bar { grid-row: 1; }
+.pres-pv-pos { flex: none; min-width: 8.5em; text-align: left; }   /* room for "Slide 88 of 88": the face has no tabular figures */
+.pres-pv-clock { display: flex; align-items: center; gap: 16px; flex: none; margin-left: auto; font-variant-numeric: tabular-nums; }
+.pres-pv-now { min-width: 4.8em; text-align: right; font-size: 22px; font-weight: 600; letter-spacing: -.02em; }
+.pres-pv-el { color: var(--pres-ink-2); font-size: 15px; white-space: nowrap; }
+/* Room for an hour's figure, so nothing moves when the time passes one. */
+.pres-pv-el > b { display: inline-block; min-width: 7ch; color: var(--pres-ink); font-weight: 500; }
+.pres-pv-el.pres-pv-paused > b { color: var(--pres-ink-2); }
+.pres-pv-main { grid-row: 2; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 32px; min-height: 0; padding: 24px 32px; }
+/* The slide as wide as its column, unless the column is too short for it and the next slide at half
+   its width under it (20 + 20 + 16 px between them). */
+.pres-pv-left { container-type: size; min-height: 0; }
+.pres-pv-stage { --pres-pv-w: min(100cqw, (100cqh - 56px) * 32 / 27); width: var(--pres-pv-w); aspect-ratio: 16 / 9; }
+.pres-pv-nextf { display: grid; gap: 16px; margin-top: 20px; }
+.pres-pv-next { width: calc(var(--pres-pv-w) / 2); }
+.pres-pv-cap { margin: 0; font-size: 14px; line-height: 20px; color: var(--pres-ink-2); font-variant-numeric: tabular-nums; }
+.pres-pv-notes { min-height: 0; overflow: hidden auto; font-size: 22px; line-height: 1.5; overflow-wrap: break-word; }
+.pres-pv-notes :where(p, ul, ol) { margin: 0; }
+.pres-pv-notes :where(p, ul, ol) + :where(p, ul, ol) { margin-top: 16px; }
 .pres-pv-notes :where(ul, ol) { padding-left: 1.2em; }
 .pres-pv-none { color: var(--pres-ink-3); }
+.pres-pv-f { grid-row: 3; display: flex; align-items: center; gap: 12px; min-width: 0; padding: 0 24px; border-top: 1px solid var(--pres-rule); }
+.pres-pv-state { flex: 1; min-width: 0; margin: 0 4px; font-size: 14px; line-height: 1.35; font-weight: 600; color: var(--pres-err); }
+.pres-pv-alone { grid-row: 2 / 4; display: grid; place-content: center; justify-items: center; gap: 24px; padding: 24px; text-align: center; }
+.pres-pv-alone > p { margin: 0; max-width: 36em; font-size: 17px; }
 .pres-pv-slides { position: absolute; inset: 0; z-index: 1; display: block; pointer-events: none; }
-.pres-pv > .pres-typed { top: 14px; right: auto; left: 50%; transform: translateX(-50%); }
-/* The presenter window keeps its buttons until its own look is built: they take the family's pill. */
-.pres-button {
-  appearance: none; display: inline-flex; align-items: center; justify-content: center; flex: none; height: var(--pres-h); margin: 0; padding: 0 16px; border: 0;
-  border-radius: 999px; background: var(--pres-fill); color: var(--pres-ink); font: inherit; font-size: 14px; font-weight: 500; line-height: 1; cursor: pointer; transition: background-color 200ms linear;
-}
-.pres-button:hover { background: var(--pres-fill-h); }
-.pres-button:disabled { color: var(--pres-ink-3); cursor: default; }
-.pres-pv-sizes > .pres-button { width: var(--pres-h); padding: 0; }
+.pres-pv > .pres-typed { top: 80px; right: 32px; z-index: 2; }
 
 
 /* ========================================================================== */

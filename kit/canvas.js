@@ -1370,7 +1370,7 @@
   function renderBar(ui) {
     const { deck, bar } = ui, none = !ui.ids.length;
     const name = make('p', 'pres-name'), title = make('span', 'pres-dn', deck.title || 'Untitled deck');
-    name.append(title, make('span', 'pres-file', fileName()));
+    name.append(title, make('span', 'pres-file pres-for-owner', fileName()), make('span', 'pres-file pres-for-read', count(ui.ids.length, 'slide')));
     hint(title, deck.title || 'Untitled deck', true);
     const view = tabs('Screen', [['deck', 'Deck'], ['slide', 'Slide']], 'deck', v => ui.show(v, v === 'slide' ? ui.current() : undefined));
     view.el.classList.add('pres-for-owner');
@@ -1387,14 +1387,15 @@
     share.addEventListener('click', () => ui.region('trays').share(share));
 
     const themeButton = iconButton('Dark theme', 'moon', () => ui.theme(ui.theme() === 'dark' ? 'light' : 'dark'));
-    const pdf = iconButton('Save as PDF', 'pdf', () => ui.region('trays').pdf(pdf));
-    const pdfGroup = tipGroup('Save', [pdf], true);
-    pdfGroup.classList.add('pres-for-read');
+    const pdf = pill('Save as PDF', { icon: 'pdf', click: () => ui.region('trays').pdf(pdf) });
+    pdf.classList.add('pres-for-read');
+    pdf.setAttribute('aria-label', 'Save as PDF');   // Read on a phone shows its icon only
     const present = pill('Present', { icon: 'play', primary: true, click: () => ui.show('present', { id: ui.screen() === 'slide' ? ui.current() : null }) });
     present.disabled = none;
+    present.setAttribute('aria-label', 'Present');
 
     const end = make('div', 'pres-end');
-    end.append(check, review, share, pdfGroup, tipGroup('Theme', [themeButton], true), present);
+    end.append(check, review, share, tipGroup('Theme', [themeButton], true), pdf, present);
     bar.append(name, view.el, end);
 
     function syncCheck(list) {
@@ -2733,11 +2734,28 @@
   // ==========================================================================
   // 10. Present, the presenter window and Read
   // ==========================================================================
+  // A button that shows its key; label, when given, names an action whose button shows no words.
+  function keyed(b, key, label) {
+    const cap = make('kbd', 'pres-kbd', key);
+    cap.setAttribute('aria-hidden', 'true');
+    b.append(cap);
+    b.setAttribute('aria-keyshortcuts', key === 'Esc' ? 'Escape' : key === '←' ? 'ArrowLeft' : key === '→' ? 'ArrowRight' : key);
+    if (label) {
+      b.setAttribute('aria-label', label);
+      if (!b.querySelector('span')) hint(b, label);
+    }
+    return b;
+  }
+  // "Slide 2 of 9": the number in bold, the count after it.
+  function position(el, lead, n, total) {
+    el.replaceChildren(...(lead ? [lead + ' '] : []), make('b', null, n ? String(n) : '–'), ' ', make('span', null, 'of ' + total));
+  }
+
   // Present: one slide filling the window, a strip while the pointer moves, a slide number typed,
   // the screen blanked, full screen, the presenter window kept in step through postMessage.
   screen('present', ui => {
     const { F, host } = ui, root = document.documentElement;
-    const el = make('div', 'pres-present'), fit = make('div', 'pres-present-fit');
+    const el = make('div', 'pres-present pres-dark'), fit = make('div', 'pres-present-fit');
     el.append(fit);
     const places = new Map();
     let at = null, from = 'deck', typed = '', blanked = false;
@@ -2750,22 +2768,29 @@
     blank.addEventListener('pointerdown', () => setBlank(false));
 
     // ---------- The strip: shown while the pointer moves, gone two seconds after ----------
-    const strip = make('div', 'pres-strip pres-ui pres-raised'), stripCount = make('span', 'pres-strip-count');
+    const strip = make('div', 'pres-strip pres-ui pres-raised'), pos = make('p', 'pres-pos');
     strip.setAttribute('role', 'toolbar');
     strip.setAttribute('aria-label', 'Present');
     const keepFocus = b => { b.addEventListener('pointerdown', e => e.preventDefault()); return b; };   // Space still moves the slide
     const prev = keepFocus(iconButton('Previous slide', 'left', () => step(-1), 'Previous slide (Left arrow)'));
-    const next = keepFocus(iconButton('Next slide', 'right', () => step(1), 'Next slide (Right arrow)'));
-    const presenter = keepFocus(iconButton('Presenter window', 'presenter', () => openPresenter(), 'Notes, the next slide, a clock (P)'));
-    const full = keepFocus(iconButton('Full screen', 'full', () => fullScreen(), 'Full screen (F)'));
-    const exit = keepFocus(iconButton('Stop presenting', 'close', () => stop(), 'Stop presenting (Escape)'));
-    const notice = make('div', 'pres-notice'), noticeWords = make('span');
+    const next = keepFocus(iconButton('Next slide', 'right', () => step(1), 'Next slide (Right arrow, Space)'));
+    const presenter = keepFocus(keyed(pill('Presenter window', { icon: 'presenter', click: () => openPresenter() }), 'P'));
+    const blankButton = keepFocus(keyed(pill(null, { icon: 'blank', click: () => setBlank(!blanked) }), 'B', 'Blank the screen'));
+    blankButton.setAttribute('aria-pressed', 'false');
+    const full = keepFocus(keyed(pill(null, { icon: 'full', click: () => fullScreen() }), 'F', 'Full screen'));
+    const end = keepFocus(keyed(pill('End', { click: () => stop() }), 'Esc', 'End the presentation'));
+    presenter.setAttribute('aria-label', 'Presenter window');   // its words go when the window is narrow
+    const steps = make('div', 'pres-step');
+    steps.append(tipGroup('Previous', [prev]), pos, tipGroup('Next', [next]));
+    const sep = make('span', 'pres-sep');
+    sep.setAttribute('aria-hidden', 'true');
+    strip.append(steps, sep, presenter, blankButton, full, end);
+    const notice = make('div', 'pres-notice pres-ui pres-raised'), noticeWords = make('span');
     const noticeClose = keepFocus(iconButton('Dismiss', 'close', () => { clearTimeout(noticeTimer); notice.hidden = true; }));
     noticeWords.setAttribute('role', 'status');
     notice.hidden = true;
-    notice.append(noticeWords, noticeClose);
-    strip.append(notice, tipGroup('Previous', [prev]), stripCount, tipGroup('Next', [next]), tipGroup('Present', [presenter, full, exit]));
-    el.append(blank, readout, strip);
+    notice.append(noticeWords, tipGroup('Dismiss', [noticeClose], true));
+    el.append(blank, readout, notice, strip);
     let idle = 0;
     const rest = () => {
       if (strip.matches(':hover') || strip.contains(ui.root.activeElement) || !notice.hidden) { idle = setTimeout(rest, 2000); return; }
@@ -2779,6 +2804,7 @@
       idle = setTimeout(rest, 2000);
     };
     window.addEventListener('pointermove', wake);
+    window.addEventListener('pointerdown', wake);   // a touch screen has no pointer to move
     strip.addEventListener('focusin', wake);
     let noticeTimer = 0;
     function say(words) {
@@ -2790,8 +2816,10 @@
     }
     function sync() {
       const list = order();
-      stripCount.textContent = (list.indexOf(at) + 1) + ' / ' + list.length;
-      relabel(full, document.fullscreenElement === host ? 'Leave full screen' : 'Full screen', document.fullscreenElement === host ? 'Leave full screen (F)' : 'Full screen (F)');
+      position(pos, '', list.indexOf(at) + 1, list.length);
+      const words = document.fullscreenElement === host ? 'Leave full screen' : 'Full screen';
+      full.setAttribute('aria-label', words);
+      hint(full, words);
     }
 
     function showSlide(id, fromPresenter) {
@@ -2817,7 +2845,7 @@
       readout.hidden = !typed;
       readout.textContent = 'Go to slide ' + typed;
     }
-    function setBlank(on) { blanked = on; blank.hidden = !on; tellPresenter(); }
+    function setBlank(on) { blanked = on; blank.hidden = !on; blankButton.setAttribute('aria-pressed', String(on)); tellPresenter(); }
     // The host holds the strip and the readout, so they come into full screen with the slide.
     function fullScreen() {
       // A browser refuses it without a key or click to answer, or has none (headless): the slide stays as it is.
@@ -2845,6 +2873,7 @@
       if (d[MSG] === 'ready') tellPresenter();
       else if (d[MSG] === 'hello') presenterWin.postMessage({ [MSG]: 'here' }, '*');
       else if (d[MSG] === 'blank' && ui.screen() === 'present') setBlank(!!d.on);
+      else if (d[MSG] === 'end' && ui.screen() === 'present') stop();
       else if (d[MSG] === 'go' && F[d.id] && order().includes(d.id)) {
         if (ui.screen() !== 'present') ui.show('present', { id: d.id }); else if (d.id !== at) showSlide(d.id, true);
       }
@@ -2861,6 +2890,7 @@
         if (!F[id] || !shown.includes(id)) id = shown[0];
         if (ui.root.activeElement) ui.root.activeElement.blur();   // a key must not press a control that is hidden now
         root.classList.add('pres-presenting');
+        if (tipEl) tipEl.classList.add('pres-dark');   // the shell's one tooltip, over the projector's black
         if (id) showSlide(id);
       },
       leave() {
@@ -2870,13 +2900,15 @@
         clearTimeout(idle);
         el.classList.remove('pres-awake');
         root.classList.remove('pres-presenting');
+        if (tipEl) tipEl.classList.remove('pres-dark');
         ui.ids.forEach(f => F[f].el.classList.remove('pres-current'));
       },
       hash: () => (at ? '#present:' + at : ''),
       key(e, t) {
-        // A control of the strip reached with Tab presses itself; the key must not also move the slide.
-        if (t instanceof Element && t.closest('.pres-strip') && (e.key === 'Enter' || e.key === ' ')) return false;
+        // A control reached with Tab presses itself and the key does nothing else, but Enter after typed
+        // digits jumps; either way no digits are left behind.
         const key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+        if (t instanceof Element && t.closest('button') && (key === 'Enter' || key === ' ') && !(typed && key === 'Enter' && !blanked)) { setTyped(''); return false; }
         if (blanked) setBlank(false);   // any key brings the slide back, and does only that
         else if (/^\d$/.test(key)) setTyped((typed + key).slice(-3));
         else if (typed && key === 'Backspace') setTyped(typed.slice(0, -1));
@@ -2952,8 +2984,8 @@
     };
   });
 
-  // The presenter window: the same file opened at #presenter:<id>, with the current slide, the next
-  // one smaller, the notes, a clock and the time elapsed. The real slides are placed, never copied.
+  // The presenter window: the same file opened at #presenter:<id>, always dark, with the slide on the
+  // screen, the next one, the notes, a clock and the time elapsed. The real slides are placed, never copied.
   function startPresenter(firstId) {
     const deck = readDeck(), F = deck.slides;
     if (!deck.ids.length) return;
@@ -2965,83 +2997,102 @@
     const shadow = host.attachShadow({ mode: 'open' }), link = make('link');
     link.rel = 'stylesheet';
     link.href = STYLESHEET;
+    const defs = document.createElementNS(SVG, 'svg');
+    defs.setAttribute('class', 'pres-svg-defs');
+    defs.setAttribute('aria-hidden', 'true');
+    defs.innerHTML = '<filter id="pres-goo" color-interpolation-filters="sRGB"><feGaussianBlur in="SourceGraphic" stdDeviation="4" result="b"/>'
+      + '<feColorMatrix in="b" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 20 -8"/></filter>';
     const shell = make('div', 'pres-shell pres-pv');
     shell.hidden = true;
-    const theme = prefs.get('theme', null) || (window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
-    root.setAttribute(P + 'theme', theme);
-    host.setAttribute(P + 'theme', theme);
+    // The page keeps the owner's theme for the slides; the kit's own surface is dark in a darkened room.
+    root.setAttribute(P + 'theme', prefs.get('theme', null) || (window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
+    host.setAttribute(P + 'theme', 'dark');
+    // Opened by its address, with no Present behind it: it says where it comes from and offers the deck.
+    const alone = !window.opener;
 
-    const button = (text, label) => {
-      const b = make('button', 'pres-button', text);
-      b.type = 'button';
-      if (label) { b.setAttribute('aria-label', label); b.title = label; }
-      return b;
-    };
-    const bar = make('div', 'pres-pv-bar'), state = make('p', 'pres-pv-state');
-    const clock = make('span', 'pres-pv-clock'), elapsed = make('span', 'pres-pv-time'), reset = button('Reset', 'Start the time elapsed again');
-    const timeGroup = make('div', 'pres-pv-times');
-    timeGroup.append(clock, make('span', 'pres-pv-label', 'Elapsed'), elapsed, reset);
-    bar.append(state, timeGroup);
-    const now = make('div', 'pres-pv-now'), side = make('div', 'pres-pv-side');
-    const nextHead = make('div', 'pres-pv-head'), next = make('div', 'pres-pv-next'), end = make('p', 'pres-pv-end', 'End of the deck');
-    nextHead.append(make('h2', 'pres-pv-label', 'Next'));
-    next.appendChild(end);
-    const notesHead = make('div', 'pres-pv-head'), count = make('span', 'pres-pv-count');
-    const smaller = button('A−', 'Smaller notes'), larger = button('A+', 'Larger notes'), sizes = make('div', 'pres-pv-sizes');
-    sizes.append(smaller, larger);
-    notesHead.append(make('h2', 'pres-pv-label', 'Notes'), count, sizes);
+    const bar = make('header', 'pres-bar pres-ui pres-raised'), name = make('p', 'pres-name'), title = make('span', 'pres-dn', deck.title || 'Untitled deck');
+    name.append(title, make('span', 'pres-file', 'Presenter window'));
+    const pos = make('p', 'pres-pos pres-pv-pos'), clock = make('div', 'pres-pv-clock');
+    const now = make('span', 'pres-pv-now'), elapsedLine = make('span', 'pres-pv-el'), elapsed = make('b');
+    elapsedLine.append('Elapsed ', elapsed);
+    const pause = iconButton('Pause the time', 'pause', () => setPaused(!paused));
+    const restart = iconButton('Start the time again', 'restart', () => { spent = 0; started = Date.now(); tick(); });
+    clock.append(now, elapsedLine, tipGroup('Time', [pause, restart], true));
+    bar.append(name, pos, clock);
+    if (alone) pos.hidden = clock.hidden = true;
+
+    const main = make('div', 'pres-pv-main pres-ui'), left = make('div', 'pres-pv-left');
+    const stage = make('div', 'pres-pv-stage'), nextFig = make('div', 'pres-pv-nextf');
+    const caption = make('p', 'pres-pv-cap'), nextStage = make('div', 'pres-pv-stage pres-pv-next');
+    nextFig.append(caption, nextStage);
+    left.append(stage, nextFig);
     const notes = make('div', 'pres-pv-notes');
-    side.append(nextHead, next, notesHead, notes);
+    notes.setAttribute('aria-label', 'Notes');
+    main.append(left, notes);
+    const foot = make('footer', 'pres-pv-f pres-ui'), state = make('p', 'pres-pv-state');
+    state.setAttribute('role', 'status');
+    const prevButton = keyed(pill('Previous', { icon: 'left', click: () => go(-1) }), '←');
+    const nextButton = keyed(pill('Next', { after: 'right', primary: true, click: () => go(1) }), '→');
+    const endButton = keyed(pill('End the presentation', { click: () => end() }), 'Esc');
+    foot.append(prevButton, nextButton, state, endButton);
+    const lone = make('div', 'pres-pv-alone pres-ui');
+    lone.append(make('p', null, 'This window shows the notes while you present: open it from Present by pressing P.'),
+      pill('Open the deck', { primary: true, click: () => location.assign(location.href.split('#')[0]) }));   // no hash: a new page, not a jump
     const slides = make('div', 'pres-pv-slides');
     slides.appendChild(make('slot'));
-    const readout = make('div', 'pres-typed');
+    const readout = make('div', 'pres-typed pres-ui pres-raised');
     readout.hidden = true;
     readout.setAttribute('role', 'status');
-    shell.append(bar, now, side, slides, readout);
+    // A click leaves the focus where it was, so Space and Enter still move the slides.
+    if (!alone) [pause, restart, prevButton, nextButton, endButton].forEach(b => b.addEventListener('pointerdown', e => e.preventDefault()));
+    // Alone, the slides still lie in the page, hidden and parked small, so the check can measure them.
+    if (alone) shell.append(bar, lone, slides, defs);
+    else shell.append(bar, main, foot, slides, readout, defs);
     shadow.append(link, shell);
     document.body.appendChild(host);
     root.classList.add('pres-on', 'pres-presenter');
-
-    const NOTE_PX = [18, 22, 26, 32, 40];
-    let notePx = clamp(prefs.get('notes', 2), 0, NOTE_PX.length - 1);
-    function sizeNotes(by) {
-      notePx = clamp(notePx + by, 0, NOTE_PX.length - 1);
-      notes.style.fontSize = NOTE_PX[notePx] + 'px';
-      smaller.disabled = notePx === 0;
-      larger.disabled = notePx === NOTE_PX.length - 1;
-      if (by) prefs.set('notes', notePx);
+    if (alone) {
+      deck.ids.forEach(f => { const st = F[f].el.style; st.left = st.top = '0'; st.transformOrigin = '0 0'; st.transform = 'scale(' + PARK + ')'; });
+      const open = () => { shell.hidden = false; };
+      link.addEventListener('load', open);
+      link.addEventListener('error', open);
+      return;
     }
-    sizeNotes(0);
-    smaller.addEventListener('click', () => sizeNotes(-1));
-    larger.addEventListener('click', () => sizeNotes(1));
 
-    // Alone, the order is the file's with the review as the main window last showed it.
-    let list = deckView(deck, prefs.get('markers', true) !== false).shown, at = null;
+    // The order and the slide come from Present; until it answers, the slide in the address.
+    let list = [], at = null;
     const opener = () => (window.opener && !window.opener.closed ? window.opener : null);
-    const tell = (type, more) => { const main = opener(); if (main) main.postMessage({ [MSG]: type, ...more }, '*'); };
-    // In step only while the main window answers: it may have reloaded or left the deck. Opened by it, it
-    // is given a moment to answer the first time; blankMain is the main window's B, as it last said.
-    let heard = opener() ? Date.now() : 0, blankMain = false, typed = '';
+    const tell = (type, more) => { const m = opener(); if (m) m.postMessage({ [MSG]: type, ...more }, '*'); };
+    // In step only while the main window answers: it may have reloaded or left the deck. It is given a
+    // moment to answer the first time; blankMain is the main window's B, as it last said.
+    let heard = Date.now(), blankMain = false, typed = '';
     const linked = () => !!opener() && Date.now() - heard < 2500;
-    // A slide placed over a stage: scaled to fit it, centred, at its own 1920 x 1080 inside.
-    function place(id, stage) {
+    // A slide placed over its stage: scaled to fit, at the stage's top left, at its own 1920 x 1080 inside.
+    function place(id, box) {
       if (!id) return;
-      const s = stage.getBoundingClientRect(), k = Math.min(s.width / W, s.height / H), style = F[id].el.style;
+      const s = box.getBoundingClientRect(), k = Math.min(s.width / W, s.height / H), style = F[id].el.style;
       style.left = style.top = '0';
       style.transformOrigin = '0 0';
-      style.transform = `translate(${s.left + (s.width - W * k) / 2}px, ${s.top + (s.height - H * k) / 2}px) scale(${k})`;
+      style.transform = `translate(${s.left}px, ${s.top}px) scale(${k})`;
     }
     function show(id) {
       if (!F[id]) return;
       at = id;
       const i = list.indexOf(id), after = i >= 0 ? list[i + 1] : null;
-      deck.ids.forEach(f => { F[f].el.classList.toggle('pres-current', f === id); F[f].el.classList.toggle('pres-next', f === after); });
-      end.hidden = !!after;
-      count.textContent = i >= 0 ? (i + 1) + ' / ' + list.length : '';
+      // Every other slide is parked small at the corner, hidden: the check still measures it, and it
+      // never reaches past the window.
+      deck.ids.forEach(f => {
+        const el = F[f].el;
+        el.classList.toggle('pres-current', f === id);
+        el.classList.toggle('pres-next', f === after);
+        if (f !== id && f !== after) { el.style.left = el.style.top = '0'; el.style.transformOrigin = '0 0'; el.style.transform = 'scale(' + PARK + ')'; }
+      });
+      position(pos, 'Slide', i + 1, list.length || '–');
+      caption.textContent = after ? 'Next, slide ' + (i + 2) : i >= 0 ? 'Next: the end of the deck' : 'Next';
       notes.innerHTML = F[id].notes || '<p class="pres-pv-none">No notes on this slide.</p>';
       notes.scrollTop = 0;
-      place(id, now);
-      place(after, next);
+      place(id, stage);
+      place(after, nextStage);
     }
     function goTo(to) {
       if (!to || to === at) return;
@@ -3049,18 +3100,25 @@
       tell('go', { id: to });
     }
     const go = by => goTo(by === -Infinity ? list[0] : by === Infinity ? list[list.length - 1] : list[clamp(list.indexOf(at) + by, 0, list.length - 1)]);
+    // Ends Present in the main window and closes this one, which the main window opened.
+    function end() {
+      if (linked()) tell('end');
+      window.close();
+    }
     function setTyped(digits) {
       typed = digits;
       readout.hidden = !typed;
       readout.textContent = 'Go to slide ' + typed;
     }
-    // The main window's keys, from here: they move both windows; B blanks the main one. F and P stay there.
+    // The main window's keys, from here: they move both windows; B blanks the main one; Escape ends.
+    // F and P stay there.
     const KEYS = { ArrowRight: 1, ArrowDown: 1, ' ': 1, PageDown: 1, ArrowLeft: -1, ArrowUp: -1, PageUp: -1, Home: -Infinity, End: Infinity };
     window.addEventListener('keydown', e => {
       if (e.ctrlKey || e.metaKey || e.altKey) return;
-      const t = e.composedPath()[0];
-      if (t instanceof Element && t.closest('button') && (e.key === ' ' || e.key === 'Enter')) return;
-      const key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+      const t = e.composedPath()[0], key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+      // A focused button presses itself and the key does nothing else, but Enter after typed digits
+      // jumps; either way no digits are left behind.
+      if (t instanceof Element && t.closest('button') && (key === ' ' || key === 'Enter') && !(typed && key === 'Enter')) { setTyped(''); return; }
       if (blankMain && linked()) tell('blank', { on: false });   // any key brings the slide back, and does only that
       else if (/^\d$/.test(key)) setTyped((typed + key).slice(-3));
       else if (typed && key === 'Backspace') setTyped(typed.slice(0, -1));
@@ -3068,6 +3126,7 @@
       else if (typed && key === 'Escape') setTyped('');
       else if (key in KEYS) { setTyped(''); go(KEYS[key]); }
       else if (key === 'b' && linked()) tell('blank', { on: true });
+      else if (key === 'Escape') end();
       else return;
       e.preventDefault();
     });
@@ -3084,17 +3143,24 @@
       tick();
     });
 
-    let started = Date.now(), wasLinked = null;
-    reset.addEventListener('click', () => { started = Date.now(); tick(); });
+    // The time elapsed: spent before the last start, plus since it; paused, it stands still.
+    let started = Date.now(), spent = 0, paused = false, wasLinked = null;
+    function setPaused(on) {
+      if (on === paused) return;
+      if (on) spent += Date.now() - started; else started = Date.now();
+      paused = on;
+      pause.firstChild.replaceWith(icon(on ? 'play' : 'pause'));
+      relabel(pause, on ? 'Go on with the time' : 'Pause the time');
+      elapsedLine.classList.toggle('pres-pv-paused', on);
+      tick();
+    }
     const two = n => String(n).padStart(2, '0');
     function tick() {
-      const s = Math.floor((Date.now() - started) / 1000), h = Math.floor(s / 3600);
-      clock.textContent = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      const s = Math.floor((spent + (paused ? 0 : Date.now() - started)) / 1000), h = Math.floor(s / 3600);
+      now.textContent = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
       elapsed.textContent = (h ? h + ':' : '') + two(Math.floor(s / 60) % 60) + ':' + two(s % 60);
-      state.textContent = !opener() ? 'Not connected: the keys move this window only. Open it with P while presenting.'
-        : !linked() ? 'Not connected: the window you present from does not answer. The keys move this window only.'
-          : blankMain ? 'The window you present from is blank. Any key brings the slide back.' : 'In step with the window you present from';
-      state.classList.toggle('pres-pv-alone', !linked() || blankMain);   // both need the speaker's eye
+      state.textContent = !linked() ? 'Not in step with Present: the keys move this window only.'
+        : blankMain ? 'The screen is blank. Any key brings the slide back.' : '';
       // Chromium paints an svg's text at its unscaled size once the opener goes, its box still right:
       // when the link is lost or found, every svg is laid out again.
       if (wasLinked !== null && wasLinked !== linked()) world.querySelectorAll('svg').forEach(svg => {
@@ -3108,12 +3174,12 @@
     function begin() {
       if (!shell.hidden) return;
       shell.hidden = false;
-      show(F[firstId] ? firstId : list[0] || deck.ids[0]);
+      show(F[firstId] ? firstId : deck.ids[0]);
       tick();
       setInterval(() => { tell('hello'); tick(); }, 1000);
-      new ResizeObserver(() => show(at)).observe(now);
-      const main = opener();
-      if (main) main.postMessage({ [MSG]: 'ready' }, '*');
+      new ResizeObserver(() => show(at)).observe(stage);
+      const m = opener();
+      if (m) m.postMessage({ [MSG]: 'ready' }, '*');
     }
     window.addEventListener('hashchange', () => { const id = decodeURIComponent(location.hash.replace(/^#presenter:/, '')); if (F[id]) show(id); });
     link.addEventListener('load', begin);
