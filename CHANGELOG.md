@@ -3,6 +3,16 @@
 Versions follow [Semantic Versioning](https://semver.org/). The public interface is the attribute
 contract in [`kit/README.md`](kit/README.md); every change to it gets a line here.
 
+## 0.3.1 (2026-12-13)
+
+No change to the contract.
+
+- Read: Page Down, Page Up and Space go to the next or the previous slide, under its section's
+  heading when it opens one. In 0.3.0 they moved a fixed distance, so each section heading pushed
+  the slides further down until their lower part was cut off.
+- Deck in Titles: the number, the title, the status, the picture and the tools of a row are centred
+  on one line, and the list is as wide as the window. It used to stop at 1320 px.
+
 ## 0.3.0 (2026-12-13)
 
 No change to the contract.

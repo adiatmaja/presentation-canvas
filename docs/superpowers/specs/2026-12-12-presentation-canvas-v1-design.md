@@ -478,3 +478,10 @@ not the owner's own words.
 | One repository for every canvas, or one each | One each | A shared engine is extracted when a third canvas exists |
 | Who can see the repository | Public, with the demo on GitHub Pages and a version tag | Done with version 0.3.0 |
 | The shipped Albert Sans file; a tooltip that opens downward near a top edge; `deck.html#slide-id` opening Slide | All three stand | The other calls in "The canvas" were not put to the owner and stand as written, as does `data-pres-bleed` |
+
+On Deck in Titles, the same day, in the owner's words: "is it better to make it fit to screen? when
+'titles' button are toggled, i think the numbering and the title name should be aligned center
+vertically", then "not just numbering and title name but every component inside the entry". So
+every part of a Titles row is centred on the row, which departs from the board, where they sit at
+the top. "Fit to screen" is read by the session as the Titles list: it stopped at 1320 px (a call of
+the session's, drawn on the board) and is now as wide as the window, like Deck in Slides.
