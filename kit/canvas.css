@@ -430,9 +430,8 @@ textarea.pres-field { height: auto; min-height: 88px; padding: 9px 16px; border-
 /* ========================================================================== */
 /* The slide as large as the screen's height allows under two rows of tools and the filmstrip (244 px:
    the margins, the rows and the strip); its column beside it, or under it when the screen is narrow. */
-.pres-sl-screen { container-type: size; }
 .pres-sl-in { display: grid; grid-template-columns: minmax(0, 1fr) 400px; align-items: start; }
-.pres-sl-work { --pres-sl-w: min(100%, calc((100cqh - 244px) * 16 / 9)); display: flex; flex-direction: column; align-items: center; min-width: 0; padding: 24px 32px; }
+.pres-sl-work { --pres-sl-w: min(100%, calc((var(--pres-sl-h, 100vh) - 244px) * 16 / 9)); display: flex; flex-direction: column; align-items: center; min-width: 0; padding: 24px 32px; }
 .pres-sl-work > * { flex: none; width: var(--pres-sl-w); }
 .pres-sl-stage { position: relative; aspect-ratio: 16 / 9; }
 /* Two rows of one height whatever they hold, so picking an element moves nothing. */
@@ -474,7 +473,7 @@ textarea.pres-field { height: auto; min-height: 88px; padding: 9px 16px; border-
 .pres-sl-catch { position: absolute; inset: 0; z-index: 3; display: block; cursor: crosshair; }
 .pres-sl-catch:focus-visible { outline-offset: 6px; }
 /* The column: the position and the steps, then what the speaker says and what the check found. */
-.pres-sl-side { position: sticky; top: 0; display: flex; flex-direction: column; height: 100cqh; min-width: 0; border-left: 1px solid var(--pres-rule); }
+.pres-sl-side { position: sticky; top: 0; display: flex; flex-direction: column; height: var(--pres-sl-h, 100vh); min-width: 0; border-left: 1px solid var(--pres-rule); }
 .pres-sl-head { display: flex; align-items: flex-start; gap: 16px; flex: none; padding: 24px 24px 20px; }
 .pres-sl-head > .pres-no { min-width: 0; padding-top: 2px; font-size: 44px; }
 .pres-sl-head > .pres-no:empty { display: none; }
@@ -504,18 +503,14 @@ textarea.pres-field { height: auto; min-height: 88px; padding: 9px 16px; border-
 .pres-sl-btns { display: flex; gap: 12px; }
 /* Narrow: the column goes under the slide and the screen scrolls down; narrower still, the kinds of
    note take a row of their own, kept whatever the tool shows. */
-@container (max-width: 1135px) {
-  .pres-sl-in { grid-template-columns: minmax(0, 1fr); }
-  .pres-sl-side { position: static; height: auto; border-left: 0; border-top: 1px solid var(--pres-rule); }
-  .pres-sl-body { overflow: visible; }
-}
-@container (max-width: 735px) {
-  .pres-sl-work { --pres-sl-w: min(100%, calc((100cqh - 292px) * 16 / 9)); }
-  .pres-sl-tools { grid-template-rows: var(--pres-h) var(--pres-h) var(--pres-h); }
-  .pres-sl-kinds { grid-column: 1 / -1; grid-row: 2; }
-  .pres-sl-row { grid-row: 3; }
-  .pres-sl-label { width: 136px; }
-}
+.pres-sl-narrow .pres-sl-in { grid-template-columns: minmax(0, 1fr); }
+.pres-sl-narrow .pres-sl-side { position: static; height: auto; border-left: 0; border-top: 1px solid var(--pres-rule); }
+.pres-sl-narrow .pres-sl-body { overflow: visible; }
+.pres-sl-tight .pres-sl-work { --pres-sl-w: min(100%, calc((var(--pres-sl-h, 100vh) - 292px) * 16 / 9)); }
+.pres-sl-tight .pres-sl-tools { grid-template-rows: var(--pres-h) var(--pres-h) var(--pres-h); }
+.pres-sl-tight .pres-sl-kinds { grid-column: 1 / -1; grid-row: 2; }
+.pres-sl-tight .pres-sl-row { grid-row: 3; }
+.pres-sl-tight .pres-sl-label { width: 136px; }
 
 
 /* ========================================================================== */

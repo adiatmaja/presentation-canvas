@@ -2122,6 +2122,13 @@
     const { deck, F } = ui;
     const el = make('main', 'pres-screen pres-sl-screen'), inner = make('div', 'pres-in pres-sl-in');
     el.setAttribute('aria-label', 'Slide');
+    // The screen's own size as a value and two classes. A container query would put style containment
+    // above the slides, and a deck's counter (its slide number) would start again in every section.
+    new ResizeObserver(() => {
+      el.style.setProperty('--pres-sl-h', el.clientHeight + 'px');
+      el.classList.toggle('pres-sl-narrow', el.clientWidth <= 1135);
+      el.classList.toggle('pres-sl-tight', el.clientWidth <= 735);
+    }).observe(el);
     const work = make('div', 'pres-sl-work pres-ui'), stage = make('div', 'pres-sl-stage');
     const marks = make('div', 'pres-sl-marks'), strike = make('span', 'pres-sl-x'), catcher = make('div', 'pres-sl-catch');
     strike.setAttribute('aria-hidden', 'true');
