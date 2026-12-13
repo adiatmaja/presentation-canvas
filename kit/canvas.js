@@ -874,7 +874,7 @@
   function chip(kind, words, name) {
     const el = make('span', kind === 'cut' ? 'pres-cut' : 'pres-st pres-' + kind);
     if (name) el.append(icon(name));
-    el.append(words);
+    el.append(make('span', 'pres-st-w', words));
     return el;
   }
   const still = () => window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -1472,7 +1472,7 @@
         out.push(q);
       }
       if (held) {
-        const w = chip('warn', 'Notes held back: the ' + (held === 'slide' ? 'slide' : 'deck') + ' changed', 'warning');
+        const w = chip('warn', 'Notes held back', 'warning');
         w.tabIndex = 0;
         hint(w, 'Your notes on this slide were written before the ' + (held === 'slide' ? 'slide changed' : 'deck\'s order changed')
           + '. They are not in the review until you confirm them there.');

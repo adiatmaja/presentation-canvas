@@ -177,8 +177,10 @@ textarea.pres-field { height: auto; min-height: 88px; padding: 9px 16px; border-
 /* Status: a word with a shape, never colour alone. */
 .pres-st, .pres-cut {
   display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 11px 0 9px; border-radius: 999px;
-  white-space: nowrap; font-size: 13px; font-weight: 500; line-height: 1; background: var(--pres-draft-bg); color: var(--pres-ink-2);
+  max-width: 100%; white-space: nowrap; font-size: 13px; font-weight: 500; line-height: 1; background: var(--pres-draft-bg); color: var(--pres-ink-2);
 }
+/* A long section name in a status is cut with an ellipsis: a status never leaves its column. */
+.pres-st-w { min-width: 0; overflow: hidden; text-overflow: ellipsis; line-height: 1.5; }
 .pres-st .pres-i, .pres-cut .pres-i { width: 14px; height: 14px; }
 .pres-st > .pres-i { display: none; }
 .pres-st::before { content: ""; flex: none; width: 7px; height: 7px; border-radius: 50%; border: 1.5px solid currentColor; }
@@ -345,9 +347,13 @@ textarea.pres-field { height: auto; min-height: 88px; padding: 9px 16px; border-
   display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden;
   min-width: 0; min-height: calc(3lh + 8px); padding-top: 8px; font-size: 15px; line-height: 1.4; overflow-wrap: anywhere;
 }
-.pres-meta { display: flex; align-items: flex-start; gap: 16px; padding: 16px 0 0 48px; }
+/* A tile's first status shares its row with the tools; the others take the tile's whole width under them. */
+.pres-meta { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-auto-rows: 40px; gap: 8px 16px; align-items: center; padding: 16px 0 0 48px; }
+.pres-meta > .pres-sts { display: contents; }
+.pres-meta > .pres-sts > * { grid-column: 1 / -1; justify-self: start; }
+.pres-meta > .pres-sts > :first-child { grid-column: 1; }
+.pres-meta > .pres-tools { grid-area: 1 / 2; }
 .pres-sts { display: grid; grid-auto-rows: 40px; row-gap: 8px; align-items: center; justify-items: start; min-width: 0; }
-.pres-meta > .pres-tools, .pres-row > .pres-tools { margin-left: auto; }
 .pres-is-cut .pres-tt { color: var(--pres-ink-2); text-decoration: line-through; text-decoration-color: var(--pres-acc); text-decoration-thickness: 2px; }
 /* Titles: number, title, status, picture, tools; the rows part by a hairline. */
 .pres-rows { border-bottom: 1px solid var(--pres-rule); }
