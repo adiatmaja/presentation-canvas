@@ -2741,6 +2741,9 @@
     el.append(fit);
     const places = new Map();
     let at = null, from = 'deck', typed = '', blanked = false;
+    // Started from Deck or Slide: the deck as the review leaves it, whatever Deck's switch shows. From
+    // Read or a link: the file as written. Every step, count and message reads this one list.
+    const order = () => deckView(ui.deck, from === 'deck' || from === 'slide').shown;
     const blank = make('div', 'pres-blank'), readout = make('div', 'pres-typed pres-ui pres-raised');
     blank.hidden = readout.hidden = true;
     readout.setAttribute('role', 'status');
@@ -2786,7 +2789,7 @@
       wake();
     }
     function sync() {
-      const list = ui.view().shown;
+      const list = order();
       stripCount.textContent = (list.indexOf(at) + 1) + ' / ' + list.length;
       relabel(full, document.fullscreenElement === host ? 'Leave full screen' : 'Full screen', document.fullscreenElement === host ? 'Leave full screen (F)' : 'Full screen (F)');
     }
@@ -2803,11 +2806,12 @@
       if (!fromPresenter) tellPresenter();
     }
     function step(by) {
-      const list = ui.view().shown, i = list.indexOf(at);
+      const list = order(), i = list.indexOf(at);
       const to = by === -Infinity ? list[0] : by === Infinity ? list[list.length - 1] : list[clamp(i + by, 0, list.length - 1)];
       if (to && to !== at) showSlide(to);
     }
-    function stop() { ui.show(from === 'slide' ? 'slide' : 'deck', from === 'slide' ? at : undefined); }
+    // A link shows the file as written, so its way out is Read, at the slide where Present stopped.
+    function stop() { if (from === 'deck') ui.show('deck'); else ui.show(from === 'slide' ? 'slide' : 'read', at); }
     function setTyped(digits) {
       typed = digits;
       readout.hidden = !typed;
@@ -2826,7 +2830,7 @@
     // A page opened from a file has the origin "null", so messages go to '*' and are taken only from a window this one opened.
     let presenterWin = null;
     function tellPresenter() {
-      if (presenterWin && !presenterWin.closed) presenterWin.postMessage({ [MSG]: 'slide', id: at, list: ui.view().shown, blank: blanked }, '*');
+      if (presenterWin && !presenterWin.closed) presenterWin.postMessage({ [MSG]: 'slide', id: at, list: order(), blank: blanked }, '*');
     }
     function openPresenter() {
       if (presenterWin && !presenterWin.closed) { presenterWin.focus(); tellPresenter(); return; }
@@ -2841,7 +2845,7 @@
       if (d[MSG] === 'ready') tellPresenter();
       else if (d[MSG] === 'hello') presenterWin.postMessage({ [MSG]: 'here' }, '*');
       else if (d[MSG] === 'blank' && ui.screen() === 'present') setBlank(!!d.on);
-      else if (d[MSG] === 'go' && F[d.id] && ui.view().shown.includes(d.id)) {
+      else if (d[MSG] === 'go' && F[d.id] && order().includes(d.id)) {
         if (ui.screen() !== 'present') ui.show('present', { id: d.id }); else if (d.id !== at) showSlide(d.id, true);
       }
     });
@@ -2851,8 +2855,8 @@
     return {
       el, inner: el, places, cover: true,
       enter(arg, was) {
-        if (was !== 'present') from = was === 'slide' ? 'slide' : 'deck';
-        const shown = ui.view().shown;
+        if (was !== 'present') from = arg && arg.link ? 'link' : was === 'slide' || was === 'read' ? was : 'deck';
+        const shown = order();
         let id = arg && arg.id;
         if (!F[id] || !shown.includes(id)) id = shown[0];
         if (ui.root.activeElement) ui.root.activeElement.blur();   // a key must not press a control that is hidden now
@@ -2876,7 +2880,7 @@
         if (blanked) setBlank(false);   // any key brings the slide back, and does only that
         else if (/^\d$/.test(key)) setTyped((typed + key).slice(-3));
         else if (typed && key === 'Backspace') setTyped(typed.slice(0, -1));
-        else if (typed && key === 'Enter') { const list = ui.view().shown, to = list[clamp(+typed, 1, list.length) - 1]; setTyped(''); if (to) showSlide(to); }
+        else if (typed && key === 'Enter') { const list = order(), to = list[clamp(+typed, 1, list.length) - 1]; setTyped(''); if (to) showSlide(to); }
         else if (typed && key === 'Escape') setTyped('');
         else if (key in KEYS) { setTyped(''); step(KEYS[key]); }
         else if (key === 'Escape') stop();
@@ -2899,8 +2903,9 @@
     el.append(inner);
     const places = new Map(), rows = new Map();
     let readAt = null;
+    // The file as written: the owner's review stays in the owner's browser.
     function render() {
-      const view = ui.view();
+      const view = deckView(ui.deck, false);
       places.clear();
       rows.clear();
       list.replaceChildren(...view.sections.filter(s => s.ids.some(id => !view.removed.has(id))).map(s => {
@@ -2926,8 +2931,6 @@
       el.scrollTop += li.getBoundingClientRect().top - el.getBoundingClientRect().top - 24;
       ui.rehash();
     }
-    ui.on('review', () => { if (ui.screen() === 'read') render(); });
-    ui.on('view', () => { if (ui.screen() === 'read') render(); });
     return {
       el, inner, places,
       enter(id) {
