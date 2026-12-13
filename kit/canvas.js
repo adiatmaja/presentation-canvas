@@ -1079,11 +1079,11 @@
     order.forEach(id => {
       const e = all[id];
       if (!e) return;
-      const held = reviewStore.why(id), cut = e.remove === true, at = { id, held };
+      const gone = !deck.slides[id], held = gone ? null : reviewStore.why(id), cut = e.remove === true, at = { id, held };
       if (cut) out.push({ ...at, kind: 'cut' });
       if (!cut && e.approved) out.push({ ...at, kind: 'approval' });
       if (collapse(e.comment)) out.push({ ...at, kind: 'comment', text: collapse(e.comment) });
-      if (!cut && (held ? placeIn(e) != null : view.anchors.has(id))) out.push({ ...at, kind: 'move', to: view.anchors.get(id) || null });
+      if (!cut && (held || gone ? placeIn(e) != null : view.anchors.has(id))) out.push({ ...at, kind: 'move', to: view.anchors.get(id) || null });
       if (cut) return;
       const pins = keptPins(e.pins), slideEl = deck.slides[id] && deck.slides[id].el;
       const shape = slideEl && asFile(() => shapeOf(slideEl, pins));
@@ -1110,10 +1110,12 @@
     next.splice(next.indexOf(by) + (step > 0 ? 1 : 0), 0, id);
     const current = deck.ids.filter(s => !reviewStore.old(s));
     const placed = new Map(current.filter(s => s === id || placeIn(reviewStore.get(s)) != null).map(s => [s, next.indexOf(s)]));
+    // Orders are compared without the cut slides: a step over one moves nothing the review shows.
+    const left = order => order.filter(t => typeof t !== 'string' || !view.removed.has(t)), want = left(next);
     [...placed.keys()].forEach(s => {
       const keep = placed.get(s);
       placed.delete(s);
-      if (finalOrder(view.kids, placed).some((t, j) => t !== next[j])) placed.set(s, keep);
+      if (left(finalOrder(view.kids, placed)).some((t, j) => t !== want[j])) placed.set(s, keep);
     });
     const patches = Object.create(null);
     current.forEach(s => {
@@ -1194,6 +1196,13 @@
       placeSlides();
       writeHash();
       emit('screen', name);
+      // The control that was pressed is hidden now: the focus goes to the screen, never to the page.
+      // Not to a control: the arrow keys must still step the slides.
+      const had = shell.getRootNode().activeElement;
+      if (was && name !== 'present' && !(had && had.getClientRects().length)) {
+        next.el.tabIndex = -1;
+        next.el.focus({ preventScroll: true });
+      }
     }
 
     // Each live slide covers the cell its screen gave it (places: id -> element), scaled to its width.
@@ -1224,6 +1233,7 @@
     // outline and the print read the document and never see it, and style containment keeps its
     // counters inside it, so the deck's own numbering never moves (docs/research is not involved).
     const pictures = new Map();   // picture element -> [slide id, width]
+    let pruning = 0;
     const INHERITED = ['font-family', 'font-size', 'font-weight', 'font-style', 'font-stretch', 'line-height', 'color', 'letter-spacing', 'word-spacing',
       'text-transform', 'text-align', 'direction', 'font-feature-settings', 'font-variation-settings', 'font-kerning', 'text-rendering', '-webkit-font-smoothing'];
     function counterSeed(id) {
@@ -1245,7 +1255,15 @@
       const seed = counterSeed(id);
       if (seed) copy.style.counterReset = seed;
       const sheets = [...document.querySelectorAll('link[rel~="stylesheet"], style')].filter(n => !n.closest(sel('slide')));
-      pic.shadowRoot.replaceChildren(...sheets.map(n => n.cloneNode(true)), copy);
+      // Inside empty copies of its ancestors, so a deck's rule that names one (a section, body) still reaches it.
+      let inside = copy;
+      for (let a = F[id].el.parentElement; a && a !== root; a = a.parentElement) {
+        const shell = a.cloneNode(false);
+        shell.style.cssText = 'display:contents';
+        shell.append(inside);
+        inside = shell;
+      }
+      pic.shadowRoot.replaceChildren(...sheets.map(n => n.cloneNode(true)), inside);
     }
     function picture(id, width) {
       const pic = make('span', 'pres-picture');
@@ -1254,6 +1272,8 @@
       pic.style.cssText = 'display:block;position:relative;overflow:hidden;contain:style;visibility:visible;cursor:default;width:' + width + 'px;height:' + width * H / W + 'px';
       pic.attachShadow({ mode: 'open' });
       if (F[id]) drawPicture(pic, id, width);
+      // Forgotten once off the page; a frame later, since a picture is made before it is put in.
+      if (!pruning) pruning = requestAnimationFrame(() => { pruning = 0; pictures.forEach((v, old) => { if (!old.isConnected) pictures.delete(old); }); });
       pictures.set(pic, [id, width]);
       return pic;
     }
@@ -1273,18 +1293,19 @@
     function writeHash() {
       const want = active && active.hash ? active.hash() : '';
       if (want === location.hash || (!want && !location.hash)) return;
-      try { history.replaceState(null, '', location.pathname + location.search + want); } catch { /* the address stays as it was */ }
+      const state = active && active.from ? { presFrom: active.from() } : null;   // read back after a reload
+      try { history.replaceState(state, '', location.pathname + location.search + want); } catch { /* the address stays as it was */ }
     }
     function openLink() {
       let hash = location.hash.slice(1);
       try { hash = decodeURIComponent(hash); } catch { /* read as written */ }
-      if (hash.startsWith('present:') && F[hash.slice(8)]) show('present', { id: hash.slice(8), link: true });
+      if (hash.startsWith('present:') && F[hash.slice(8)]) show('present', { id: hash.slice(8), link: true, from: history.state && history.state.presFrom });
       else if (hash === 'read' || (hash.startsWith('read:') && F[hash.slice(5)])) show('read', hash.slice(5) || null);
       else if (F[hash]) show('slide', hash);
       else return false;
       return true;
     }
-    window.addEventListener('hashchange', () => { if (!openLink()) show('deck'); });
+    window.addEventListener('hashchange', () => { if (!openLink() && !location.hash) show('deck'); });
 
     // The keys go to the screen shown, never while a text box has the focus (also inside the shadow root).
     window.addEventListener('keydown', e => {
@@ -1370,8 +1391,10 @@
   function renderBar(ui) {
     const { deck, bar } = ui, none = !ui.ids.length;
     const name = make('p', 'pres-name'), title = make('span', 'pres-dn', deck.title || 'Untitled deck');
-    name.append(title, make('span', 'pres-file pres-for-owner', fileName()), make('span', 'pres-file pres-for-read', count(ui.ids.length, 'slide')));
+    const file = make('span', 'pres-file pres-for-owner', fileName());
+    name.append(title, file, make('span', 'pres-file pres-for-read', count(ui.ids.length, 'slide')));
     hint(title, deck.title || 'Untitled deck', true);
+    hint(file, fileName(), true);
     const view = tabs('Screen', [['deck', 'Deck'], ['slide', 'Slide']], 'deck', v => ui.show(v, v === 'slide' ? ui.current() : undefined));
     view.el.classList.add('pres-for-owner');
     if (none) view.el.hidden = true;
@@ -1391,7 +1414,10 @@
     pdf.classList.add('pres-for-read');
     tipWhenCut(pdf, 'Save as PDF').setAttribute('aria-label', 'Save as PDF');   // Read on a phone shows its icon only
     const present = pill('Present', { icon: 'play', primary: true, click: () => ui.show('present', { id: ui.screen() === 'slide' ? ui.current() : null }) });
-    present.disabled = none;
+    const presentable = () => { present.disabled = none || (ui.screen() !== 'read' && !deckView(deck, true).shown.length); };
+    presentable();
+    ui.on('review', presentable);
+    ui.on('screen', presentable);
     tipWhenCut(present, 'Present').setAttribute('aria-label', 'Present');
 
     const end = make('div', 'pres-end');
@@ -2892,9 +2918,9 @@
 
     const KEYS = { ArrowRight: 1, ArrowDown: 1, ' ': 1, PageDown: 1, ArrowLeft: -1, ArrowUp: -1, PageUp: -1, Home: -Infinity, End: Infinity };
     return {
-      el, inner: el, places, cover: true,
+      el, inner: el, places, cover: true, from: () => from,
       enter(arg, was) {
-        if (was !== 'present') from = arg && arg.link ? 'link' : was === 'slide' || was === 'read' ? was : 'deck';
+        if (was !== 'present') from = arg && ['deck', 'slide', 'read'].includes(arg.from) ? arg.from : arg && arg.link ? 'link' : was === 'slide' || was === 'read' ? was : 'deck';
         const shown = order();
         let id = arg && arg.id;
         if (!F[id] || !shown.includes(id)) id = shown[0];

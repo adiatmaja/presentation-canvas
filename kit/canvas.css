@@ -114,6 +114,8 @@ html.pres-on.pres-reading [data-pres-slide] svg text { text-rendering: geometric
 .pres-body { grid-row: 2; display: flex; min-height: 0; min-width: 0; }
 /* A screen scrolls down only; the ground is a plain colour (not inherited, so a slide never sees it). */
 .pres-screen { position: relative; flex: 1; min-width: 0; overflow: hidden auto; background-color: #ECEEF3; transition: background-color .2s; }
+/* A screen takes the focus when its opener is gone; it is no control, so it shows no ring. */
+.pres-screen:focus { outline: none; }
 :host([data-pres-theme="dark"]) .pres-screen { background-color: #0C0D10; }
 .pres-in { position: relative; min-height: 100%; }
 .pres-svg-defs { position: absolute; width: 0; height: 0; overflow: hidden; }
@@ -309,8 +311,9 @@ textarea.pres-field { height: auto; min-height: 88px; padding: 9px 16px; border-
   padding: 0 24px; border-bottom: 1px solid var(--pres-rule); transition: background-color .2s;
 }
 .pres-name { flex: 0 1 auto; min-width: 0; display: flex; align-items: baseline; gap: 12px; margin: 0; white-space: nowrap; overflow: hidden; }
-.pres-dn { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: 18px; font-weight: 600; letter-spacing: -.01em; }
-.pres-file { flex: none; font-size: 13px; color: var(--pres-ink-2); }
+/* The deck's name gives way first, down to a few words; then the file name does. Neither leaves the bar. */
+.pres-dn { flex: 0 1000 auto; min-width: min(12ch, 100%); overflow: hidden; text-overflow: ellipsis; font-size: 18px; font-weight: 600; letter-spacing: -.01em; }
+.pres-file { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: 13px; color: var(--pres-ink-2); }
 .pres-end { margin-left: auto; display: flex; align-items: center; gap: 10px; flex: none; }
 /* Read is for someone sent the link: the owner's tools give way to Save as PDF. */
 .pres-bar:not([data-screen="read"]) .pres-for-read, .pres-bar[data-screen="read"] .pres-for-owner { display: none; }
