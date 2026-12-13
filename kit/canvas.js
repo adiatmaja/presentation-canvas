@@ -1091,6 +1091,34 @@
     });
     return out;
   }
+  // The steps a slide can take in the review's order: past the next slide still in the deck, or past
+  // a section's head into the neighbouring section; never in front of the first section.
+  function stepsOf(deck, id) {
+    const view = deckView(deck, true);
+    const steps = view.order.filter(t => typeof t !== 'string' || t === id || !view.removed.has(t));
+    const at = steps.indexOf(id), first = steps.findIndex(t => typeof t !== 'string');
+    return { view, earlier: at > 0 && at - 1 !== first ? steps[at - 1] : null, later: steps[at + 1] || null };
+  }
+  // The slide goes beside a token (step < 0: before it). Every placed slide is given its place in the
+  // new order; a place the order keeps without is dropped, so moves that cancel leave none.
+  function moveSlide(deck, id, by, step) {
+    const view = deckView(deck, true), next = view.order.filter(t => t !== id);
+    if (!next.includes(by)) return;
+    next.splice(next.indexOf(by) + (step > 0 ? 1 : 0), 0, id);
+    const current = deck.ids.filter(s => !reviewStore.old(s));
+    const placed = new Map(current.filter(s => s === id || placeIn(reviewStore.get(s)) != null).map(s => [s, next.indexOf(s)]));
+    [...placed.keys()].forEach(s => {
+      const keep = placed.get(s);
+      placed.delete(s);
+      if (finalOrder(view.kids, placed).some((t, j) => t !== next[j])) placed.set(s, keep);
+    });
+    const patches = Object.create(null);
+    current.forEach(s => {
+      const had = placeIn(reviewStore.get(s)), now = placed.has(s) ? placed.get(s) : null;
+      if (had !== now) patches[s] = { place: now };
+    });
+    if (Object.keys(patches).length) reviewStore.update(patches);
+  }
 
   function startCanvas() {
     const deck = readDeck(), F = deck.slides, ids = deck.ids;
@@ -1408,7 +1436,8 @@
   // 7. Deck
   // ==========================================================================
   // Every slide in its section, as pictures (Slides) or as rows (Titles), with the review applied or
-  // as the file is.
+  // as the file is. Each slide has a grip (drag it, move it with the arrow keys, or press it for a
+  // menu: WCAG 2.2 SC 2.5.7) and cut; a cut or moved slide offers its undo.
   screen('deck', ui => {
     const { deck, F } = ui;
     const el = make('main', 'pres-screen'), inner = make('div', 'pres-in pres-deck');
@@ -1420,9 +1449,11 @@
     let density = prefs.get('density', 'slides') === 'titles' ? 'titles' : 'slides';
     const densityTabs = tabs('Density', [['titles', 'Titles'], ['slides', 'Slides']], density, v => { density = v; prefs.set('density', v); render(); }, list.id);
     head.append(sum, shownAs.el, densityTabs.el);
-    inner.append(head, list);
+    const drop = make('span', 'pres-drop pres-ui');
+    drop.hidden = true;
+    inner.append(head, list, drop);
     el.append(inner);
-    const places = new Map();
+    const places = new Map(), items = new Map();   // slide id -> its li, for the drag
 
     const QUESTION = n => count(n, 'open question');
     function chipsOf(id, view, withReview) {
@@ -1456,8 +1487,33 @@
       return out;
     }
 
-    // ---------- One slide: its picture, number, title and status ----------
-    const toolsOf = () => null;
+    // ---------- One slide: its picture, number, title, status and tools ----------
+    function toolsOf(id, view, withReview, n) {
+      const name = n ? 'slide ' + n : 'the cut slide';
+      if (reviewStore.why(id)) return null;   // a held note is confirmed in the review, never by a tool here
+      if (withReview && view.removed.has(id)) {
+        const undo = iconButton('Undo the cut of ' + name, 'undo', () => act(id, 'cut', () => reviewStore.set(id, { remove: false })), 'Undo the cut');
+        undo.dataset.keep = id + ':cut';
+        return tipGroup(n ? 'Slide ' + n : 'Slide, cut', [undo]);
+      }
+      const grip = iconButton('Move ' + name + ': drag, or press for a menu, or use the arrow keys', 'grip', null, 'Drag to move the slide');
+      grip.classList.add('pres-grip');
+      grip.dataset.keep = id + ':grip';
+      grip.setAttribute('aria-haspopup', 'menu');
+      gripControls(grip, id);
+      const second = withReview && view.anchors.has(id)
+        ? iconButton('Undo the move of ' + name, 'undo', () => act(id, 'grip', () => reviewStore.set(id, { place: null })), 'Undo the move')
+        : iconButton('Cut ' + name, 'cut', () => act(id, 'cut', () => reviewStore.set(id, { remove: true })), 'Cut this slide');
+      second.dataset.keep = id + ':cut';
+      return tipGroup('Slide ' + (n || ''), [grip, second]);
+    }
+    // A tool used on "As the file is" writes to the review, so the deck first turns to the review.
+    function act(id, keep, write) {
+      if (!ui.withReview()) ui.setWithReview(true);
+      focusKey = id + ':' + keep;
+      write();
+      if (focusKey) render();   // the write changed nothing, so no render took the focus key
+    }
     function pictureCell(id, n) {
       const pic = make('div', 'pres-pic'), open = make('button', 'pres-pic-open'), x = make('span', 'pres-pic-x');
       open.type = 'button';
@@ -1487,6 +1543,7 @@
         li.append(pictureCell(id, n), t, meta);
       }
       li.classList.toggle('pres-is-cut', cut);
+      items.set(id, li);
       return li;
     }
 
@@ -1498,6 +1555,7 @@
       focusKey = null;
       closeGroups();
       places.clear();
+      items.clear();
       const shown = view.shown, approved = shown.filter(id => F[id].status === 'approved' || (withReview && approvedHere(F[id], id))).length;
       sum.textContent = count(shown.length, 'slide') + (shown.length ? ', ' + approved + ' approved, ' + (shown.length - approved) + ' draft' : '');
       const sections = view.sections.map((s, i) => {
@@ -1528,8 +1586,154 @@
       if (keep) {
         const back = list.querySelector('[data-keep="' + CSS.escape(keep) + '"]') || list.querySelector('[data-keep="' + CSS.escape(keep.split(':')[0] + ':grip') + '"]');
         if (back) back.focus({ preventScroll: true });
+        if (back && moveMenuFor === keep.split(':')[0]) openMoveMenu(back, moveMenuFor, moveMenuBy);
       }
       if (openPopover && !openPopover.anchor.isConnected) openPopover.close();
+    }
+
+    // ---------- Moving a slide: drag, arrow keys, or the grip's menu ----------
+    let moveMenuFor = null, moveMenuBy = -1;
+    function stepTo(id, by) {
+      if (!ui.withReview()) ui.setWithReview(true);
+      const s = stepsOf(deck, id), to = by < 0 ? s.earlier : s.later;
+      if (!to) return false;
+      focusKey = id + ':grip';
+      moveSlide(deck, id, to, by);
+      const v = deckView(deck, true);
+      ui.say('Slide ' + v.numbers.get(id) + ' of ' + v.shown.length + ', in ' + (collapse(v.sections.find(x => x.ids.includes(id)).name) || 'a section with no name'));
+      return true;
+    }
+    // by: the item that keeps the focus when the menu opens again on the moved slide.
+    function openMoveMenu(grip, id, by) {
+      const s = stepsOf(deck, id), menu = make('div');
+      menu.setAttribute('role', 'menu');
+      menu.setAttribute('aria-label', 'Move ' + (F[id].title || id));
+      const item = (name, words, step, can) => {
+        const b = menuItem(name, words, null, () => { moveMenuFor = id; moveMenuBy = step; if (!stepTo(id, step)) moveMenuFor = null; });
+        b.setAttribute('role', 'menuitem');
+        b.disabled = !can;
+        return b;
+      };
+      const earlier = item('left', 'Move earlier', -1, !!s.earlier), later = item('right', 'Move later', 1, !!s.later);
+      menu.append(earlier, later, make('p', 'pres-mi-line', 'Or drag the grip, or use the arrow keys on it.'));
+      const open = popover(grip, menu);
+      const want = by > 0 ? later : earlier;
+      if (by && !want.disabled) want.focus({ preventScroll: true });
+      grip.setAttribute('aria-expanded', String(openPopover === open));
+      const was = open.close;
+      open.close = () => { was(); grip.setAttribute('aria-expanded', 'false'); if (!grip.isConnected) return; moveMenuFor = null; };
+      menu.addEventListener('keydown', e => {
+        const all = [...menu.querySelectorAll('button:enabled')], i = all.indexOf(ui.root.activeElement);
+        const to = { ArrowDown: i + 1, ArrowUp: i - 1, Home: 0, End: all.length - 1 }[e.key];
+        if (to === undefined || !all.length) return;
+        e.preventDefault();
+        all[(to + all.length) % all.length].focus();
+      });
+    }
+    let drag = null;
+    function gripControls(grip, id) {
+      grip.addEventListener('keydown', e => {
+        const by = { ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1 }[e.key];
+        if (!by) return;
+        e.preventDefault();
+        e.stopPropagation();
+        stepTo(id, by);
+      });
+      grip.addEventListener('click', e => { if (e.detail === 0 || !drag) openMoveMenu(grip, id); });
+      grip.addEventListener('pointerdown', e => {
+        if (e.button !== 0) return;
+        drag = { id, grip, x: e.clientX, y: e.clientY, on: false, target: null, pointer: e.pointerId };
+        grip.setPointerCapture(e.pointerId);
+      });
+      grip.addEventListener('pointermove', e => {
+        if (!drag || drag.grip !== grip) return;
+        drag.cx = e.clientX;
+        drag.cy = e.clientY;
+        if (!drag.on && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 4) return;
+        if (!drag.on) beginDrag();
+        follow();
+      });
+      grip.addEventListener('pointerup', () => { if (drag && drag.grip === grip) endDrag(true); });
+      grip.addEventListener('pointercancel', () => { if (drag && drag.grip === grip) endDrag(false); });
+      grip.addEventListener('lostpointercapture', () => { if (drag && drag.grip === grip && drag.on) endDrag(false); });
+    }
+    let ghost = null, scrollTimer = 0;
+    function beginDrag() {
+      drag.on = true;
+      closeGroups();
+      if (openPopover) openPopover.close();
+      items.get(drag.id).classList.add('pres-dragged');
+      F[drag.id].el.style.opacity = '.45';   // the live slide lies outside its item, so it fades with it here
+      ghost = make('div', 'pres-ghost pres-ui pres-raised');
+      ghost.setAttribute('aria-hidden', 'true');
+      ghost.append(icon('grip'), make('span', null, F[drag.id].title || drag.id));
+      ui.shell.append(ghost);
+      el.classList.add('pres-dragging');
+      window.addEventListener('keydown', cancelKey, true);
+      scrollTimer = setInterval(edgeScroll, 16);
+    }
+    const cancelKey = e => { if (e.key === 'Escape' && drag) { e.preventDefault(); e.stopPropagation(); endDrag(false); } };
+    function edgeScroll() {
+      if (!drag) return;
+      const r = el.getBoundingClientRect(), y = drag.cy, edge = 56;
+      const by = y < r.top + edge ? -Math.ceil((r.top + edge - y) / 4) : y > r.bottom - edge ? Math.ceil((y - r.bottom + edge) / 4) : 0;
+      if (by) { el.scrollTop += by; follow(); }
+    }
+    // Where the slide would land: beside the slide under the pointer (before or after its middle), or
+    // into an empty section. The bar shows it; nothing moves until the drop.
+    function follow() {
+      ghost.style.left = drag.cx + 14 + 'px';
+      ghost.style.top = drag.cy + 14 + 'px';
+      const titles = density === 'titles', view = ui.view();
+      let best = null;
+      items.forEach((li, id) => {
+        if (id === drag.id || (ui.withReview() && view.removed.has(id))) return;
+        const r = li.getBoundingClientRect();
+        const d = titles ? (drag.cy < r.top ? r.top - drag.cy : drag.cy > r.bottom ? drag.cy - r.bottom : 0)
+          : Math.hypot(Math.max(r.left - drag.cx, 0, drag.cx - r.right), Math.max(r.top - drag.cy, 0, drag.cy - r.bottom));
+        if (!best || d < best.d) best = { d, id, r, after: titles ? drag.cy > r.top + r.height / 2 : drag.cx > r.left + r.width / 2 };
+      });
+      list.querySelectorAll('.pres-empty[data-section]').forEach(p => {
+        const r = p.getBoundingClientRect(), d = Math.hypot(Math.max(r.left - drag.cx, 0, drag.cx - r.right), Math.max(r.top - drag.cy, 0, drag.cy - r.bottom));
+        if (!best || d < best.d) best = { d, section: +p.dataset.section, r, after: false };
+      });
+      drag.target = best;
+      const box = inner.getBoundingClientRect();
+      drop.hidden = !best;
+      if (!best) return;
+      const r = best.r;
+      if (best.section != null) Object.assign(drop.style, { left: r.left - box.left + 'px', top: r.top - box.top + 'px', width: r.width + 'px', height: '3px' });
+      else if (titles) Object.assign(drop.style, { left: r.left - box.left + 'px', top: (best.after ? r.bottom : r.top) - box.top - 2 + 'px', width: r.width + 'px', height: '3px' });
+      else {
+        const pic = items.get(best.id).querySelector('.pres-pic').getBoundingClientRect();
+        Object.assign(drop.style, { left: (best.after ? r.right + 12 : r.left - 12) - box.left - 2 + 'px', top: pic.top - box.top + 'px', width: '3px', height: pic.height + 'px' });
+      }
+    }
+    function endDrag(apply) {
+      const d = drag;
+      drag = null;
+      clearInterval(scrollTimer);
+      window.removeEventListener('keydown', cancelKey, true);
+      drop.hidden = true;
+      el.classList.remove('pres-dragging');
+      if (ghost) { ghost.remove(); ghost = null; }
+      if (!d || !d.on) return;
+      const li = items.get(d.id);
+      if (li) li.classList.remove('pres-dragged');
+      F[d.id].el.style.opacity = '';
+      // The click that ends a drag must not also open the grip's menu.
+      const swallow = ev => { ev.stopPropagation(); ev.preventDefault(); };
+      window.addEventListener('click', swallow, true);
+      setTimeout(() => window.removeEventListener('click', swallow, true));
+      const t = d.target;
+      if (!apply || !t) return;
+      if (!ui.withReview()) ui.setWithReview(true);
+      focusKey = d.id + ':grip';
+      if (t.section != null) moveSlide(deck, d.id, deckView(deck, true).kids.find(k => typeof k !== 'string' && k.section === t.section), 1);
+      else moveSlide(deck, d.id, t.id, t.after ? 1 : -1);
+      const v = deckView(deck, true);
+      if (v.numbers.has(d.id)) ui.say('Slide moved: now ' + v.numbers.get(d.id) + ' of ' + v.shown.length);
+      if (focusKey) render();
     }
 
     ui.on('review', () => { if (ui.screen() === 'deck') render(); else dirty = true; });
@@ -1539,7 +1743,10 @@
       el, inner, places,
       enter() { if (dirty) { dirty = false; render(); } },
       hash: () => '',
-      key: () => false,
+      key(e) {
+        if (e.key === 'Escape' && drag) { endDrag(false); return true; }
+        return false;
+      },
     };
   });
 
