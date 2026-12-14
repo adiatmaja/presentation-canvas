@@ -502,11 +502,15 @@ which his approval of the page covers as drawn: the pane only in Titles and only
 a list of 900 px beside it; what the pane holds (the picture, number, title and status, then the
 notes, source line, open question, check and review, read only); a click or the arrow keys choose,
 and Enter, a double click or Open in Slide open Slide; a slide is always chosen; the pane scrolls by
-itself when the notes outgrow it. Not drawn, so the build's own calls, each open to the owner: the
+itself when the notes outgrow it. Not drawn, so the build's own calls. The session asked the owner
+about them and recommended keeping each as built; the owner's answer: "go with your recommendation"
+(2026-12-14). So they stand: the
 check's faults in the pane (worded as in Slide; a fault pushes down the part under it); the pane
 goes by the room the Deck screen has, so a tray open on a 2560 px window keeps it and on a 1920 px
 window removes it; the row's picture chooses the slide while the pane shows; a slide moved becomes
 the chosen one; "As the file is" still lists the notes in the review, as Slide does; on a window
 lower than the frames drawn, the pane's column keeps 840 px or the pane's width and the pane
 scrolls for the lower parts. Left out: a cut or a move of an element is not drawn on the pane's
-picture; "In your review" names it.
+picture; "In your review" names it. After a move the row and the pane carry the slide's new number
+while the page number printed on the slide itself is still the file's, since the review is a proposal
+on top of the file; put to the owner with the same answer, so it stays.
